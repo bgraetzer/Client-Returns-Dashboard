@@ -1,0 +1,140 @@
+<!doctype html>
+<!--
+Direction contract: Vault returns dashboard (Operate mode, data-ink)
+World: Tufte and Swiss print. Paper-white page, ink text, hairline rules. No cards, shadows,
+gradients or decoration; structure comes from type, alignment and rules.
+Type: system UI stack (Segoe UI on VFMC machines), tabular numerals, few sizes, weight for emphasis.
+Colour: ink and greys carry the page. One colour-blind-safe pair marks ahead (blue) and behind
+(vermillion), always with a sign or word as well, so it survives black-and-white printing.
+Charts: hand-made SVG small multiples on a shared scale, direct labels, range-frame axes,
+dashed forecast after a "now" rule, linked crosshair. No chart libraries or CDNs.
+Order: standings first, then the data check, history, assumptions, forecasts, method.
+Refuse: hero metrics, eyebrow labels, section numbers, sparklines, icon cards, modals.
+Data: official figures load from data/vault_data.js, which is generated locally and never committed.
+-->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Client returns against objectives · Data Vault</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-text">
+    <h1>Client returns against objectives</h1>
+    <p class="asat" id="asat-line">Official monthly figures from the BNY Data Vault.</p>
+  </div>
+  <div class="actions" id="actions" hidden>
+    <button type="button" class="button" id="print-button">Print or save as PDF</button>
+    <a class="button" id="excel-link" href="data/Vault%20returns%20check.xlsx" download>Excel check file</a>
+    <button type="button" class="button" id="csv-button">Monthly data (CSV)</button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="empty" id="empty" hidden aria-labelledby="empty-heading">
+    <h2 id="empty-heading">No Vault data on this computer yet</h2>
+    <p>This page reads <code>data/vault_data.js</code>, which is created on your computer from the Data Vault and kept out of the repository. To create it, open PowerShell in the <code>vault_dashboard</code> folder and run:</p>
+    <pre><code>python refresh_vault_data.py --bloomberg</code></pre>
+    <p>You need Data Vault access (your Windows sign-in) and, for the inflation forecasts, a Bloomberg Terminal signed in on the same computer. Leave out <code>--bloomberg</code> to reuse the Bloomberg figures saved by the last refresh, or the team's saved assumptions if there are none. Then reload this page. The README in the same folder has the full steps.</p>
+  </section>
+
+  <div id="content" hidden>
+    <section id="standings" aria-labelledby="standings-heading">
+      <div class="section-head">
+        <h2 id="standings-heading">Where each client stands<span class="print-only" id="standings-when"></span></h2>
+        <div class="section-controls">
+          <label class="control" for="month-select">Month
+            <select id="month-select"></select>
+          </label>
+          <div class="control" id="franking-control" role="group" aria-labelledby="franking-label" hidden>
+            <span id="franking-label">ESS franking credits</span>
+            <span class="segmented">
+              <button type="button" data-franking="on" data-text="Included" aria-pressed="true">Included</button>
+              <button type="button" data-franking="off" data-text="Excluded" aria-pressed="false">Excluded</button>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data standings" id="standings-table"></table>
+      </div>
+      <div class="notes" id="standings-notes"></div>
+    </section>
+
+    <section id="check" aria-labelledby="check-heading">
+      <h2 id="check-heading">How the Vault compares with the existing dashboard's data</h2>
+      <p class="lede" id="check-lede"></p>
+      <div class="table-wrap">
+        <table class="data" id="check-table"></table>
+      </div>
+      <div class="findings" id="findings"></div>
+    </section>
+
+    <section id="history" aria-labelledby="history-heading">
+      <div class="section-head">
+        <h2 id="history-heading">Rolling return against objective</h2>
+        <div class="segmented" role="group" aria-label="Period shown">
+          <button type="button" data-range="10" data-text="10 years" aria-pressed="true">10 years</button>
+          <button type="button" data-range="20" data-text="20 years" aria-pressed="false">20 years</button>
+          <button type="button" data-range="all" data-text="All" aria-pressed="false">All</button>
+        </div>
+      </div>
+      <p class="legend" id="chart-legend"></p>
+      <div class="multiples" id="multiples"></div>
+    </section>
+
+    <section id="assumptions" aria-labelledby="assumptions-heading">
+      <h2 id="assumptions-heading">Forecast assumptions</h2>
+      <p class="lede" id="assumptions-lede"></p>
+      <div class="assumption-controls">
+        <div class="presets" role="group" aria-labelledby="presets-label">
+          <span id="presets-label">Long-term CPI</span>
+          <span id="presets"></span>
+        </div>
+        <label class="check-control"><input type="checkbox" id="linked"> <span id="linked-label">Set WPI and AWE from CPI</span></label>
+        <button type="button" class="button" id="reset-assumptions">Reset to defaults</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data inputs" id="assumptions-table"></table>
+      </div>
+      <p class="notes" id="assumptions-context"></p>
+    </section>
+
+    <section id="excess" aria-labelledby="excess-heading">
+      <h2 id="excess-heading">Forecast excess return at each 30 June</h2>
+      <p class="lede">Rolling return minus rolling objective, in percentage points a year, if returns and inflation follow the assumptions above. Positive means ahead of objective.</p>
+      <div class="table-wrap">
+        <table class="data grid" id="excess-table"></table>
+      </div>
+    </section>
+
+    <section id="required" aria-labelledby="required-heading">
+      <h2 id="required-heading">Return needed to meet the objective</h2>
+      <p class="lede" id="required-lede"></p>
+      <div class="table-wrap">
+        <table class="data grid" id="required-table"></table>
+      </div>
+      <p class="notes" id="required-notes"></p>
+    </section>
+
+    <section id="method" aria-labelledby="method-heading">
+      <h2 id="method-heading">Method and sources</h2>
+      <div class="method" id="method-body"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer" id="footer">
+  Official VFMC client figures and Bloomberg-derived values. For internal use only.
+</footer>
+
+<script src="data/vault_data.js"></script>
+<script src="vault_calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
