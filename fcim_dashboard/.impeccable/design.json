@@ -1,0 +1,647 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T22:39:01.939Z",
+  "title": "Design System: FCIM + VIF returns dashboard",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Proof Paper",
+        "canonical": "#fcfcfa",
+        "oklch": "oklch(99.1% 0.003 106.4)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#262625",
+          "#484846",
+          "#6c6c6a",
+          "#929290",
+          "#b7b7b5",
+          "#d7d7d6",
+          "#eeeeec"
+        ],
+        "contrastOnPaper": 1
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Press Ink",
+        "canonical": "#1b1b1b",
+        "oklch": "oklch(22.2% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#484848",
+          "#6c6c6c",
+          "#929292",
+          "#b7b7b7",
+          "#d7d7d7",
+          "#eeeeee"
+        ],
+        "contrastOnPaper": 16.77
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#4f4f4c",
+        "oklch": "oklch(42.7% 0.005 106.6)",
+        "tonalRamp": [
+          "#0b0b09",
+          "#272724",
+          "#484845",
+          "#6c6c69",
+          "#92928f",
+          "#b7b8b4",
+          "#d8d8d4",
+          "#efefeb"
+        ],
+        "contrastOnPaper": 8
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Margin Grey",
+        "canonical": "#686864",
+        "oklch": "oklch(51.6% 0.006 106.6)",
+        "tonalRamp": [
+          "#0b0b08",
+          "#272723",
+          "#484844",
+          "#6c6c68",
+          "#92928e",
+          "#b8b8b3",
+          "#d8d8d3",
+          "#efefea"
+        ],
+        "contrastOnPaper": 5.45
+      },
+      "hair": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#d6d6d0",
+        "oklch": "oklch(87.4% 0.008 106.6)",
+        "tonalRamp": [
+          "#0b0b08",
+          "#272722",
+          "#484843",
+          "#6c6c67",
+          "#93938d",
+          "#b8b8b2",
+          "#d8d8d2",
+          "#efefe9"
+        ],
+        "contrastOnPaper": 1.42
+      },
+      "hair-2": {
+        "role": "neutral",
+        "displayName": "Faint Rule",
+        "canonical": "#ebebe6",
+        "oklch": "oklch(93.9% 0.007 106.5)",
+        "tonalRamp": [
+          "#0b0b08",
+          "#272723",
+          "#484844",
+          "#6c6c68",
+          "#92928e",
+          "#b8b8b3",
+          "#d8d8d3",
+          "#efefea"
+        ],
+        "contrastOnPaper": 1.16
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#262626",
+          "#484848",
+          "#6c6c6c",
+          "#929292",
+          "#b7b7b7",
+          "#d7d7d7",
+          "#eeeeee"
+        ],
+        "contrastOnPaper": 1.03
+      },
+      "field-line": {
+        "role": "neutral",
+        "displayName": "Field Edge",
+        "canonical": "#a9a9a2",
+        "oklch": "oklch(73.3% 0.010 106.6)",
+        "tonalRamp": [
+          "#0c0b07",
+          "#272721",
+          "#484842",
+          "#6c6c66",
+          "#93938c",
+          "#b8b8b1",
+          "#d8d8d1",
+          "#efefe8"
+        ],
+        "contrastOnPaper": 2.3
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover Wash",
+        "canonical": "#f0f0ea",
+        "oklch": "oklch(95.3% 0.008 106.5)",
+        "tonalRamp": [
+          "#0b0b08",
+          "#272722",
+          "#484843",
+          "#6c6c67",
+          "#93938d",
+          "#b8b8b2",
+          "#d8d8d2",
+          "#efefe9"
+        ],
+        "contrastOnPaper": 1.11
+      },
+      "ahead": {
+        "role": "secondary",
+        "displayName": "Ahead Blue",
+        "canonical": "#0a62a0",
+        "oklch": "oklch(48.3% 0.124 247.4)",
+        "tonalRamp": [
+          "#000c1c",
+          "#002848",
+          "#094b7a",
+          "#2070af",
+          "#4c98da",
+          "#7bbefb",
+          "#b9dcfd",
+          "#ddf1ff"
+        ],
+        "contrastOnPaper": 6.26
+      },
+      "behind": {
+        "role": "secondary",
+        "displayName": "Behind Vermillion",
+        "canonical": "#ad4400",
+        "oklch": "oklch(52.2% 0.152 44.1)",
+        "tonalRamp": [
+          "#1c0300",
+          "#451500",
+          "#762f07",
+          "#b04605",
+          "#dc6f3b",
+          "#f99d75",
+          "#fecbb5",
+          "#ffe6d8"
+        ],
+        "contrastOnPaper": 5.67
+      },
+      "benchmark": {
+        "role": "neutral",
+        "displayName": "Benchmark Grey",
+        "canonical": "#84847d",
+        "oklch": "oklch(61.1% 0.010 106.7)",
+        "tonalRamp": [
+          "#0c0b07",
+          "#272721",
+          "#484842",
+          "#6c6c65",
+          "#93938c",
+          "#b8b8b0",
+          "#d8d8d0",
+          "#efefe7"
+        ],
+        "contrastOnPaper": 3.67
+      },
+      "even": {
+        "role": "neutral",
+        "displayName": "Level Grey",
+        "canonical": "#8a8a84",
+        "oklch": "oklch(63.2% 0.009 106.6)",
+        "tonalRamp": [
+          "#0b0b07",
+          "#272722",
+          "#484843",
+          "#6c6c66",
+          "#93938d",
+          "#b8b8b1",
+          "#d8d8d1",
+          "#efefe8"
+        ],
+        "contrastOnPaper": 3.38
+      },
+      "fam-equities": {
+        "role": "tertiary",
+        "displayName": "Equities Violet",
+        "canonical": "#6a4c93",
+        "oklch": "oklch(48.1% 0.114 301.8)",
+        "tonalRamp": [
+          "#130027",
+          "#321053",
+          "#54357a",
+          "#785aa2",
+          "#9f81cc",
+          "#c5a6f5",
+          "#dfcefd",
+          "#f2eaff"
+        ],
+        "contrastOnPaper": 6.66
+      },
+      "fam-real": {
+        "role": "tertiary",
+        "displayName": "Real Assets Green",
+        "canonical": "#3f7f4f",
+        "oklch": "oklch(54.1% 0.100 150.1)",
+        "tonalRamp": [
+          "#001002",
+          "#013012",
+          "#115629",
+          "#3c7c4c",
+          "#63a471",
+          "#88ca96",
+          "#a8ebb5",
+          "#c8ffd2"
+        ],
+        "contrastOnPaper": 4.69
+      },
+      "fam-alternatives": {
+        "role": "tertiary",
+        "displayName": "Alternatives Plum",
+        "canonical": "#8e3b6f",
+        "oklch": "oklch(48.1% 0.129 344.5)",
+        "tonalRamp": [
+          "#1d0012",
+          "#490033",
+          "#742358",
+          "#9e497d",
+          "#c970a5",
+          "#f195cb",
+          "#fdc4e3",
+          "#ffe5f4"
+        ],
+        "contrastOnPaper": 6.8
+      },
+      "fam-defensive": {
+        "role": "tertiary",
+        "displayName": "Defensive Olive",
+        "canonical": "#7a7a2e",
+        "oklch": "oklch(56.4% 0.098 109.2)",
+        "tonalRamp": [
+          "#0d0c00",
+          "#292801",
+          "#4b4b0d",
+          "#707023",
+          "#97974c",
+          "#bcbd71",
+          "#dcdd91",
+          "#f3f5a7"
+        ],
+        "contrastOnPaper": 4.4
+      },
+      "fam-vif": {
+        "role": "tertiary",
+        "displayName": "VIF Slate",
+        "canonical": "#55554f",
+        "oklch": "oklch(44.8% 0.010 106.8)",
+        "tonalRamp": [
+          "#0c0b07",
+          "#272721",
+          "#484842",
+          "#6c6c66",
+          "#93938c",
+          "#b8b8b1",
+          "#d8d8d1",
+          "#efefe8"
+        ],
+        "contrastOnPaper": 7.31
+      },
+      "ahead-fill": {
+        "role": "secondary",
+        "displayName": "Ahead Wash",
+        "canonical": "rgba(10, 98, 160, 0.24)",
+        "oklch": "oklch(48.3% 0.124 247.4 / 0.24)",
+        "compositeOnPaper": "#c2d7e4",
+        "tonalRamp": [
+          "#000c1c",
+          "#002848",
+          "#094b7a",
+          "#2070af",
+          "#4c98da",
+          "#7bbefb",
+          "#b9dcfd",
+          "#ddf1ff"
+        ],
+        "contrastOnPaper": 1.45,
+        "contrastWithStatusText": 4.33,
+        "contrastWithInk": 11.59
+      },
+      "behind-fill": {
+        "role": "secondary",
+        "displayName": "Behind Wash",
+        "canonical": "rgba(173, 68, 0, 0.24)",
+        "oklch": "oklch(52.2% 0.152 44.1 / 0.24)",
+        "compositeOnPaper": "#e9d0be",
+        "tonalRamp": [
+          "#1c0300",
+          "#451500",
+          "#762f07",
+          "#b04605",
+          "#dc6f3b",
+          "#f99d75",
+          "#fecbb5",
+          "#ffe6d8"
+        ],
+        "contrastOnPaper": 1.44,
+        "contrastWithStatusText": 3.95,
+        "contrastWithInk": 11.67
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The page title only, in the display face, balanced across lines."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section heads in the display face, each on a 2px ink rule."
+      },
+      "statement-lead": {
+        "displayName": "Statement lead",
+        "purpose": "The first sentence of the climate statement; its figures are in the display face at the sentence's size."
+      },
+      "statement": {
+        "displayName": "Statement",
+        "purpose": "The follow-on sentences of the statement, in Graphite."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and section ledes, stopped at 75ch."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Table figures, buttons and fields."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Column heads, in Graphite, closed by a 1px ink rule."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "Notes under tables and charts, chart readouts and the footer, stopped at 90ch."
+      },
+      "chart": {
+        "displayName": "Chart",
+        "purpose": "All SVG text: axis numbers and labels. Direct labels are semibold."
+      }
+    },
+    "shadows": [
+      {
+        "name": "selected-underline",
+        "value": "inset 0 -2px 0 var(--ink)",
+        "purpose": "The selected segmented option. State inside a control, never elevation."
+      },
+      {
+        "name": "current-cell-outline",
+        "value": "inset 0 0 0 1.5px var(--ink)",
+        "purpose": "The current month in the heat grid."
+      },
+      {
+        "name": "hatched-swatch-outline",
+        "value": "inset 0 0 0 1px",
+        "purpose": "The legend swatch for the overlay and VIF, which are hatched."
+      }
+    ],
+    "motion": [
+      {
+        "name": "settle",
+        "value": "opacity 200ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "The statement fades in when the chosen month changes. The only motion on the page."
+      },
+      {
+        "name": "hover-fill",
+        "value": "background-color 120ms ease-out",
+        "purpose": "Hover and press fills on buttons and segmented options."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition: none",
+        "purpose": "Under prefers-reduced-motion: reduce, every transition is removed."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "960px",
+        "query": "(max-width: 960px)",
+        "purpose": "The hero and the paired charts drop to one column."
+      },
+      {
+        "name": "compact",
+        "value": "720px",
+        "query": "(max-width: 720px)",
+        "purpose": "Findings and method stack; sections close up; the first column of each table sticks; waterfall row heads hang and client sub-labels fold."
+      }
+    ],
+    "focus": {
+      "token": "--focus",
+      "value": "var(--ink)",
+      "outline": "2px solid var(--focus)",
+      "outlineOffset": "2px",
+      "chartOutlineOffset": "6px",
+      "purpose": "Every interactive element shows a 2px ink outline 2px out on :focus-visible; a focused chart's sits 6px out. Focus is an alias of the ink.",
+      "skipLink": "An ink box with paper text, parked above the page, that drops in at the gutter when focused."
+    },
+    "print": {
+      "page": "A4 landscape",
+      "margin": "12mm",
+      "bodySize": "10pt",
+      "paper": "#ffffff",
+      "hidden": [
+        "actions",
+        "skip link",
+        "segmented controls",
+        "month select",
+        "screen-only hints",
+        "fold summaries"
+      ],
+      "pageBreaks": "The year, classes and rolling sections each start a new page; folds are opened by script.",
+      "behaviour": "Unverified on paper or in a PDF. The statement prints at 15pt (lead) and 11pt, with colours kept exact."
+    }
+  },
+  "components": [
+    {
+      "name": "Outlined Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The one button style: a 1px ink outline and a 2px corner, no fill. Hover adds Hover Wash; focus is a 2px ink outline.",
+      "html": "<div class=\"ds-actions\"><button type=\"button\" class=\"ds-button\">Print or save as PDF</button><button type=\"button\" class=\"ds-button\">Excel check file</button><button type=\"button\" class=\"ds-button\" disabled>Unavailable</button></div>",
+      "css": ".ds-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-button { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.35rem 0.8rem; border: 1px solid var(--ink, #1b1b1b); border-radius: 2px; background: transparent; color: var(--ink, #1b1b1b); font: inherit; font-size: var(--size-1, 0.875rem); line-height: 1.2; cursor: pointer; transition: background-color 120ms ease-out; } .ds-button:hover { background: var(--hover, #f0f0ea); } .ds-button:active { background: var(--hair-2, #ebebe6); } .ds-button:focus-visible { outline: 2px solid var(--focus, #1b1b1b); outline-offset: 2px; } .ds-button:disabled { color: var(--ink-3, #686864); border-color: var(--hair, #d6d6d0); cursor: not-allowed; } @media (prefers-reduced-motion: reduce) { .ds-button { transition: none; } }"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "button",
+      "refersTo": "segmented-option",
+      "description": "Joined outlined options. The selected one is semibold with an inset 2px ink underline, never a fill; a hidden semibold copy reserves its width. Used for the franking switch.",
+      "html": "<div class=\"ds-segmented\" role=\"group\" aria-label=\"Franking credits\"><button type=\"button\" class=\"ds-segmented-option\" data-text=\"Included\" aria-pressed=\"true\">Included</button><button type=\"button\" class=\"ds-segmented-option\" data-text=\"Excluded\" aria-pressed=\"false\">Excluded</button></div>",
+      "css": ".ds-segmented { display: inline-flex; font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-segmented-option { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 2.25rem; padding: 0.3rem 0.8rem; border: 1px solid var(--ink, #1b1b1b); background: transparent; color: var(--ink, #1b1b1b); font: inherit; font-size: var(--size-1, 0.875rem); cursor: pointer; transition: background-color 120ms ease-out; } .ds-segmented-option + .ds-segmented-option { border-left: 0; } .ds-segmented-option:first-child { border-radius: 2px 0 0 2px; } .ds-segmented-option:last-child { border-radius: 0 2px 2px 0; } .ds-segmented-option:hover { background: var(--hover, #f0f0ea); } .ds-segmented-option:focus-visible { outline: 2px solid var(--focus, #1b1b1b); outline-offset: 2px; } .ds-segmented-option::after { content: attr(data-text); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; } .ds-segmented-option[aria-pressed=\"true\"] { font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink, #1b1b1b); } @media (prefers-reduced-motion: reduce) { .ds-segmented-option { transition: none; } }"
+    },
+    {
+      "name": "Month Select",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "Field White with a 1px Field Edge border and a 2px corner; hover darkens the edge to Graphite. The chosen month drives the whole page.",
+      "html": "<label class=\"ds-control\">Month <select class=\"ds-select\"><option>Month 20XX</option><option>Month 20XX</option></select></label>",
+      "css": ".ds-control { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--size-1, 0.875rem); color: var(--ink-2, #4f4f4c); font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-select { font: inherit; font-size: var(--size-1, 0.875rem); color: var(--ink, #1b1b1b); background: var(--field, #ffffff); border: 1px solid var(--field-line, #a9a9a2); border-radius: 2px; min-height: 2.25rem; padding: 0.3rem 0.5rem; } .ds-select:hover { border-color: var(--ink-2, #4f4f4c); } .ds-select:focus-visible { outline: 2px solid var(--focus, #1b1b1b); outline-offset: 2px; }"
+    },
+    {
+      "name": "Section Head",
+      "kind": "custom",
+      "refersTo": "section-heading",
+      "description": "Every section opens on a 2px ink rule with a display-face heading 0.6rem below it, then a Graphite lede stopped at 75ch.",
+      "html": "<div class=\"ds-section\"><h2 class=\"ds-section-title\">How the year is going</h2><p class=\"ds-lede\">A short lede in Graphite says what the section shows and how to read it.</p></div>",
+      "css": ".ds-section { font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; font-size: var(--size-2, 0.9375rem); } .ds-section-title { margin: 0; border-top: 2px solid var(--ink, #1b1b1b); padding-top: 0.6rem; font-family: var(--display, Bahnschrift, \"DIN Alternate\", \"Segoe UI\", system-ui, sans-serif); font-size: 1.3rem; line-height: 1.25; font-weight: 600; text-wrap: balance; } .ds-lede { margin: 0.6rem 0 1.1rem; max-width: 75ch; color: var(--ink-2, #4f4f4c); }"
+    },
+    {
+      "name": "Month Statement",
+      "kind": "custom",
+      "refersTo": "statement-lead",
+      "description": "The climate statement: a lead sentence and plain follow-ons. A figure and its word form one unit in the display face, in blue or vermillion for net alpha. Placeholder figures only.",
+      "html": "<div class=\"ds-statement\"><p class=\"ds-lead\">The month finished <span class=\"ds-fig ds-ahead\">ahead by 0.30pp</span> of its benchmark.</p><p class=\"ds-next\">Over the financial year to date, net alpha is <span class=\"ds-fig ds-behind\">behind by 0.20pp</span>.</p></div>",
+      "css": ".ds-statement { font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-lead { margin: 0 0 0.6rem; max-width: 40ch; font-size: clamp(1.3rem, 1.05rem + 1.1vw, 1.95rem); line-height: 1.28; } .ds-next { margin: 0; max-width: 52ch; color: var(--ink-2, #4f4f4c); font-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem); line-height: 1.45; } .ds-fig { font-family: var(--display, Bahnschrift, \"DIN Alternate\", \"Segoe UI\", system-ui, sans-serif); font-weight: 600; white-space: nowrap; } .ds-ahead { color: var(--ahead, #0a62a0); } .ds-behind { color: var(--behind, #ad4400); }"
+    },
+    {
+      "name": "Periods Table",
+      "kind": "custom",
+      "refersTo": "table-cell",
+      "description": "The ruled table of return, benchmark and net alpha for the month, year to date, one year and three years. Status carries a sign and a word; a hanging mark flags a figure not published directly.",
+      "html": "<table class=\"ds-table\"><thead><tr><th scope=\"col\" class=\"ds-text\">Period</th><th scope=\"col\">Return<span class=\"ds-sub\">%</span></th><th scope=\"col\">Benchmark<span class=\"ds-sub\">%</span></th><th scope=\"col\">Net alpha<span class=\"ds-sub\">percentage points</span></th></tr></thead><tbody><tr><th scope=\"row\">Month</th><td>0.00</td><td>0.00</td><td><span class=\"ds-ahead\">+0.30&nbsp;<span class=\"ds-word\">ahead</span></span></td></tr><tr><th scope=\"row\">Financial year to date</th><td>0.00</td><td>0.00</td><td><span class=\"ds-behind\">&minus;0.20&nbsp;<span class=\"ds-word\">behind</span></span></td></tr></tbody></table>",
+      "css": ".ds-table { font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-table { border-collapse: collapse; width: 100%; font-size: var(--size-1, 0.875rem); } .ds-table th, .ds-table td { padding: 0.45rem 0.75rem 0.45rem 0; text-align: right; vertical-align: baseline; border-bottom: 1px solid var(--hair-2, #ebebe6); white-space: nowrap; } .ds-table th:last-child, .ds-table td:last-child { padding-right: 0; } .ds-table thead th { font-size: var(--size-0, 0.8125rem); font-weight: 600; color: var(--ink-2, #4f4f4c); border-bottom: 1px solid var(--ink, #1b1b1b); vertical-align: bottom; white-space: normal; line-height: 1.3; } .ds-table .ds-text, .ds-table tbody th { text-align: left; } .ds-table tbody th { font-weight: 600; } .ds-table tfoot th, .ds-table tfoot td { border-top: 1px solid var(--ink, #1b1b1b); border-bottom: 0; font-weight: 600; } .ds-table tfoot th { text-align: left; } .ds-sub { display: block; font-weight: 400; font-size: var(--size-0, 0.8125rem); white-space: normal; } .ds-ahead { color: var(--ahead, #0a62a0); } .ds-behind { color: var(--behind, #ad4400); } .ds-word { font-size: var(--size-0, 0.8125rem); } .ds-mark { font-size: 0.72em; line-height: 0; margin-left: 0.15em; font-weight: 600; color: var(--ink-2, #4f4f4c); }"
+    },
+    {
+      "name": "Net Alpha Bars",
+      "kind": "custom",
+      "refersTo": "status-ahead",
+      "description": "Monthly net alpha as bars about a zero line with a trailing mean line. The chosen month is outlined and carries a marker above the bar. Synthetic data.",
+      "html": "<svg class=\"ds-bars\" viewBox=\"0 0 240 90\" width=\"240\" height=\"90\" role=\"img\" aria-label=\"Sample net alpha bars\"><line class=\"ds-zero\" x1=\"30\" x2=\"236\" y1=\"45\" y2=\"45\"/><rect class=\"ds-bar-ahead\" x=\"40\" y=\"25\" width=\"10\" height=\"20\"/><rect class=\"ds-bar-behind\" x=\"60\" y=\"45\" width=\"10\" height=\"14\"/><rect class=\"ds-bar-ahead\" x=\"80\" y=\"33\" width=\"10\" height=\"12\"/><rect class=\"ds-bar-behind\" x=\"100\" y=\"45\" width=\"10\" height=\"24\"/><rect class=\"ds-bar-ahead ds-current\" x=\"120\" y=\"29\" width=\"10\" height=\"16\"/><path class=\"ds-marker\" d=\"M125 22 l-4.5 -7 h9 z\"/><line class=\"ds-mean\" x1=\"30\" x2=\"236\" y1=\"44\" y2=\"44\"/><text x=\"26\" y=\"48\" text-anchor=\"end\">0</text></svg>",
+      "css": ".ds-bars { display: block; font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-bars text { font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); font-size: 11px; fill: var(--ink-2, #4f4f4c); } .ds-zero { stroke: var(--ink-2, #4f4f4c); stroke-width: 1; } .ds-bar-ahead { fill: var(--ahead, #0a62a0); } .ds-bar-behind { fill: var(--behind, #ad4400); } .ds-current { stroke: var(--ink, #1b1b1b); stroke-width: 1.5; } .ds-marker { fill: var(--ink, #1b1b1b); } .ds-mean { stroke: var(--ink, #1b1b1b); stroke-width: 1.5; stroke-dasharray: 3 2; }"
+    },
+    {
+      "name": "Attribution Rows",
+      "kind": "custom",
+      "refersTo": "table-cell",
+      "description": "Waterfall rows: each part's contribution to net alpha as an ahead, behind or level bar, with a ringed total. Synthetic data.",
+      "html": "<div class=\"ds-wf\"><div class=\"ds-wf-row\"><span class=\"ds-wf-name\">Equities</span><svg width=\"140\" height=\"20\" aria-hidden=\"true\"><rect class=\"ds-wf-ahead\" x=\"70\" y=\"3\" width=\"30\" height=\"14\"/></svg><span class=\"ds-wf-val ds-ahead\">+0.30</span></div><div class=\"ds-wf-row\"><span class=\"ds-wf-name\">Defensive</span><svg width=\"140\" height=\"20\" aria-hidden=\"true\"><rect class=\"ds-wf-behind\" x=\"50\" y=\"3\" width=\"20\" height=\"14\"/></svg><span class=\"ds-wf-val ds-behind\">&minus;0.20</span></div><div class=\"ds-wf-row ds-wf-total\"><span class=\"ds-wf-name\">Net alpha</span><svg width=\"140\" height=\"20\" aria-hidden=\"true\"><rect class=\"ds-wf-ahead ds-ring\" x=\"70\" y=\"3\" width=\"10\" height=\"14\"/></svg><span class=\"ds-wf-val ds-ahead\">+0.10</span></div></div>",
+      "css": ".ds-wf { font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; font-size: var(--size-1, 0.875rem); } .ds-wf-row { display: grid; grid-template-columns: 8rem 140px 4rem; align-items: center; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid var(--hair-2, #ebebe6); } .ds-wf-total { border-top: 1px solid var(--ink, #1b1b1b); border-bottom: 0; font-weight: 600; } .ds-wf-val { text-align: right; } .ds-wf-ahead { fill: var(--ahead, #0a62a0); } .ds-wf-behind { fill: var(--behind, #ad4400); } .ds-ring { stroke: var(--ink, #1b1b1b); stroke-width: 1.5; } .ds-ahead { color: var(--ahead, #0a62a0); } .ds-behind { color: var(--behind, #ad4400); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Climate Statement",
+    "overview": "The page reads the way a weather service reads a month: one plain-language statement of how the month went against its normal, then the evidence. Net alpha is the anomaly and the benchmark is the normal. A paper ground, near-black ink and hairline rules carry the structure. Blue and vermillion appear only where net alpha is ahead of or behind the benchmark, and every use of them also carries a sign or a word, so the page survives black-and-white print.\n\nThe density is that of a working report. Tables are compact, sections are 3.5rem apart under a 2px ink rule, and charts are hand-built SVG with direct labels. One chosen month drives the whole page, so the statement, the periods table, the attribution and the highlighted bar always agree. There is one motion, a short fade when the month changes.\n\nThis is an unconfirmed builder direction. It was chosen autonomously during the build, not with the user, and he has not confirmed it. Everything below records what the build does, not what was planned.",
+    "keyCharacteristics": [
+      "A written statement leads; figures inside it are set in the display face at the size of the sentence, never larger.",
+      "Ink and its greys carry the page. Blue and vermillion mean ahead and behind, and nothing else.",
+      "Structure comes from rules, alignment and type. There are no cards and no boxes around content.",
+      "One chosen month drives every figure, chart mark and sentence on the page.",
+      "Hand-built SVG charts on shared scales, with direct labels and no chart library.",
+      "Built to print: A4 landscape, legible in black and white."
+    ],
+    "rules": [
+      {
+        "name": "The Net-Alpha-Owns-the-Pair Rule",
+        "body": "Ahead Blue and Behind Vermillion mark net alpha and its parts only: never links, headings, buttons, selection, focus or decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sign-and-Word Rule",
+        "body": "The pair is almost indistinguishable to some eyes (about 1.1:1 between the two), so colour never travels alone. Every coloured figure carries its sign (+, or a true minus −) or a word such as \"ahead\", \"behind\" or \"in line\".",
+        "section": "colors"
+      },
+      {
+        "name": "The Families-Step-Aside Rule",
+        "body": "Asset-class hues keep clear of blue and vermillion. The overlay and VIF, which are not tilts, are drawn hollow or hatched so they read as a different kind of thing.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two-Voices Rule",
+        "body": "The display face is for headings and for the figures inside the statement only. Tables, notes, controls and charts stay in the body face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Every figure uses tabular lining numerals, right-aligned in its column, with a true minus (−) for negatives and an explicit + on a positive net alpha.",
+        "section": "typography"
+      },
+      {
+        "name": "The Statement-First Rule",
+        "body": "The sentence that says how the month went comes before any chart or table, and it is built from the same figures the periods table shows.",
+        "section": "layout"
+      },
+      {
+        "name": "The Single Column Rule",
+        "body": "Nothing is centred within the column and nothing breaks out of it.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Page Rule",
+        "body": "Inset marks that show state are the only box-shadows. No drop shadows, glows or elevation.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Rules-Not-Boxes Rule",
+        "body": "Divide with a horizontal rule: 2px ink for sections, 1px ink inside a table, 1px Hairline between peers. Tints are for data (bands, heat cells) and state (hover, the current row), never for panels.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Square Page Rule",
+        "body": "Only controls take a corner radius, 2px. Bars, tables, plots and blocks stay square.",
+        "section": "shapes"
+      },
+      {
+        "name": "The One-Chosen-Month Rule",
+        "body": "One month drives the page. The chosen month is marked on every chart by an outline, a ▼ or a current-row wash, never by colour alone.",
+        "section": "components"
+      },
+      {
+        "name": "The Shared-Scale Rule",
+        "body": "Bars in one column share one scale, and axis labels thin out so they never collide, always keeping zero.",
+        "section": "components"
+      },
+      {
+        "name": "The Halo Rule",
+        "body": "Words that sit over a band or a line carry a 3px paper halo, so they stay legible. Without it the band words fall to about 4:1.",
+        "section": "components"
+      },
+      {
+        "name": "The One-Motion Rule",
+        "body": "The only motion is a 200ms fade of the statement when the month changes. Reduced motion turns it off.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** pair Ahead Blue and Behind Vermillion with a sign or a word every time.",
+      "**Do** set every figure in tabular lining numerals, right-aligned, with a true minus.",
+      "**Do** open each section on a 2px ink rule and divide inside it with 1px rules.",
+      "**Do** mark selection with semibold text and the inset ink underline.",
+      "**Do** keep focus a 2px ink outline offset 2px (6px around a chart).",
+      "**Do** draw charts as hand-built SVG, with direct labels.",
+      "**Do** keep a figure at the size of its sentence."
+    ],
+    "donts": [
+      "**Don't** use drop or elevation shadows, glows, or gradients as decoration. The hatched swatch is the one gradient, and it carries meaning.",
+      "**Don't** put content in cards or tinted panels.",
+      "**Don't** use blue or vermillion for links, headings, buttons, selection or focus.",
+      "**Don't** round corners past 2px or use pills.",
+      "**Don't** add a chart library, a font download or a script from the web.",
+      "**Don't** put real figures in the code, docs or design files; official figures stay in the git-ignored `data` folder."
+    ],
+    "openItems": [
+      "The direction is unconfirmed with the user.",
+      "Print has not been verified on paper or in a PDF.",
+      "On a phone, the sub-label in the clients table total row wraps to three lines.",
+      "Attribution stops at one year."
+    ],
+    "notedWhileDocumenting": [
+      "Field Edge is about 2.3:1 against the field, below the 3:1 guideline for a control boundary.",
+      "Without the halo, band words on the washes measure about 4.3:1 (ahead) and 4.0:1 (behind).",
+      "The 1.625rem size token is defined but unused, and the 1.0625rem token is used once, on the method sub-head.",
+      "The benchmark line and its dot stroke use two hard-coded greys that are not tokens.",
+      "A `.finding .flag` rule is never applied."
+    ],
+    "directionStatus": "Unconfirmed builder direction: chosen autonomously during the build and not confirmed by the user."
+  }
+}

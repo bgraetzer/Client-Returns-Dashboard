@@ -202,6 +202,9 @@ Client Returns Dashboard/
 
 ├── launch_dashboard.ps1   # PowerShell script to launch dashboard
 
+├── vault_dashboard/       # Separate dashboard: client returns against objectives, from the Data Vault
+├── fcim_dashboard/        # Separate dashboard: FCIM + VIF returns, benchmark and net alpha, from the Data Vault
+
 ├── README.md              # This file
 └── Client Returns.xlsx    # Your data file
 ```
