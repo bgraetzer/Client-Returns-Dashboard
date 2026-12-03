@@ -1,0 +1,242 @@
+<!doctype html>
+<!--
+THESIS: Net alpha is an anomaly against a normal, so the page reads like a climate statement: the month in plain
+sentences, figures set apart, then the record. Refuses KPI-card grids and quiet ink-only reports.
+OWN-WORLD: Paper, ink, hairlines, no cards. Blue ahead and vermillion behind belong to net alpha and its parts,
+always with a sign or word; asset-class hues avoid both. Bahnschrift headings and statement figures; Segoe UI,
+tabular figures. Hand-made SVG.
+STORY: The month, FYTD, 1 year and 3 years against benchmark; which asset classes earned or cost alpha; trust
+through ties to the Vault.
+FIRST VIEWPORT: Statement sentence and periods table, then monthly net alpha, the chosen month marked and
+keyboard-steerable; month, franking and print at the top.
+FORM: climate statement, #7 of 7, seed 27eff202, degraded roll. One motion: the statement settles when its
+figures change, off under reduced motion.
+Data: official figures load from data/fcim_data.js, generated locally and never committed.
+-->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FCIM + VIF returns against benchmark · Data Vault</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="masthead-text">
+    <h1>FCIM + VIF returns against benchmark</h1>
+    <p class="asat" id="asat-line">Official monthly figures from the BNY Data Vault, after fees.</p>
+  </div>
+  <div class="actions" id="actions" hidden>
+    <button type="button" class="button" id="print-button">Print or save as PDF</button>
+    <a class="button" id="excel-link" href="data/FCIM%20VIF%20returns%20check.xlsx" download>Excel check file</a>
+    <button type="button" class="button" id="csv-button">Monthly data (CSV)</button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="empty" id="empty" hidden aria-labelledby="empty-heading">
+    <h2 id="empty-heading">No Vault data on this computer yet</h2>
+    <p>This page reads <code>data/fcim_data.js</code>, which is created on your computer from the Data Vault and kept out of the repository. To create it, open PowerShell in the <code>fcim_dashboard</code> folder and run:</p>
+    <pre><code>python refresh_fcim_data.py</code></pre>
+    <p>You need Data Vault access through your Windows sign-in. Then reload this page. The README in the same folder has the full steps.</p>
+  </section>
+
+  <div id="content" hidden>
+    <section id="statement" aria-labelledby="statement-heading">
+      <div class="section-head">
+        <h2 id="statement-heading">The month in brief<span class="print-only" id="statement-when"></span></h2>
+        <div class="section-controls">
+          <label class="control" for="month-select">Month
+            <select id="month-select"></select>
+          </label>
+          <div class="control" id="franking-control" role="group" aria-labelledby="franking-label">
+            <span id="franking-label">ESS franking credits</span>
+            <span class="segmented">
+              <button type="button" data-franking="509" data-text="Included" aria-pressed="true">Included</button>
+              <button type="button" data-franking="505" data-text="Excluded" aria-pressed="false">Excluded</button>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="hero">
+        <div class="statement" id="statement-text"></div>
+        <div class="hero-side">
+          <div class="table-wrap">
+            <table class="data periods" id="periods-table"></table>
+          </div>
+          <p class="basis-line" id="basis-line"></p>
+        </div>
+      </div>
+      <figure class="chart record" id="record-chart" tabindex="0" aria-labelledby="record-title" aria-describedby="chart-help record-desc">
+        <div class="chart-head">
+          <h3 id="record-title">Net alpha each month, percentage points</h3>
+          <span class="segmented" role="group" aria-label="Months shown" id="record-range">
+            <button type="button" data-range="36" data-text="3 years" aria-pressed="false">3 years</button>
+            <button type="button" data-range="60" data-text="5 years" aria-pressed="true">5 years</button>
+            <button type="button" data-range="120" data-text="10 years" aria-pressed="false">10 years</button>
+            <button type="button" data-range="all" data-text="All" aria-pressed="false">All</button>
+          </span>
+        </div>
+        <p class="readout" id="record-readout" aria-hidden="true"></p>
+        <div class="plot" id="record-plot"></div>
+        <p class="visually-hidden" id="record-desc">Each bar is one month's net alpha: return less benchmark. Choosing a bar chooses that month for the whole page.</p>
+      </figure>
+      <p class="legend" id="record-legend"></p>
+      <div class="notes" id="statement-notes"></div>
+    </section>
+
+    <section id="year" aria-labelledby="year-heading">
+      <h2 id="year-heading">The financial year so far<span class="print-only" id="year-when"></span></h2>
+      <p class="lede" id="year-lede"></p>
+      <div class="pair">
+        <figure class="chart" id="fy-bars-chart" tabindex="0" aria-labelledby="fy-bars-title" aria-describedby="chart-help fy-bars-desc">
+          <div class="chart-head"><h3 id="fy-bars-title">Each month, %</h3></div>
+          <p class="readout" id="fy-bars-readout" aria-hidden="true"></p>
+          <div class="plot" id="fy-bars-plot"></div>
+          <p class="visually-hidden" id="fy-bars-desc">Each month of the financial year: the return beside its benchmark.</p>
+        </figure>
+        <figure class="chart" id="fy-line-chart" tabindex="0" aria-labelledby="fy-line-title" aria-describedby="chart-help fy-line-desc">
+          <div class="chart-head"><h3 id="fy-line-title">Compounded from 1 July, %</h3></div>
+          <p class="readout" id="fy-line-readout" aria-hidden="true"></p>
+          <div class="plot" id="fy-line-plot"></div>
+          <p class="visually-hidden" id="fy-line-desc">The financial year to date return and benchmark at each month end.</p>
+        </figure>
+      </div>
+      <p class="legend" id="year-legend"></p>
+      <div class="table-wrap">
+        <table class="data" id="year-table"></table>
+      </div>
+      <div class="notes" id="year-notes"></div>
+    </section>
+
+    <section id="attribution" aria-labelledby="attribution-heading">
+      <div class="section-head">
+        <h2 id="attribution-heading">Where net alpha came from<span class="print-only" id="attribution-when"></span></h2>
+        <div class="section-controls">
+          <span class="segmented" role="group" aria-label="Period attributed" id="attribution-period">
+            <button type="button" data-period="month" data-text="Month" aria-pressed="true">Month</button>
+            <button type="button" data-period="fytd" data-text="Financial year to date" aria-pressed="false">Financial year to date</button>
+            <button type="button" data-period="1y" data-text="1 year" aria-pressed="false">1 year</button>
+          </span>
+        </div>
+      </div>
+      <p class="lede" id="attribution-lede"></p>
+      <div class="table-wrap">
+        <table class="data waterfall" id="attribution-table"></table>
+      </div>
+      <p class="tie" id="attribution-tie"></p>
+      <h3 class="sub-head" id="heat-heading">Month by month</h3>
+      <p class="lede" id="heat-lede"></p>
+      <div class="table-wrap">
+        <table class="data heat" id="heat-table"></table>
+      </div>
+      <div class="notes" id="attribution-notes"></div>
+    </section>
+
+    <section id="classes" aria-labelledby="classes-heading">
+      <div class="section-head">
+        <h2 id="classes-heading">Asset classes<span class="print-only" id="classes-when"></span></h2>
+        <div class="section-controls">
+          <span class="segmented" role="group" aria-label="Period shown" id="classes-period">
+            <button type="button" data-period="month" data-text="Month" aria-pressed="true">Month</button>
+            <button type="button" data-period="fytd" data-text="Financial year to date" aria-pressed="false">Financial year to date</button>
+            <button type="button" data-period="1y" data-text="1 year" aria-pressed="false">1 year</button>
+            <button type="button" data-period="3y" data-text="3 years" aria-pressed="false">3 years</button>
+          </span>
+        </div>
+      </div>
+      <p class="lede" id="classes-lede"></p>
+      <p class="legend" id="classes-legend"></p>
+      <div class="table-wrap">
+        <table class="data classes" id="classes-table"></table>
+      </div>
+      <div class="notes" id="classes-notes"></div>
+    </section>
+
+    <section id="rolling" aria-labelledby="rolling-heading">
+      <div class="section-head">
+        <h2 id="rolling-heading">Rolling returns against benchmark</h2>
+        <span class="segmented" role="group" aria-label="Period shown" id="rolling-range">
+          <button type="button" data-range="60" data-text="5 years" aria-pressed="false">5 years</button>
+          <button type="button" data-range="120" data-text="10 years" aria-pressed="true">10 years</button>
+          <button type="button" data-range="all" data-text="All" aria-pressed="false">All</button>
+        </span>
+      </div>
+      <p class="legend" id="rolling-legend"></p>
+      <div class="pair">
+        <figure class="chart" id="roll1-chart" tabindex="0" aria-labelledby="roll1-title" aria-describedby="chart-help roll1-desc">
+          <div class="chart-head"><h3 id="roll1-title">1 year, %</h3></div>
+          <p class="readout" id="roll1-readout" aria-hidden="true"></p>
+          <div class="plot" id="roll1-plot"></div>
+          <p class="visually-hidden" id="roll1-desc">The 1 year return and benchmark at each month end.</p>
+        </figure>
+        <figure class="chart" id="roll3-chart" tabindex="0" aria-labelledby="roll3-title" aria-describedby="chart-help roll3-desc">
+          <div class="chart-head"><h3 id="roll3-title">3 years, % a year</h3></div>
+          <p class="readout" id="roll3-readout" aria-hidden="true"></p>
+          <div class="plot" id="roll3-plot"></div>
+          <p class="visually-hidden" id="roll3-desc">The 3 year return and benchmark, a year, at each month end.</p>
+        </figure>
+      </div>
+      <div class="notes" id="rolling-notes"></div>
+    </section>
+
+    <section id="clients" aria-labelledby="clients-heading">
+      <h2 id="clients-heading">Each client's official figures<span class="print-only" id="clients-when"></span></h2>
+      <p class="lede" id="clients-lede"></p>
+      <div class="table-wrap">
+        <table class="data" id="clients-table"></table>
+      </div>
+      <div class="notes" id="clients-notes"></div>
+    </section>
+
+    <section id="state-street" aria-labelledby="ss-heading">
+      <h2 id="ss-heading">State Street's attribution, gross of fees<span class="print-only" id="ss-when"></span></h2>
+      <p class="lede" id="ss-lede"></p>
+      <div class="table-wrap">
+        <table class="data" id="ss-table"></table>
+      </div>
+      <p class="tie" id="ss-overlay"></p>
+    </section>
+
+    <section id="checks" aria-labelledby="checks-heading">
+      <h2 id="checks-heading">Data checks</h2>
+      <p class="lede" id="checks-lede"></p>
+      <div class="findings" id="findings"></div>
+      <div class="warnings" id="passed-block">
+        <h3 id="passed-heading">Checks passed <span class="count" id="passed-count"></span></h3>
+        <ul class="flags passed" id="passed-list"></ul>
+      </div>
+      <div class="warnings">
+        <h3 id="flags-heading">Months to know about <span class="count" id="flags-count"></span></h3>
+        <ul class="flags flags-now" id="flags-now"></ul>
+        <details class="fold"><summary>List every month</summary><ul class="flags" id="flags-list"></ul></details>
+      </div>
+      <div class="warnings">
+        <h3 id="assumptions-heading">Assumptions <span class="count" id="assumptions-count"></span></h3>
+        <details class="fold"><summary>List the assumptions this page makes</summary><ol class="assumptions" id="assumptions-list"></ol></details>
+      </div>
+    </section>
+
+    <section id="method" aria-labelledby="method-heading">
+      <h2 id="method-heading">Method and sources</h2>
+      <div class="method" id="method-body"></div>
+    </section>
+
+    <p class="visually-hidden" id="chart-help">Use the left and right arrow keys to choose a month, with Shift to move a year at a time and Home or End to jump to either end.</p>
+    <div class="visually-hidden" id="chart-live" aria-live="polite"></div>
+  </div>
+</main>
+
+<footer class="footer" id="footer">
+  Official VFMC figures from the BNY Data Vault. For internal use only.
+</footer>
+
+<script src="data/fcim_data.js"></script>
+<script src="fcim_calc.js"></script>
+<script src="fcim_charts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
