@@ -18,6 +18,9 @@
 
   const svgOpen = (W, H) => `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false">`;
 
+  // Stripes laid over a provisional bar. The stripe pattern is defined once on the page (#prov-hatch).
+  const hatch = (x, y, w, h) => `<rect class="hatch" x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}"/>`;
+
   function linePath(values, from, to, px, py) {
     let d = "";
     let pen = false;
@@ -142,7 +145,8 @@
 
   // Return and benchmark lines with the gap shaded ahead or behind. The lines and the shading are named on
   // the chart where they fit; `unnamed` lists what is drawn but not named, for the legend to key instead.
-  function lineBand({ a, o, i0, i1, to = i1, W, H, scale, ticks, half = guessHalf, m = M }) {
+  // `zone`, when given as [from, to], hatches the stretch of the chart that ends in provisional figures.
+  function lineBand({ a, o, i0, i1, to = i1, W, H, scale, ticks, half = guessHalf, m = M, zone = null }) {
     const px = (j) => m.l + ((j - i0) / Math.max(1, i1 - i0)) * (W - m.l - m.r);
     const py = (v) => m.t + ((scale.max - v) / (scale.max - scale.min)) * (H - m.t - m.b);
     let lo = Infinity, hi = -Infinity, first = null;
@@ -158,6 +162,14 @@
     }
     const parts = [yAxis(scale, py, m, first === null ? null : lo, first === null ? null : hi), xAxis(W, H, m, ticks, px),
       zeroLine(scale, py, m.l, W - m.r)];
+    if (zone) {
+      const z0 = Math.max(i0, zone[0]);
+      const z1 = Math.min(to, zone[1]);
+      if (z1 > z0) {
+        parts.unshift(`<rect class="prov-zone" x="${f1(px(z0))}" y="${m.t - 4}" width="${f1(px(z1) - px(z0))}" height="${f1(H - m.b - m.t + 4)}"/>`);
+        drawn.add("provisional");
+      }
+    }
     if (first !== null) {
       drawn.add("lines");
       parts.push(bandPaths(a, o, first, to, px, py));
@@ -186,7 +198,8 @@
   // Monthly net alpha as bars from zero: up when ahead of benchmark, down when behind, and toned by the word
   // the statement uses, so a bar and its sentence always agree. The chosen month is marked just above its bar. A
   // `mean`, when given, runs over the bars as a trend line, named at its end where the chart is wide enough.
-  function alphaBars({ months, alpha, i0, i1, sel, W, H, kind = "month", mean = null, meanLabel = "12-month average", half = guessHalf }) {
+  // Months for which `prov(j)` is true are provisional, and their bars are hatched.
+  function alphaBars({ months, alpha, i0, i1, sel, W, H, kind = "month", mean = null, meanLabel = "12-month average", half = guessHalf, prov = null }) {
     const label = mean && W >= 640 ? meanLabel : "";
     const m = { l: 40, r: label ? 12 + half(label) * 2 : 8, t: 14, b: 26 };
     let lo = 0, hi = 0;
@@ -211,6 +224,7 @@
       const y = v < 0 ? y0 : y0 - h;
       parts.push(`<rect class="bar bar-${tone}${j === sel ? " is-current" : ""}" data-j="${j}" x="${f1(px(j) - bw / 2)}" `
         + `y="${f1(y)}" width="${f1(bw)}" height="${f1(h)}"/>`);
+      if (prov && prov(j)) parts.push(hatch(px(j) - bw / 2, y, bw, h));
     }
     parts.push(`<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${f1(y0)}" y2="${f1(y0)}"/>`);
     if (mean) {
@@ -232,7 +246,7 @@
 
   // Net alpha under a line chart, as bars from zero on that chart's own months and margins, so the gap
   // between its two lines reads plainly as ahead or behind. Toned by the word steps for `kind`.
-  function alphaStrip({ alpha, i0, i1, px, m, W, H = 90, kind = "period" }) {
+  function alphaStrip({ alpha, i0, i1, px, m, W, H = 90, kind = "period", prov = null }) {
     const s = { l: m.l, r: m.r, t: 20, b: 4 };
     let lo = 0, hi = 0;
     for (let j = i0; j <= i1; j++) if (isNum(alpha[j])) { lo = Math.min(lo, alpha[j]); hi = Math.max(hi, alpha[j]); }
@@ -247,6 +261,7 @@
       const tone = C.TONE[C.category(v, kind).key] || "even";
       const h = Math.max(1, Math.abs(py(v) - y0));
       parts.push(`<rect class="bar bar-${tone}" x="${f1(px(j) - bw / 2)}" y="${f1(v < 0 ? y0 : y0 - h)}" width="${f1(bw)}" height="${f1(h)}"/>`);
+      if (prov && prov(j)) parts.push(hatch(px(j) - bw / 2, v < 0 ? y0 : y0 - h, bw, h));
     }
     parts.push(`<line class="zero" x1="${s.l}" x2="${W - s.r}" y1="${f1(y0)}" y2="${f1(y0)}"/>`,
       `<g class="cross" style="display:none"><line class="crosshair" x1="0" x2="0" y1="${s.t - 4}" y2="${H - s.b}"/></g>`);
@@ -254,8 +269,9 @@
   }
 
   // The financial year as twelve slots, July to June: each month's return in ink beside its benchmark in
-  // grey. Months not yet reported stay empty, so the year keeps its shape as it fills in.
-  function pairedBars({ r, b, start, W, H, sel = -1 }) {
+  // grey. Months not yet reported stay empty, so the year keeps its shape as it fills in. Slots for which
+  // `prov(k)` is true are provisional, and their bars are hatched.
+  function pairedBars({ r, b, start, W, H, sel = -1, prov = null }) {
     const m = { l: 40, r: 8, t: 14, b: 26 };
     let lo = 0, hi = 0;
     for (const v of [...r, ...b]) if (isNum(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
@@ -272,14 +288,16 @@
     });
     const parts = [yAxis(scale, py, m, lo, hi), xAxis(W, H, m, names, px),
       `<rect class="slot-hover" x="0" y="${m.t - 4}" width="${f1(slot)}" height="${f1(H - m.b - m.t + 8)}" style="display:none"/>`];
-    const bar = (cls, v, x) => {
+    const bar = (cls, v, x, p) => {
       const h = Math.max(1, Math.abs(py(v) - y0));
-      return `<rect class="${cls}" x="${f1(x)}" y="${f1(v < 0 ? y0 : y0 - h)}" width="${f1(bw)}" height="${f1(h)}"/>`;
+      const y = v < 0 ? y0 : y0 - h;
+      return `<rect class="${cls}" x="${f1(x)}" y="${f1(y)}" width="${f1(bw)}" height="${f1(h)}"/>${p ? hatch(x, y, bw, h) : ""}`;
     };
     for (let k = 0; k < 12; k++) {
       const cur = k === sel ? " is-current" : "";
-      if (isNum(r[k])) parts.push(bar(`bar-return${cur}`, r[k], px(k) - bw - 0.75));
-      if (isNum(b[k])) parts.push(bar(`bar-benchmark${cur}`, b[k], px(k) + 0.75));
+      const p = !!(prov && prov(k));
+      if (isNum(r[k])) parts.push(bar(`bar-return${cur}`, r[k], px(k) - bw - 0.75, p));
+      if (isNum(b[k])) parts.push(bar(`bar-benchmark${cur}`, b[k], px(k) + 0.75, p));
       if (!isNum(r[k]) && !isNum(b[k])) parts.push(`<line class="slot-empty" x1="${f1(px(k) - bw)}" x2="${f1(px(k) + bw)}" y1="${f1(y0)}" y2="${f1(y0)}"/>`);
     }
     parts.push(`<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${f1(y0)}" y2="${f1(y0)}"/>`);

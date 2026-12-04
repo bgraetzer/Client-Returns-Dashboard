@@ -37,10 +37,11 @@
     d: "derived from the official benchmarks of FCIM, VIF and the cash account, as the Vault publishes no benchmark for the total",
     "5": "Net of fees 2 standing in for a missing Net of fees 4 figure",
     n: "all or part of this class has no benchmark in the Vault; that part is measured against the total benchmark, and any benchmark shown covers the rest",
+    p: "provisional: estimated from State Street's daily figures until the official month-end figures are in the Vault",
   };
   const MARK_SHORT = {
     x: "published figure, differs from monthly", f: "filled in", c: "chain-linked",
-    d: "derived", "5": "Net of fees 2", n: "partly against the total benchmark",
+    d: "derived", "5": "Net of fees 2", n: "partly against the total benchmark", p: "provisional",
   };
   // The data codes Net of fees 2 standing in as "5"; the page shows a letter, so the mark is not read as a power.
   const MARK_SHOW = { "5": "s" };
@@ -54,9 +55,29 @@
   const PERIOD_KEYS = ["month", "fytd", "1y", "3y"];
   const SHORT_PERIOD = { month: "Month", fytd: "FY to date", "1y": "1 year", "3y": "3 years" };
 
+  // Months estimated from State Street's daily figures until the official month-end figures are in the Vault.
+  const provOf = (i) => C.provisionalOf(DATA, months[i]);
+  const isProv = (i) => i >= 0 && i <= L && !!provOf(i);
+  const FOCUS = IDX.has(DATA.focusMonth) ? IDX.get(DATA.focusMonth) : L;
+  const provIn = (i0, i1) => {
+    for (let k = Math.max(0, i0); k <= Math.min(L, i1); k++) if (isProv(k)) return true;
+    return false;
+  };
+  // The stretch of a line chart, as [from, to] in its own positions, that runs into provisional figures.
+  // `toMonth` maps a position to its month; positions without a figure in `series` are left out.
+  function provZone(toMonth, series, j0, j1) {
+    let lo = null, hi = null;
+    for (let j = j0; j <= j1; j++) {
+      if (!isProv(toMonth(j)) || !C.isNum(C.at(series, j))) continue;
+      if (lo === null) lo = j;
+      hi = j;
+    }
+    return lo === null ? null : [lo - 1, hi];
+  }
+
   const state = {
     key: DATA.bases["509"] ? "509" : Object.keys(DATA.bases)[0],
-    i: L,
+    i: FOCUS,
     attrPeriod: "month",
     classPeriod: "month",
     range: "60",
@@ -84,14 +105,17 @@
     return true;
   }
 
+  // A figure can carry more than one mark, such as "np": no benchmark for part of the class, and provisional.
   function mark(code) {
-    if (!MARK_SHORT[code]) return "";
-    return `<sup class="mark">${C.esc(shown(code))}</sup><span class="visually-hidden"> (${MARK_SHORT[code]})</span>`;
+    const list = [...(code || "")].filter((c) => MARK_SHORT[c]);
+    if (!list.length) return "";
+    return `<sup class="mark">${C.esc(list.map(shown).join(","))}</sup><span class="visually-hidden"> (${list.map((c) => MARK_SHORT[c]).join("; ")})</span>`;
   }
+  const useMarks = (used, code) => [...(code || "")].forEach((c) => MARK_SHORT[c] && used.add(c));
   const codeAt = (src, k, i) => (src && src[k] && src[k][i] ? src[k][i] : "");
 
   function num(v, dp = 2, code = "", extra = "") {
-    if (!C.isNum(v)) return `<td${extra}>${NA}${mark(code === "-" ? "" : code)}</td>`;
+    if (!C.isNum(v)) return `<td${extra}>${NA}${mark(code === "-" ? "" : String(code || "").replace("p", ""))}</td>`;
     return `<td${extra} title="${C.fmt(v, 4)}">${C.fmt(v, dp)}${mark(code)}</td>`;
   }
   function alphaCell(v, kind = "month", dp = 2) {
@@ -112,6 +136,8 @@
   const box = (cls) =>
     `<svg width="14" height="10" aria-hidden="true" focusable="false"><rect class="${cls}" width="14" height="10"/></svg>`;
   const key = (svg, text) => `<span class="key">${svg}${text}</span>`;
+  const hatchBox = (cls) =>
+    `<svg width="14" height="10" aria-hidden="true" focusable="false"><rect class="${cls}" width="14" height="10"/><rect class="hatch" width="14" height="10"/></svg>`;
   const HINT = '<span class="screen-only">Point at a chart, or select it and use the arrow keys, to read any month.</span>';
 
   // Half the drawn width of a chart label, so labels can be placed without overlapping.
@@ -160,8 +186,14 @@
     return `${C.dateLabel(String(iso).slice(0, 10))}${t ? `, ${t}` : ""}`;
   };
 
+  // A provisional month's daily figures run to `asof`; "(part month)" when the month has not yet ended.
+  const provSpan = (p) => `${C.dateLabel(p.asof)}${p.complete ? "" : " (part month)"}`;
+
   function asatLine() {
     const bits = [`Official monthly figures to ${C.longMonth(DATA.latestMonth)}, after fees`];
+    (DATA.provisional || []).forEach((p) => {
+      if (IDX.has(p.month)) bits.push(`provisional ${C.longMonth(p.month)} from State Street's daily figures to ${provSpan(p)}`);
+    });
     if (DATA.asat) bits.push(`Vault as at ${C.dateLabel(DATA.asat)}${DATA.updated ? ` (updated ${stamp(DATA.updated)})` : ""}`);
     if (DATA.pulledAt) bits.push(`pulled ${stamp(DATA.pulledAt)}`);
     else if (DATA.generatedAt) bits.push(`built ${stamp(DATA.generatedAt)} from saved Vault extracts`);
@@ -173,7 +205,7 @@
     const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `fcim-vif-monthly-${franked() ? "with" : "without"}-franking-to-${DATA.latestMonth}.csv`;
+    a.download = `fcim-vif-monthly-${franked() ? "with" : "without"}-franking-to-${months[L]}${isProv(L) ? "-provisional" : ""}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -191,7 +223,8 @@
         out += `<optgroup label="Financial year ${C.esc(name)}">`;
         fy = name;
       }
-      out += `<option value="${i}">${C.longMonth(months[i])}</option>`;
+      const p = provOf(i);
+      out += `<option value="${i}">${C.longMonth(months[i])}${p ? (p.complete ? " · provisional" : " · part month") : ""}</option>`;
     }
     sel.innerHTML = `${out}</optgroup>`;
     sel.value = String(state.i);
@@ -389,6 +422,7 @@
     renderClients();
     renderStateStreet();
     renderChecks();
+    renderBacktest();
     renderWhen();
     renderCharts();
   }
@@ -420,11 +454,51 @@
     return `In ${m}`;
   }
 
+  // "August to October 2026", or "November 2025 to January 2026" across a year end.
+  function monthRun(list) {
+    const a = list[0];
+    const z = list[list.length - 1];
+    if (a === z) return C.longMonth(a);
+    return `${a.slice(0, 4) === z.slice(0, 4) ? C.longMonth(a).split(" ")[0] : C.longMonth(a)} to ${C.longMonth(z)}`;
+  }
+
+  // Over a provisional month: where its figures come from, how close the method has come on recent official
+  // months, and that the official figures take over by themselves.
+  function renderProvisional() {
+    const el = $("provisional-note");
+    const p = provOf(state.i);
+    el.hidden = !p;
+    if (!p) {
+      el.innerHTML = "";
+      return;
+    }
+    const m = C.longMonth(p.month);
+    const first = p.complete
+      ? `${m} is estimated from State Street's daily figures to ${C.dateLabel(p.asof)}, ahead of the official month-end figures.`
+      : `${m} is not over yet. Its figures are estimated from State Street's daily figures to ${C.dateLabel(p.asof)}, ` +
+        `${p.days} business ${p.days === 1 ? "day" : "days"} in; 1 and 3 year figures wait for the full month.`;
+    const out = [
+      `<p><span class="prov-label">${hatchBox("bar-return")}Provisional</span>${C.esc(first)} ` +
+        "Some figures will move once the month is final. The official figures replace these by themselves at the first refresh after they reach the Vault.</p>",
+    ];
+    const bt = DATA.backtest || {};
+    const acc = bt.accuracy || {};
+    if ((bt.months || []).length && C.isNum(acc["total.r"]) && C.isNum(acc["total.a"])) {
+      out.push(
+        `<p>Tried on ${C.esc(monthRun(bt.months))} as if their official figures were not yet out, the method came within ` +
+          `${C.fmt(acc["total.r"])}pp of the total's official return and ${C.fmt(acc["total.a"])}pp of its net alpha. ` +
+          'Asset classes and clients are rougher; <a href="#method">Method and sources</a> has the detail.</p>'
+      );
+    }
+    el.innerHTML = out.join("");
+  }
+
   function renderStatement() {
     const t = basis().total;
     const i = state.i;
     const st = C.statement(DATA, state.key, i);
     put("statement-text", st.html.map((h) => `<p>${h}</p>`).join(""));
+    renderProvisional();
 
     const used = new Set();
     const rows = PERIOD_KEYS.map((p) => {
@@ -513,9 +587,10 @@
       this.mean = C.trailingMean(alpha, 12);
       const W = plotWidth(this);
       const H = Math.round(Math.min(320, Math.max(200, W * 0.24)));
-      const out = G.alphaBars({ months, alpha, i0, i1, sel: state.i, W, H, mean: this.mean, half });
+      const out = G.alphaBars({ months, alpha, i0, i1, sel: state.i, W, H, mean: this.mean, half, prov: isProv });
       this.plot.innerHTML = out.svg;
       this.geom = out.geom;
+      this.prov = provIn(i0, i1);
     },
   });
 
@@ -526,6 +601,7 @@
       key(box("bar-behind"), "Behind") +
       key(box("bar-even"), "In line") +
       key(sample("line-mean"), "12-month average") +
+      (charts.record.prov ? key(hatchBox("bar-even"), "Provisional") : "") +
       `<span class="legend-note">In line is within ${C.fmt(lo)}pp of the benchmark; well ahead or behind is ${C.fmt(hi)}pp or more. ` +
       `The 12-month average is worked out here, as the mean of the 12 monthly figures to each month. ${HINT}</span>`
     );
@@ -573,9 +649,10 @@
         b.push(ok ? C.at(t.b, k) : null);
       }
       const W = plotWidth(this);
-      const out = G.pairedBars({ r, b, start: f.start, W, H: chartHeight(W), sel: f.pos });
+      const out = G.pairedBars({ r, b, start: f.start, W, H: chartHeight(W), sel: f.pos, prov: (k) => f.s + k <= state.i && isProv(f.s + k) });
       this.plot.innerHTML = out.svg;
       this.geom = out.geom;
+      this.prov = provIn(Math.max(0, f.s), state.i);
     },
   });
 
@@ -621,7 +698,9 @@
       for (let j = 1; j <= 12; j++) if ((j - 1) % every === 0) ticks.push({ j, text: C.monthName(C.addMonths(f.start, j - 1)) });
       const [lo, hi] = C.extent(a.concat(o).filter(C.isNum));
       const scale = C.niceScale(lo, hi, 5);
-      const out = G.lineBand({ a, o, i0: 0, i1: 12, to: f.pos + 1, W, H: chartHeight(W), scale, ticks, half });
+      // Point j is the end of month f.s + j - 1, so a provisional month is the stretch into its point.
+      const zone = provZone((j) => (j > 0 ? f.s + j - 1 : -1), a, 1, f.pos + 1);
+      const out = G.lineBand({ a, o, i0: 0, i1: 12, to: f.pos + 1, W, H: chartHeight(W), scale, ticks, half, zone });
       this.plot.innerHTML = out.svg;
       this.geom = out.geom;
       this.unnamed = out.unnamed;
@@ -677,10 +756,13 @@
       lede += ` Its best month against benchmark was ${C.longMonth(months[best.k])}, at ${pp(best.a)}; its weakest was ${C.longMonth(months[worst.k])}, at ${pp(worst.a)}.`;
     }
     put("year-lede", C.esc(lede));
+    const provHere = provIn(from, i);
     put(
       "year-notes",
       marksKey(used) +
-        "<p>The bars are each month's return beside its benchmark. The line shows the Vault's official financial year to date figures, compounded from 1 July.</p>"
+        "<p>The bars are each month's return beside its benchmark. The line shows the Vault's official financial year to date figures, compounded from 1 July" +
+        (provHere ? "; for a provisional month, the official figures to the month before compounded with its estimate, hatched on the chart" : "") +
+        ".</p>"
     );
   }
 
@@ -689,6 +771,8 @@
   let attrScale = null;
   const plainSigned = (v) => (C.isNum(v) ? `<td title="${C.signed(v, 3)}">${C.signed(v, 2)}</td>` : `<td>${NA}</td>`);
   const attrSource = (b, p) => (p === "month" ? b.attribution.month : b.attribution.periods[p]);
+  // The first month an attribution period to month i takes in.
+  const firstOf = (p, i) => (p === "month" ? i : p === "fytd" ? Math.max(0, fyFrame(i).s) : i - 11);
 
   function firstClose(b, p) {
     const closes = (attrSource(b, p) || {}).closes || [];
@@ -771,7 +855,7 @@
       );
       put(
         "attribution-tie",
-        `The rows add up to <b>${C.esc(pp(at.total))}</b>, the official ${label} return of ${C.esc(pct(C.at(T[P.r], i)))} ` +
+        `The rows add up to <b>${C.esc(pp(at.total))}</b>, the ${provIn(firstOf(p, i), i) ? "provisional" : "official"} ${label} return of ${C.esc(pct(C.at(T[P.r], i)))} ` +
           `less the benchmark's ${C.esc(pct(C.at(T[P.b], i)))}. Each row is rounded on its own, so the rows shown can be 0.01 out.`
       );
     }
@@ -866,7 +950,7 @@
     const head = cols
       .map((k) => {
         const year = k === i0 || months[k].endsWith("-01") ? `<span class="sub">${months[k].slice(0, 4)}</span>` : "";
-        return `<th scope="col"${k === i ? ' class="is-current"' : ""}>${C.monthName(months[k])}${year}</th>`;
+        return `<th scope="col"${k === i ? ' class="is-current"' : ""}>${C.monthName(months[k])}${isProv(k) ? mark("p") : ""}${year}</th>`;
       })
       .join("");
     let family = null;
@@ -893,7 +977,8 @@
     put(
       "heat-lede",
       C.esc(`Each asset class's selection ${span}, then allocation, benchmark mix and net alpha, in percentage points. `) +
-        "Blue cells added to net alpha and orange cells took away from it; the deeper the colour, the bigger the effect. Rounding is left out, so a column can be 0.01 or so away from its net alpha."
+        "Blue cells added to net alpha and orange cells took away from it; the deeper the colour, the bigger the effect. Rounding is left out, so a column can be 0.01 or so away from its net alpha." +
+        (provIn(i0, i) ? ` A month marked <sup class="mark">${C.esc(shown("p"))}</sup> is provisional, estimated from State Street's daily figures.` : "")
     );
   }
 
@@ -954,7 +1039,7 @@
       if (C.isNum(saa)) sums.saa += saa;
       if (C.isNum(c)) sums.c += c;
       const mk = cl.marks && cl.marks[i] ? cl.marks[i] : "";
-      if (MARK_SHORT[mk]) used.add(mk);
+      useMarks(used, mk);
       const tilt = C.diff(w, saa);
       const ex = C.diff(r, bm);
       tilts.push(tilt);
@@ -962,7 +1047,7 @@
       classRows[n] = { tilt, ex, family: cl.family, kind };
       rows.push(
         `${open}${th}${num(w, 1)}${num(saa, 1)}<td class="bar-cell mini" data-tilt="${n}"></td>` +
-          `${num(r)}${num(bm, 2, mk)}${alphaCell(ex, kind)}<td class="bar-cell mini" data-ex="${n}"></td>` +
+          `${num(r, 2, mk.includes("p") ? "p" : "")}${num(bm, 2, mk)}${alphaCell(ex, kind)}<td class="bar-cell mini" data-ex="${n}"></td>` +
           `${showSel ? alphaCell(sel, kind) + alphaCell(al, kind) : ""}${showC ? plainSigned(c) : ""}</tr>`
       );
     });
@@ -1110,9 +1195,10 @@
         const [lo, hi] = C.extent(vals.filter(C.isNum));
         const W = plotWidth(this);
         const ticks = G.yearTicks(months, i0, i1, W - G.M.l - G.M.r);
-        const out = G.lineBand({ a: this.a, o: this.o, i0, i1, W, H: chartHeight(W), scale: C.niceScale(lo, hi, 5), ticks, half });
+        const zone = provZone((j) => j, this.a, i0, i1);
+        const out = G.lineBand({ a: this.a, o: this.o, i0, i1, W, H: chartHeight(W), scale: C.niceScale(lo, hi, 5), ticks, half, zone });
         const alpha = this.a.map((r, k) => C.diff(C.at(this.a, k), C.at(this.o, k)));
-        const strip = G.alphaStrip({ alpha, i0, i1, px: out.geom.px, m: out.geom.m, W });
+        const strip = G.alphaStrip({ alpha, i0, i1, px: out.geom.px, m: out.geom.m, W, prov: isProv });
         this.plot.innerHTML = out.svg + strip.svg;
         this.geom = out.geom;
         this.unnamed = out.unnamed;
@@ -1148,6 +1234,11 @@
         if (list.length) out.push(`<p>The ${SERIES[s]} is ${MARK_TEXT[code]}, ${runWords(list)}.</p>`);
       });
     });
+    const prov = [];
+    for (let k = 0; k <= L; k++) if (isProv(k) && series.some((s) => src && src[s] && src[s][k] === "p")) prov.push(k);
+    if (prov.length) {
+      out.push(`<p>Figures for ${C.span(months[prov[0]], months[prov[prov.length - 1]])} are hatched as they are ${MARK_TEXT.p}.</p>`);
+    }
     return out.join("");
   }
 
@@ -1167,6 +1258,7 @@
       (u.has("ahead") ? key(box("band-ahead"), "Return ahead of benchmark") : "") +
       (u.has("behind") ? key(box("band-behind"), "Return behind benchmark") : "");
     const note = `<span class="legend-note">${HINT}</span>`;
+    const zoneBox = '<svg width="14" height="10" aria-hidden="true" focusable="false"><rect class="prov-zone" width="14" height="10"/></svg>';
     const fy = charts.fyLine.unnamed || new Set();
     const fyLines = fy.has("lines");
     put(
@@ -1174,6 +1266,7 @@
       key(box("bar-return") + (fyLines ? sample("line-return") : ""), "Return") +
         key(box("bar-benchmark") + (fyLines ? sample("line-benchmark") : ""), "Benchmark") +
         bands(fy) +
+        (charts.fyBars.prov ? key(hatchBox("bar-return") + (fy.has("provisional") ? zoneBox : ""), "Provisional") : "") +
         note
     );
     const roll = new Set([...(charts.roll1.unnamed || []), ...(charts.roll3.unnamed || [])]);
@@ -1183,6 +1276,7 @@
       "rolling-legend",
       lines + bands(roll) +
         key(box("bar-ahead"), "Net alpha ahead") + key(box("bar-behind"), "Behind") + key(box("bar-even"), "In line") +
+        (roll.has("provisional") ? key(zoneBox + hatchBox("bar-even"), "Provisional") : "") +
         `<span class="legend-note">The bars under each chart are its net alpha, the return less the benchmark. In line is within ${C.fmt(pLo)}pp; ` +
         `well ahead or behind is ${C.fmt(pHi)}pp or more. ${HINT}</span>`
     );
@@ -1214,9 +1308,11 @@
       return `<tr class="not-held">${th}<td class="text" colspan="12">${why}</td></tr>`;
     });
     const name = C.headlineName(DATA, months[i]);
+    const official = isProv(i) ? "" : "official ";
+    document.getElementById("clients-official").textContent = official;
     put(
       "clients-table",
-      `<caption class="visually-hidden">Each client's official figures to ${C.longMonth(months[i])}</caption><thead><tr>` +
+      `<caption class="visually-hidden">Each client's ${official}figures to ${C.longMonth(months[i])}</caption><thead><tr>` +
         '<th rowspan="2" class="text" scope="col">Client</th>' +
         PERIOD_KEYS.map((p) => `<th colspan="3" scope="colgroup" class="group-head">${p === "3y" ? "3 years, a year" : SHORT_PERIOD[p]}</th>`).join("") +
         "</tr><tr>" +
@@ -1227,8 +1323,12 @@
     put(
       "clients-lede",
       C.esc(
-        `Each client's official return and benchmark in the Vault to ${C.longMonth(months[i])}, after fees` +
-          `${franked() ? ", with the ESS funds' franking credits included" : ", without franking credits"}. They are shown as published, not recalculated.`
+        isProv(i)
+          ? `Each client's return and benchmark to ${C.longMonth(months[i])}, after fees` +
+              `${franked() ? ", with the ESS funds' franking credits included" : ", without franking credits"}. ` +
+              `${C.longMonth(months[i])} is provisional: each client's official figures to ${C.longMonth(months[i - 1])}, carried forward with State Street's daily figures.`
+          : `Each client's official return and benchmark in the Vault to ${C.longMonth(months[i])}, after fees` +
+              `${franked() ? ", with the ESS funds' franking credits included" : ", without franking credits"}. They are shown as published, not recalculated.`
       )
     );
     const nameKey = (b.clients || [])
@@ -1251,6 +1351,12 @@
     const from = ss ? indexOf(ss.from) : null;
     if (!ss || !ss.parts || from == null || i < from) {
       put("ss-lede", C.esc(`State Street's attribution in the Vault starts in ${ss && ss.from ? C.longMonth(ss.from) : "a later month"}. Choose a later month to see it.`));
+      put("ss-table", "");
+      put("ss-overlay", "");
+      return;
+    }
+    if (isProv(i)) {
+      put("ss-lede", C.esc(`State Street's attribution for ${C.longMonth(months[i])} comes with the official month-end figures. Choose an earlier month to see it.`));
       put("ss-table", "");
       put("ss-overlay", "");
       return;
@@ -1365,6 +1471,7 @@
         "<p>Every return and benchmark is read from the VFMC Data Layer (the BNY Data Vault), after fees. Where the Vault has a gap, the page fills it from other official figures and marks the result (see Reading the marks). It also builds the attribution from the Vault's asset class figures, closing it exactly to the official net alpha.</p>" +
         (sourceCount ? `<details class="fold"><summary>The ${sourceCount} Vault sources</summary><ul>${sources}</ul></details>` : "") +
         `<h3>How the total is built</h3><p>Before ${C.esc(C.longMonth(DATA.splice))} the total is FCIM's (DTCAA). From then it is the combined FCIM + VIF total (DTFCIM2): FCIM, the cash account and VIF, which was funded in ${C.esc(C.longMonth(DATA.vifFrom))}.</p>` +
+        '<div id="backtest-body"></div>' +
         "</div><div><h3>Reading the marks</h3>" +
         `<ul>${codes}</ul>` +
         "<h3>Words for net alpha</h3>" +
@@ -1372,6 +1479,41 @@
         "<h3>Benchmarks</h3>" +
         `<details class="print-skip"><summary>The benchmark for each asset class</summary><div class="table-wrap"><table class="data"><thead><tr><th class="text" scope="col">Asset class</th><th class="text" scope="col">Benchmark</th></tr></thead><tbody>${bench}</tbody></table></div></details>` +
         "</div>"
+    );
+  }
+
+  // Provisional months, and how close the method came on recent official months for the chosen basis.
+  function renderBacktest() {
+    const bt = DATA.backtest || {};
+    const detail = (bt.detail || []).filter((d) => d.bases && d.bases[state.key]);
+    if (!detail.length && !(DATA.provisional || []).length) {
+      put("backtest-body", "");
+      return;
+    }
+    const cell = (v) => num(v, 2);
+    const rows = detail.map((d) => {
+      const t = d.bases[state.key].total;
+      const [re, ro] = t.r;
+      const [be, bo] = t.b;
+      return (
+        `<tr><th class="text" scope="row">${C.esc(C.monthLabel(d.month))}</th>${cell(re)}${cell(ro)}${cell(be)}${cell(bo)}` +
+        `${plainSigned(C.diff(re, be))}${plainSigned(C.diff(ro, bo))}</tr>`
+      );
+    });
+    const table = rows.length
+      ? '<details class="fold"><summary>How close it came on recent official months</summary>' +
+        "<p>Each month built as if its official figures were not yet out, from the official figures to the month before and that month's daily figures, beside what the Vault then published.</p>" +
+        '<div class="table-wrap"><table class="data"><thead><tr><th rowspan="2" class="text" scope="col">Month</th>' +
+        '<th colspan="2" scope="colgroup" class="group-head">Return %</th><th colspan="2" scope="colgroup" class="group-head">Benchmark %</th>' +
+        '<th colspan="2" scope="colgroup" class="group-head">Net alpha pp</th></tr><tr>' +
+        '<th scope="col">Estimate</th><th scope="col">Official</th>'.repeat(3) +
+        `</tr></thead><tbody>${rows.join("")}</tbody></table></div></details>`
+      : "";
+    put(
+      "backtest-body",
+      "<h3>Provisional months</h3>" +
+        "<p>Until the Vault has a month's official figures, the page estimates the month from State Street's daily figures, which come before fees: each holding's return for the month so far, plus its usual gap between its after-fee and before-fee returns. Benchmarks link the daily benchmark returns. Once the official month is in the Vault, the next refresh replaces the estimate.</p>" +
+        table
     );
   }
 

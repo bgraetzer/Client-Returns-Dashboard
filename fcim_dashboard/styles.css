@@ -506,6 +506,34 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
 .bar-benchmark { fill: var(--benchmark); }
 .slot-empty { stroke: var(--field-line); stroke-width: 1; stroke-dasharray: 2 2; }
 
+/* Provisional figures, estimated from State Street's daily figures: bars carry paper stripes, and line charts
+   hatch the stretch that ends in them. The stripe patterns are defined once at the top of the page. */
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.hatch-stripe { fill: var(--paper); }
+.zone-stripe { fill: var(--hair); }
+.hatch { fill: url(#prov-hatch); pointer-events: none; }
+.prov-zone { fill: url(#prov-zone); }
+
+.provisional {
+  margin-top: 1rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink-2);
+  font-size: var(--size-1);
+}
+.provisional[hidden] { display: none; }
+.provisional p { margin: 0; max-width: 95ch; }
+.provisional p + p { margin-top: 0.3rem; }
+.prov-label {
+  margin-right: 0.5em;
+  font-family: var(--display);
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.prov-label svg { vertical-align: -0.05em; margin-right: 0.4em; }
+
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -682,7 +710,7 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
   .chart .plot { margin-bottom: 1rem; }
   .statement p:first-child { font-size: 15pt; }
   .statement p { font-size: 11pt; }
-  .record .plot, .bar-cell svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .record .plot, .bar-cell svg, .chart .plot svg, .legend svg, .prov-label svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #year, #classes, #rolling { break-before: page; }
   a { text-decoration: none; }
 }

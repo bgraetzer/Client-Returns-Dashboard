@@ -36,14 +36,19 @@ def write(path: Path, data: dict) -> None:
     months, wb = data["months"], Workbook()
     ws = wb.active
     ws.title = "Read me"
+    prov = [f"{p['month']} (State Street's daily figures to {p['asof']}"
+            + ("" if p["complete"] else ", part month") + ")" for p in data.get("provisional", [])]
     lines = [
         ("FCIM + VIF returns check", True),
-        (f"Latest month {data['latestMonth']}; loaded {data['asat']}; built {data['generatedAt']}.", False),
+        (f"Latest official month {data['latestMonth']}; loaded {data['asat']}; built {data['generatedAt']}.", False),
+        *(((f"Provisional months, until the official figures are loaded: {'; '.join(prov)}.", False),)
+          if prov else ()),
         ("Official figures from the VFMC Data Layer. Internal use only.", False),
         ("Returns and benchmarks in per cent; net alpha and attribution in percentage points.", False),
         ("Source codes: o official; x official but more than 0.10pp from its own monthly figures compounded "
          "(shown as published); f filled between month and FYTD; c chain-linked; d derived benchmark; "
-         "5 Net of fees 2 standing in for Net of fees 4; - not available.", False),
+         "5 Net of fees 2 standing in for Net of fees 4; p provisional, from State Street's daily figures; "
+         "- not available.", False),
         ("", False), ("Assumptions", True), *((a, False) for a in data["assumptions"]),
     ]
     for text, bold in lines:
@@ -97,18 +102,18 @@ def write(path: Path, data: dict) -> None:
                 "Benchmark mix and timing", "Rounding", "Compounding", "Difference to official",
                 "Check (should be 0)"], rows, {c: PCT for c in range(3, 12)}, [9, 8] + [13] * 9)
 
-        j = len(months) - 1
-        rows = [[c["name"], c["w"][j], c["saa"][j], c["r"][j], c["b"][j], _sub(c["r"][j], c["b"][j]), c["c"][j],
-                 c["a"][j], c["al"][j], c["rFytd"][j], c["bFytd"][j], c["aFytd"][j], c["alFytd"][j],
-                 c["r1y"][j], c["b1y"][j], c["r3y"][j], c["b3y"][j], c["bmv"][j], c["marks"][j],
-                 c.get("benchmark") or ""] for c in cls]
-        _sheet(wb, f"Classes {months[j]} ({name})",
-               ["Asset class", "Weight %", "SAA %", "Return", "Benchmark", "Relative", "Contribution",
-                "Selection", "Allocation", "FYTD return", "FYTD benchmark", "FYTD selection", "FYTD allocation",
-                "1y return", "1y benchmark", "3y return pa", "3y benchmark pa", "Opening value $", "Marks",
-                "Benchmark (State Street description)"], rows,
-               {**{c: PCT for c in range(2, 18)}, 2: "0.00", 3: "0.00", 18: DOLLARS},
-               [24] + [11] * 16 + [16, 7, 70])
+        for j in sorted({months.index(data["latestMonth"]), months.index(data.get("focusMonth") or months[-1])}):
+            rows = [[c["name"], c["w"][j], c["saa"][j], c["r"][j], c["b"][j], _sub(c["r"][j], c["b"][j]),
+                     c["c"][j], c["a"][j], c["al"][j], c["rFytd"][j], c["bFytd"][j], c["aFytd"][j],
+                     c["alFytd"][j], c["r1y"][j], c["b1y"][j], c["r3y"][j], c["b3y"][j], c["bmv"][j],
+                     c["marks"][j], c.get("benchmark") or ""] for c in cls]
+            _sheet(wb, f"Classes {months[j]} ({name})",
+                   ["Asset class", "Weight %", "SAA %", "Return", "Benchmark", "Relative", "Contribution",
+                    "Selection", "Allocation", "FYTD return", "FYTD benchmark", "FYTD selection",
+                    "FYTD allocation", "1y return", "1y benchmark", "3y return pa", "3y benchmark pa",
+                    "Opening value $", "Marks", "Benchmark (State Street description)"], rows,
+                   {**{c: PCT for c in range(2, 18)}, 2: "0.00", 3: "0.00", 18: DOLLARS},
+                   [24] + [11] * 16 + [16, 7, 70])
 
         rows = []
         for c in b["clients"]:

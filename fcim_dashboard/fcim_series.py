@@ -8,6 +8,8 @@ Each figure carries a one-letter source code:
   c  computed by chain-linking official monthly returns
   d  a benchmark derived from the parts' official benchmarks (the total has no published benchmark)
   5  a Net of fees 2 figure standing in for a missing Net of fees 4 one
+  p  provisional: estimated from State Street's daily figures until the official month is loaded
+     (fcim_daily.py), or a period figure that includes such a month
   -  not available
 """
 from __future__ import annotations
@@ -39,14 +41,20 @@ TOO_FAR = 0.10  # percentage points between an official period figure and its ow
 
 
 class Frame:
-    """One raw pull, read onto the dashboard's month list."""
+    """One raw pull, read onto the dashboard's month list. Rows with a true `_prov` column are provisional
+    (fcim_daily.py); `part` marks months whose provisional figures cover only part of the month."""
 
-    def __init__(self, df: pd.DataFrame, months: list[str]):
+    def __init__(self, df: pd.DataFrame, months: list[str], part: np.ndarray | None = None):
         pos = {m: i for i, m in enumerate(months)}
         keys = month_ends(df["endDate"]).str[:7].to_numpy()
         df = df.assign(_i=[pos.get(k, -1) for k in keys])
+        if "_prov" not in df:
+            df = df.assign(_prov=False)
+        df["_prov"] = df["_prov"].fillna(False).astype(bool)
         self.df = df[df["_i"] >= 0]
+        self.months = months
         self.n = len(months)
+        self.part = np.zeros(self.n, bool) if part is None else part
         self.rows = {e: g for e, g in self.df.groupby("entityId")}
 
     def get(self, entity: str, column: str) -> np.ndarray:
@@ -56,16 +64,51 @@ class Frame:
             out[g["_i"].to_numpy(dtype=int)] = pd.to_numeric(g[column], errors="coerce").to_numpy(dtype=float)
         return out
 
+    def prov(self, entity: str) -> np.ndarray:
+        """Months where the entity's figures are provisional."""
+        out = np.zeros(self.n, bool)
+        g = self.rows.get(entity)
+        if g is not None:
+            out[g.loc[g["_prov"], "_i"].to_numpy(dtype=int)] = True
+        return out
+
     def name(self, entity: str) -> str:
         g = self.rows.get(entity)
         return str(g["entityName"].iloc[-1]) if g is not None else entity
 
 
-def load(raw: Path, latest: str) -> tuple[list[str], dict]:
-    months = [str(p) for p in pd.period_range("2010-01", latest[:7], freq="M")]
-    frames = {(t, r): Frame(pd.read_csv(raw / perf_file(t, r), low_memory=False), months)
-              for t, r, _, _ in PERF_PULLS}
+def load(raw: Path, latest: str, extra: dict | None = None, part: list[str] | tuple = ()) -> tuple[list[str], dict]:
+    """Every pull read onto the months from January 2010 to `latest`, or to the last month of `extra`:
+    provisional rows (fcim_daily.py) for each (fund tree, return type), added after the official ones."""
+    extra = extra or {}
+    last = max([latest[:7], *(m for df in extra.values() for m in month_ends(df["endDate"]).str[:7])])
+    months = [str(p) for p in pd.period_range("2010-01", last, freq="M")]
+    mask = np.array([m in part for m in months])
+    frames = {}
+    for t, r, _, _ in PERF_PULLS:
+        df = pd.read_csv(raw / perf_file(t, r), low_memory=False)
+        if (t, r) in extra and len(extra[(t, r)]):
+            df = pd.concat([df, extra[(t, r)].assign(_prov=True)], ignore_index=True)
+        frames[(t, r)] = Frame(df, months, mask)
     return months, frames
+
+
+def provisional(codes_: list[str], prov: np.ndarray) -> list[str]:
+    """Code every figure from an entity's first provisional month on as provisional."""
+    if not prov.any():
+        return codes_
+    p0 = int(np.flatnonzero(prov)[0])
+    return [("p" if c != "-" else c) if i >= p0 else c for i, c in enumerate(codes_)]
+
+
+def blank_years(s: dict, part: np.ndarray) -> None:
+    """A part month has no 1-year or 3-year figures: they would mix a few days with whole months."""
+    if not part.any():
+        return
+    for rk, bk, _ in YEARS:
+        for k in (rk, bk):
+            s[k] = np.where(part, np.nan, s[k])
+            s["src"][k] = ["-" if q else c for c, q in zip(s["src"][k], part)]
 
 
 def julys(months: list[str]) -> np.ndarray:
@@ -147,6 +190,10 @@ def series(frame: Frame, entity: str, months: list[str], start: str | None = Non
         for k, m in ((rk, "r"), (bk, "b")):
             s["linked"][k] = rolling(s[m], n)
             s[k], s["src"][k] = prefer(raw[k], s["linked"][k], "c")
+    prov = frame.prov(entity)
+    s["prov"] = prov
+    s["src"] = {k: provisional(v, prov) for k, v in s["src"].items()}
+    blank_years(s, frame.part & prov)
     s["raw"] = raw
     return s
 
@@ -235,6 +282,10 @@ def total(frames: dict, months: list[str], basis: str) -> dict:
                          for v, q, s in zip(t[key], post, p["FCIM"]["src"][key])]
     t["bmv"] = np.where(post, whole["bmv"], p["FCIM"]["bmv"])
     t["emv"] = np.where(post, whole["emv"], p["FCIM"]["emv"])
+    prov = np.where(post, whole["prov"] | p["FCIM"]["prov"] | p["VIF"]["prov"] | p["CASH"]["prov"], p["FCIM"]["prov"])
+    t["prov"] = prov
+    t["src"] = {k: provisional(v, prov) for k, v in t["src"].items()}
+    blank_years(t, frames[(TOP, basis)].part & prov)
     t["share"], t["funded"], t["parts"], t["whole"] = x, funded, p, whole
     t["benchGap"] = gap  # share of the total whose benchmark is missing that month
     return t
@@ -258,15 +309,15 @@ def clients(frames: dict, months: list[str], basis: str) -> list[dict]:
             ok = ~np.isnan(s9[a]) & ~np.isnan(s9[b])
             for k in (a, b):
                 row[k] = np.where(ok, s9[k], s5[k])
-                row["src"][k] = [s if q else ("5" if f != "-" else "-")
+                row["src"][k] = [s if q else (("p" if f == "p" else "5") if f != "-" else "-")
                                  for s, f, q in zip(s9["src"][k], s5["src"][k], ok)]
         out.append(row)
     return out
 
 
 def stamps(frames: dict, latest: str) -> dict:
-    """When the Vault's latest month was loaded, and its status flags (recorded, not acted on)."""
-    rows = pd.concat([f.df[f.df["_i"] == f.n - 1] for f in frames.values()])
+    """When the Vault's latest official month was loaded, and its status flags (recorded, not acted on)."""
+    rows = pd.concat([f.df[(f.df["_i"] == f.months.index(latest[:7])) & ~f.df["_prov"]] for f in frames.values()])
     flags = rows["statusFlag"].astype(str).value_counts().to_dict()
     return {"asat": str(pd.to_datetime(rows["ASAT"]).max().date()),
             "updated": str(pd.to_datetime(rows["updateTimestamp"]).max()),

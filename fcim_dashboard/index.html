@@ -23,6 +23,12 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <defs>
+    <pattern id="prov-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-stripe" width="1.6" height="4"/></pattern>
+    <pattern id="prov-zone" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="zone-stripe" width="2" height="6"/></pattern>
+  </defs>
+</svg>
 
 <header class="masthead">
   <div class="masthead-text">
@@ -61,6 +67,7 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
           </div>
         </div>
       </div>
+      <div class="provisional" id="provisional-note" hidden></div>
       <div class="hero">
         <div class="statement" id="statement-text"></div>
         <div class="hero-side">
@@ -184,7 +191,7 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
     </section>
 
     <section id="clients" aria-labelledby="clients-heading">
-      <h2 id="clients-heading">Each client's official figures<span class="print-only" id="clients-when"></span></h2>
+      <h2 id="clients-heading">Each client's <span id="clients-official">official </span>figures<span class="print-only" id="clients-when"></span></h2>
       <p class="lede" id="clients-lede"></p>
       <div class="table-wrap">
         <table class="data" id="clients-table"></table>

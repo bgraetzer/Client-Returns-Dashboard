@@ -20,7 +20,8 @@ MEASURES = {"r": "return, month", "b": "benchmark, month", "rFytd": "return, FYT
             "r1y": "return, 1 year", "b1y": "benchmark, 1 year", "r3y": "return, 3 years annualised",
             "b3y": "benchmark, 3 years annualised"}
 CODES = {"o": "official", "x": "official, marked", "f": "filled from FYTD or 1 month", "c": "chain-linked",
-         "d": "derived benchmark", "5": "Net of fees 2 standing in", "-": "not available"}
+         "d": "derived benchmark", "5": "Net of fees 2 standing in", "p": "provisional", "-": "not available"}
+COMBINED = {fs.FCIM: "FCIM", fs.VIF: "VIF", fs.TOTAL: "the total"}
 
 
 def num(v: float, dp: int = 2) -> str:
@@ -66,6 +67,48 @@ def listing(items: list[str], limit: int = 8) -> str:
 
 def _bmv(frame, entities, n):
     return sum((np.nan_to_num(frame.get(e, "BMV_WITH_ACCRUALS")) for e in entities), np.zeros(n))
+
+
+def _day(d: str) -> str:
+    return f"{int(d[8:10])} {label(d[:7]).split()[0]}"
+
+
+def provisional(spans: list[dict], bt: list[dict], acc: dict) -> dict | None:
+    """What the provisional months rest on, and how close the method came on recent official months."""
+    if not spans and not acc:
+        return None
+    names = {e: n for _, n, _, f, v in fa.CLASSES for e in (*f, *v)}
+    parts = []
+    for s in spans:
+        text = (f"{label(s['month'])} is provisional: State Street's daily figures to {_day(s['asof'])}"
+                + (" (the whole month)" if s["complete"] else f" ({s['days']} business days so far)") + ".")
+        mended = s.get("mended") or {}
+        if mended:
+            days = sorted({d for v in mended.values() for d in v})
+            who = [COMBINED.get(e, e) for e in mended]
+            who = ", ".join(who[:-1]) + " and " + who[-1] if len(who) > 1 else who[0]
+            text += (f" State Street worked out {who} for {', '.join(_day(d) for d in days)} before "
+                     "the holdings in them were final, so " + ("that day is" if len(days) == 1 else "those days are")
+                     + " rebuilt from the holdings.")
+        ends = sorted({names.get(e, e).lower() for e in s.get("monthEnd") or []})
+        if ends:
+            text += (f" Benchmarks set only at month end ({', '.join(ends)}) use their 12-month average"
+                     + ("." if s["complete"] else ", scaled to the part of the month gone."))
+        parts.append(text)
+    if acc:
+        def g(k):
+            return pp(acc[k], 2) if k in acc else "n/a"
+        which = ", ".join(label(r["month"]) for r in bt)
+        parts.append(
+            f"Run on {which} as if they were not yet official, the total's return came within {g('total.r')} of "
+            f"the official figure, its benchmark within {g('total.b')} and net alpha within {g('total.a')}. "
+            f"FCIM's net alpha came within {g('FCIM.a')}, VIF's {g('VIF.a')} and the clients' {g('clients.a')}; "
+            f"asset-class returns within {g('classes.r')} and benchmarks within {g('classes.b')}. Benchmarks miss "
+            "most because State Street does not update its daily benchmark figures once they are written.")
+    else:
+        parts.append("There are no recent official months with daily figures to test the method on.")
+    return {"id": "provisional", "title": "Provisional months from State Street's daily figures", "status": "note",
+            "detail": " ".join(parts)}
 
 
 def run(frames: dict, months: list[str], bases: dict, ss: dict, stamps: dict, warnings: list[str]):

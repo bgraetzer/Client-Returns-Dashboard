@@ -32,6 +32,28 @@ test("the legend is asked to key only what is drawn and not named on the chart",
   assert.deepEqual([...empty.unnamed], []);
 });
 
+test("provisional months are hatched in the bar charts, and the line charts shade the stretch into them", () => {
+  const months = ["2026-09", "2026-10", "2026-11"];
+  const prov = (j) => j === 2;
+  const hatches = (svg) => (svg.match(/class="hatch"/g) || []).length;
+  assert.equal(hatches(G.alphaBars({ months, alpha: [0.1, -0.2, 0.3], i0: 0, i1: 2, sel: 2, W: 300, H: 160, prov }).svg), 1);
+  assert.equal(hatches(G.alphaBars({ months, alpha: [0.1, -0.2, 0.3], i0: 0, i1: 2, sel: 2, W: 300, H: 160 }).svg), 0);
+  const twelve = (v) => Array.from({ length: 12 }, (_, k) => (k < 3 ? v + k : null));
+  const paired = G.pairedBars({ r: twelve(1), b: twelve(0.5), start: "2026-07", W: 400, H: 200, prov });
+  assert.equal(hatches(paired.svg), 2, "both the return and benchmark bars of the provisional month");
+  assert.equal(hatches(G.alphaStrip({ alpha: [0.07, -0.2, 0.3], i0: 0, i1: 2, px: (j) => 40 + j * 20, m: { l: 40, r: 12 }, W: 112, prov }).svg), 1);
+
+  const scale = { min: 0, max: 4, ticks: [0, 2, 4] };
+  const base = { a: [0, 1, 2, 3], o: [0, 1, 1.5, 2], i0: 0, i1: 3, W: 160, H: 120, scale, ticks: [] };
+  const line = G.lineBand({ ...base, zone: [2, 3] });
+  const [, x, w] = line.svg.match(/class="prov-zone" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/).map(Number);
+  assert.equal(x, Number(line.geom.px(2).toFixed(1)));
+  assert.equal(w, Number((line.geom.px(3) - line.geom.px(2)).toFixed(1)));
+  assert.ok(line.unnamed.has("provisional"), "the legend is asked to key the shading");
+  assert.doesNotMatch(G.lineBand(base).svg, /prov-zone/);
+  assert.doesNotMatch(G.lineBand({ ...base, to: 2, zone: [2, 3] }).svg, /prov-zone/, "nothing is shaded past the last point drawn");
+});
+
 test("waterfall rows are toned by the sign shown, with net alpha drawn from zero", () => {
   const scale = { min: -1, max: 1 };
   assert.match(G.waterfallBar({ kind: "selection", start: 0.2, end: -0.3 }, scale, 200), /wf wf-behind"/);

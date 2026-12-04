@@ -210,7 +210,7 @@ A paper-and-ink palette with one two-colour pair for net alpha and a quiet set o
 - **Chart** (11px, Graphite): all SVG text; direct labels are 600.
 
 ### Named Rules
-**The Two-Voices Rule.** The display face is for headings and for the figures inside the statement only. Tables, notes, controls and charts stay in the body face.
+**The Two-Voices Rule.** The display face is for headings, for the figures inside the statement and for the "Provisional" label that heads the provisional note. Tables, notes, controls and charts stay in the body face.
 
 **The Tabular Figures Rule.** Every figure uses tabular lining numerals, right-aligned in its column, with a true minus (−) for negatives and an explicit + on a positive net alpha.
 
@@ -268,7 +268,16 @@ Waterfall rows show each part's contribution to net alpha as ahead, behind or ev
 ### Heat grid
 Months as small cells, tinted by size of net alpha, on 2px paper gaps; the current month has an inset ink outline.
 
+### Provisional months
+A month estimated from State Street's daily figures, until the Vault has the official one.
+- **Note:** a ruled note under the controls, between two Hairlines with no fill, headed by a hatched swatch and "Provisional" in the display face. It says how far the daily figures run and how close the method came on recent official months. It is hidden in an official month.
+- **Bars:** keep their usual colour under 45° paper stripes (`#prov-hatch`, 1.6px in 4px), so the colour still reads.
+- **Line charts:** the stretch from the last official month to the provisional one sits on a light Hairline-striped zone (`#prov-zone`), behind the lines.
+- **Tables:** a provisional figure carries a superscript "p" with its other marks, and the chart and table legends say what the hatching means.
+
 ### Named Rules
+**The Provisional-Is-Hatched Rule.** A provisional figure is never told apart by colour or tint alone. It is hatched in a chart and marked "p" in a table, and the note says so in words.
+
 **The One-Chosen-Month Rule.** One month drives the page. The chosen month is marked on every chart by an outline, a ▼ or a current-row wash, never by colour alone.
 
 **The Shared-Scale Rule.** Bars in one column share one scale, and axis labels thin out so they never collide, always keeping zero.
@@ -289,7 +298,7 @@ Months as small cells, tinted by size of net alpha, on 2px paper gaps; the curre
 - **Do** keep a figure at the size of its sentence.
 
 ### Don't:
-- **Don't** use drop or elevation shadows, glows, or gradients as decoration. The hatched swatch is the one gradient, and it carries meaning.
+- **Don't** use drop or elevation shadows, glows, or gradients as decoration. Hatching (the overlay and VIF swatches, and provisional figures) is the one patterned fill, and it always carries meaning.
 - **Don't** put content in cards or tinted panels.
 - **Don't** use blue or vermillion for links, headings, buttons, selection or focus.
 - **Don't** round corners past 2px or use pills.

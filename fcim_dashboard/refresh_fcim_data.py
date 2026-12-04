@@ -19,6 +19,7 @@ import numpy as np
 
 import fcim_attrib as fa
 import fcim_checks as fc
+import fcim_daily as fd
 import fcim_series as fs
 import fcim_vault as fv
 from refresh_vault_data import add_months, label, month_end  # noqa: E402  (on the path via fcim_vault)
@@ -54,6 +55,19 @@ ASSUMPTIONS = [
     "The cash account (DRCH001V, DRCSHIMPRA in the Vault) is part of the official total, so it counts in Cash.",
     "Monthly alpha is in line under 0.05pp, ahead or behind from 0.05pp, and well ahead or well behind from "
     "0.25pp. For FYTD, 1 year and 3 years the steps are 0.10pp and 0.50pp.",
+    "Months after the latest official month are provisional (marked p) until the Vault loads the official "
+    "figures, which then replace them at the next refresh. They come from State Street's daily figures, which are "
+    "gross of fees: each holding's month-to-date return plus its usual difference between net and gross (its "
+    "average over the last 12 official months).",
+    "Provisional benchmarks link State Street's daily benchmark returns. A benchmark the Vault sets only at month "
+    "end (such as unlisted property, private credit, hedge funds and infrastructure) uses its average over the "
+    "last 12 official months. FCIM's and VIF's benchmarks are their asset classes' weighted by SAA, the way the "
+    "official ones are built, and each client's moves with FCIM's.",
+    "State Street sometimes works out a day for FCIM, VIF or the total before the holdings in it are final, and "
+    "does not work it out again. Such a day is rebuilt from those holdings' own figures for the day.",
+    "A provisional month that covers only part of the month shows no 1 year or 3 year figures. The same method "
+    "run on the last three official months shows how far provisional figures can be from official ones (see "
+    "Checks).",
 ]
 
 
@@ -74,7 +88,12 @@ def series_out(s: dict, dp: int = 6) -> dict:
     return out
 
 
-def basis_out(frames, months, basis, t, at, flags, names) -> dict:
+def basis_out(frames, months, basis, t, at, flags, names, prov, part) -> dict:
+    """One basis for the page. `prov` marks provisional months and `part` those covering only part of the
+    month, whose 1 year and 3 year figures are left out."""
+    def cut(v, k):
+        return np.where(part, np.nan, v) if k in ("r1y", "b1y", "r3y", "b3y", "a1y", "al1y") else v
+
     total = series_out(t)
     total["share"] = {k: arr(v * 100, 4) for k, v in t["share"].items()}
     parts = {}
@@ -85,19 +104,20 @@ def basis_out(frames, months, basis, t, at, flags, names) -> dict:
     classes = []
     for c in at["classes"]:
         row = {"key": c["key"], "name": c["name"], "family": c["family"], "benchmark": names.get(c["key"]),
-               "marks": [m for m in c["marks"]]}
+               "marks": [m + ("p" if q and h else "") for m, q, h in zip(c["marks"], prov, c["held"])]}
         for k in ("w", "saa"):
             row[k] = arr(c[k], 4)
         for k in ("r", "b", "c", "a", "al", "rFytd", "bFytd", "r1y", "b1y", "r3y", "b3y"):
-            row[k] = arr(c[k])
+            row[k] = arr(cut(c[k], k))
         row["bmv"] = arr(c["bmv"], 0)
         for p, suffix in (("fytd", "Fytd"), ("1y", "1y")):
-            row["a" + suffix] = arr(at["periods"][p][f"a:{c['key']}"])
-            row["al" + suffix] = arr(at["periods"][p][f"al:{c['key']}"])
+            row["a" + suffix] = arr(cut(at["periods"][p][f"a:{c['key']}"], "a" + suffix))
+            row["al" + suffix] = arr(cut(at["periods"][p][f"al:{c['key']}"], "al" + suffix))
         classes.append(row)
     month = {k: arr(at[k]) for k in ("selection", "allocation", "mix", "rounding", "closes", "residual")}
     month["vif"] = arr(at["vifBlock"]["a"])
-    periods = {p: {k: arr(v) for k, v in lk.items() if ":" not in k} for p, lk in at["periods"].items()}
+    periods = {p: {k: arr(np.where(part, np.nan, v) if p == "1y" else v) for k, v in lk.items() if ":" not in k}
+               for p, lk in at["periods"].items()}
     clients = [{"code": c["code"], "entity": c["entity"], "franking": c["franking"], **series_out(c)}
                for c in fs.clients(frames, months, basis)]
     return {"total": total, "whole": whole, "parts": parts, "clients": clients, "flags": flags,
@@ -105,23 +125,47 @@ def basis_out(frames, months, basis, t, at, flags, names) -> dict:
                             "vifBlock": {k: arr(v, 4 if k == "w" else 6) for k, v in at["vifBlock"].items()}}}
 
 
-def build(raw: Path, out: Path, manifest: dict) -> dict:
-    latest, warnings = fv.latest_common(raw)
-    months, frames = fs.load(raw, latest)
-    names = fa.benchmark_names(raw)
+def calculate(frames: dict, months: list[str]) -> dict:
     calc = {}
     for basis in ("509", "505"):
         t = fs.total(frames, months, basis)
         calc[basis] = {"total": t, "attribution": fa.attribution(frames, months, basis, t)}
+    return calc
+
+
+def build(raw: Path, out: Path, manifest: dict) -> dict:
+    latest, warnings = fv.latest_common(raw)
+    official, frames_off = fs.load(raw, latest)
+    calc_off = calculate(frames_off, official)
+    daily = fd.read(raw)
+    extra, spans = fd.build(daily, latest) if daily else ({}, [])
+    if spans:
+        months, frames = fs.load(raw, latest, extra, [s["month"] for s in spans if not s["complete"]])
+        calc = calculate(frames, months)
+    else:
+        months, frames, calc = official, frames_off, calc_off
+    prov = np.array([m in {s["month"] for s in spans} for m in months])
+    part = frames[(fs.TOP, "505")].part
+    names = fa.benchmark_names(raw)
     ss = fa.state_street(raw, months)
-    stamps = fs.stamps(frames, latest)
-    checks, flags = fc.run(frames, months, calc, ss, stamps, warnings)
+    stamps = fs.stamps(frames_off, latest)
+    checks, flags = fc.run(frames_off, official, calc_off, fa.state_street(raw, official), stamps, warnings)
+    bt = fd.backtest(daily, latest, official, frames_off) if daily else []
+    acc = fd.accuracy(bt)
+    note = fc.provisional(spans, bt, acc)
+    if note:
+        checks.insert(1, note)
+    focus = next((s["month"] for s in reversed(spans) if s["complete"]), official[-1])
     data = {
-        "generatedAt": dt.datetime.now().isoformat(timespec="seconds"), "latestMonth": months[-1],
-        "months": months, **stamps, "pulledAt": manifest.get("pulledAt"), "signIn": manifest.get("signIn"),
+        "generatedAt": dt.datetime.now().isoformat(timespec="seconds"), "latestMonth": official[-1],
+        "focusMonth": focus, "months": months, **stamps, "pulledAt": manifest.get("pulledAt"),
+        "signIn": manifest.get("signIn"),
+        "provisional": [{k: s.get(k) for k in ("month", "asof", "complete", "share", "days", "monthEnd", "mended")}
+                        for s in spans],
+        "backtest": {"months": [r["month"] for r in bt], "accuracy": acc, "detail": bt},
         "splice": fs.SPLICE, "vifFrom": fs.VIF_FROM, "attributionFrom": fa.FCIM_FROM,
         "vifClassesFrom": fa.VIF_CLASSES_FROM, "benchmarks": names,
-        "bases": {b: basis_out(frames, months, b, c["total"], c["attribution"], flags[b], names)
+        "bases": {b: basis_out(frames, months, b, c["total"], c["attribution"], flags[b], names, prov, part)
                   for b, c in calc.items()},
         "stateStreet": {"from": ss["from"], "returnType": ss["returnType"], "overlay": arr(ss["overlay"]),
                         "fcimResidual": arr(calc["505"]["attribution"]["residual"]),
@@ -149,14 +193,26 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
 
 
 def summary(data: dict, calc: dict) -> None:
-    i = len(data["months"]) - 1
-    print(f"Latest month: {label(data['latestMonth'])} (loaded {data['asat']})")
-    for basis, c in calc.items():
-        t = c["total"]
-        cells = []
-        for r, b, name in (("r", "b", "month"), ("rFytd", "bFytd", "FYTD"), ("r1y", "b1y", "1y"), ("r3y", "b3y", "3y pa")):
-            cells.append(f"{name} {t[r][i]:+.4f} vs {t[b][i]:+.4f} = {t[r][i] - t[b][i]:+.4f}pp")
-        print(f"  {'franking on ' if basis == '509' else 'franking off'} " + "; ".join(cells))
+    print(f"Latest official month: {label(data['latestMonth'])} (loaded {data['asat']})")
+    months = data["months"]
+    for i in range(months.index(data["latestMonth"]), len(months)):
+        s = next((p for p in data["provisional"] if p["month"] == months[i]), None)
+        if s:
+            print(f"Provisional {label(months[i])}: State Street's daily figures to {s['asof']}"
+                  + ("" if s["complete"] else " (part month)"))
+        for basis, c in calc.items():
+            t = c["total"]
+            cells = []
+            for r, b, name in (("r", "b", "month"), ("rFytd", "bFytd", "FYTD"), ("r1y", "b1y", "1y"),
+                               ("r3y", "b3y", "3y pa")):
+                if t[r][i] == t[r][i] and t[b][i] == t[b][i]:
+                    cells.append(f"{name} {t[r][i]:+.4f} vs {t[b][i]:+.4f} = {t[r][i] - t[b][i]:+.4f}pp")
+            print(f"  {'franking on ' if basis == '509' else 'franking off'} " + "; ".join(cells))
+    acc = data["backtest"]["accuracy"]
+    if acc:
+        print(f"  Back-test ({', '.join(label(m) for m in data['backtest']['months'])}): largest miss on the total "
+              f"return {acc.get('total.r', 0):.3f}pp, benchmark {acc.get('total.b', 0):.3f}pp, "
+              f"net alpha {acc.get('total.a', 0):.3f}pp")
     counts = {}
     for chk in data["checks"]:
         counts[chk["status"]] = counts.get(chk["status"], 0) + 1
