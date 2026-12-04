@@ -20,6 +20,7 @@ import numpy as np
 import fcim_attrib as fa
 import fcim_checks as fc
 import fcim_daily as fd
+import fcim_risk as fr
 import fcim_series as fs
 import fcim_vault as fv
 from refresh_vault_data import add_months, label, month_end  # noqa: E402  (on the path via fcim_vault)
@@ -68,6 +69,37 @@ ASSUMPTIONS = [
     "A provisional month that covers only part of the month shows no 1 year or 3 year figures. The same method "
     "run on the last three official months shows how far provisional figures can be from official ones (see "
     "Checks).",
+    "The Vault publishes tracking error, volatility and information ratios for single holdings only, so the Risk "
+    "tab works them out with the Vault's method: the sample standard deviation of monthly alpha (or return) times "
+    "the root of 12, and annualised alpha over tracking error. On the Vault's own monthly figures it matches every "
+    "figure the Vault publishes (see Checks).",
+    "The Risk tab uses the same official monthly figures as the Returns tab. Some holdings' benchmarks in the "
+    "Vault's risk view differ from the official ones (unlisted property, infrastructure, and older private equity "
+    "and hedge fund history), so their published risk figures differ from the page's; the tie-out shows both.",
+    "A risk figure needs every month in its window. Asset-class risk starts in October 2019, with the "
+    "attribution. A complete provisional month counts (marked p); a part month does not.",
+    "Sharpe ratios are over the bank bill return, the Vault's risk-free rate (the Vault's own 'Sharpe' is "
+    "relative to the benchmark). Provisional months use the latest official month's bank bill return.",
+    "An item's scaled tracking error is the spread of its monthly contribution to net alpha (selection is a "
+    "class's alpha times its weight), times the root of 12. Its contribution to the total's tracking error is its "
+    "covariance with net alpha over net alpha's standard deviation, times the root of 12, so contributions add up "
+    "to the total. Diversification is scaled tracking error less contribution.",
+    "The tracking error split has a row for each class's selection, one for allocation, one for the month VIF "
+    "was funded when it falls in the window, and one for benchmark mix, timing and rounding, so the rows add up "
+    "exactly.",
+    "Drawdowns run from the highest point within the window. Net alpha's drawdown uses the fund's growth over "
+    "the benchmark's.",
+    "An asset class's risk figures use the months in the window it has both a return and a benchmark for, which "
+    "need not run unbroken, and need at least 12 of them. A correlation needs 12 months in common.",
+    "Beta is the slope of monthly return on monthly benchmark. It is not shown where the benchmark's volatility is "
+    "under 1% a year (cash, and benchmarks set as a margin over cash or inflation), as the slope means nothing there.",
+    "Up and down capture compare the fund's average monthly return with the benchmark's over the months the "
+    "benchmark rose or fell. Both averages are geometric.",
+    "Persistence is the correlation of each month's net alpha with the month before's. A high figure suggests "
+    "smoothed valuations, which make tracking error and volatility understate the risk.",
+    "$m a year turns a tracking error contribution into dollars on the average opening value over the window.",
+    "On the risk and return chart, a class more than three interquartile ranges beyond the others on either scale "
+    "is drawn at the chart's edge and marked, so the rest stay readable. Its figures in the table are unchanged.",
 ]
 
 
@@ -155,6 +187,12 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
     note = fc.provisional(spans, bt, acc)
     if note:
         checks.insert(1, note)
+    rdf = fr.read(raw)
+    rf, spread, tie, xl = None, None, None, None
+    if rdf is not None:
+        rf, spread = fr.risk_free(rdf, months, latest)
+        tie, xl = fr.tieout(rdf, frames_off, official, latest)
+    checks.append(fr.check(tie, spread))
     focus = next((s["month"] for s in reversed(spans) if s["complete"]), official[-1])
     data = {
         "generatedAt": dt.datetime.now().isoformat(timespec="seconds"), "latestMonth": official[-1],
@@ -174,6 +212,10 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
                                       "fytd": {m: arr(a) for m, a in v["fytd"].items()}}
                                   for k, v in ss["parts"].items()}},
         "checks": checks, "assumptions": ASSUMPTIONS,
+        "risk": {"riskFree": None if rf is None else arr(rf), "tieout": tie,
+                 "total": {b: {k: arr(v) for k, v in fr.rolling(np.where(part, np.nan, c["total"]["r"]),
+                                                               np.where(part, np.nan, c["total"]["b"])).items()}
+                           for b, c in calc.items()}},
         "sources": [{k: p.get(k) for k in ("file", "tree", "returnType", "use", "sql", "rows", "lastMonth")}
                     for p in fv.pull_list(manifest, latest)],
     }
@@ -185,7 +227,7 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
         f"window.FCIM_DATA = {text};\n", encoding="utf-8")
     try:
         import fcim_excel
-        fcim_excel.write(out / "FCIM VIF returns check.xlsx", data)
+        fcim_excel.write(out / "FCIM VIF returns check.xlsx", data, risk=xl)
     except PermissionError:
         print("  The Excel check file is open, so it was not updated. Close it and refresh again.")
     summary(data, calc)

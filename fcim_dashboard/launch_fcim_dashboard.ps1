@@ -10,8 +10,9 @@ if (-not (Test-Path (Join-Path $PSScriptRoot "data\fcim_data.js"))) {
     Write-Host "No Vault data on this computer yet. Run 'python refresh_fcim_data.py' in this folder first (see README.md)." -ForegroundColor Yellow
 }
 
-# Bind to 127.0.0.1 so the official figures are not served to other computers on the network
-Start-Process powershell -WorkingDirectory $PSScriptRoot -ArgumentList "-NoExit", "-Command", "python -m http.server $port --bind 127.0.0.1"
+# Bind to 127.0.0.1 so the official figures are not served to other computers on the network. The server also tells
+# the browser to check every file for changes, so a reload after a refresh always shows the new figures.
+Start-Process powershell -WorkingDirectory $PSScriptRoot -ArgumentList "-NoExit", "-Command", "python serve_fcim_dashboard.py $port"
 
 Start-Sleep -Seconds 2
 

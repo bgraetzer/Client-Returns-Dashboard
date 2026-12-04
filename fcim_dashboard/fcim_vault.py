@@ -147,6 +147,13 @@ def pull(raw: Path, to_month: str) -> dict:
                   "use": "State Street's attribution of FCIM and VIF, gross of fees (a cross-check only)",
                   "sql": sql, "rows": len(df), "seconds": round(secs, 1), "lastMonth": last})
     print(f"  State Street attribution: {len(df):>6} rows" + (f" to {label(last)}" if last else ""))
+    # The Vault's own risk figures tie out the Risk tab; without them the page still works out its own.
+    import fcim_risk  # here, not at the top: fcim_risk imports this module
+    try:
+        pulls.append(fcim_risk.pull(vault, raw, to_month))
+    except (OSError, RuntimeError, ValueError, KeyError) as exc:
+        (raw / fcim_risk.RISK_FILE).unlink(missing_ok=True)
+        print(f"  The Vault's risk figures could not be pulled ({str(exc)[:200]}), so the Risk tab is not tied out.")
     # Provisional months are a guide only, so if these pulls fail the refresh carries on without them.
     try:
         gross_from = add_months(to_month, -12 * GROSS_YEARS)

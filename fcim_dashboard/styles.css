@@ -673,6 +673,114 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
 .print-only { display: none; }
 .narrow-only { display: none; }
 
+/* Tabs: Returns and Risk, standing on the masthead rule. The chosen tab takes semibold ink and a heavier rule;
+   a hidden semibold copy of each label reserves its width, as in the segmented controls. */
+.tabs {
+  flex: 1 0 100%;
+  display: flex;
+  gap: 2rem;
+  margin-bottom: -1.25rem;
+}
+.tabs[hidden] { display: none; }
+.tabs [role="tab"] {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 2.75rem;
+  padding: 0.3rem 0 0.4rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--size-3);
+  cursor: pointer;
+  transition: color 120ms ease-out, border-color 120ms ease-out;
+}
+.tabs [role="tab"]::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+  user-select: none;
+  pointer-events: none;
+}
+.tabs [role="tab"]:hover { color: var(--ink); border-bottom-color: var(--hair); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+.panel[hidden] { display: none; }
+#risk-brief .section-head { border-top: 0; padding-top: 0; }
+
+/* Rolling risk: one line for each window, told apart by weight and dash; the chosen window's is drawn heavier. */
+.line-thin { fill: none; stroke: var(--ink-3); stroke-width: 1.1; stroke-linejoin: round; }
+.line-mid { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.line-dash { fill: none; stroke: var(--ink-2); stroke-width: 1.3; stroke-dasharray: 5 3; stroke-linejoin: round; }
+.line-thin.is-chosen,
+.line-mid.is-chosen,
+.line-dash.is-chosen { stroke-width: 2.6; }
+.dot-thin { fill: var(--ink-3); }
+.dot-dash { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.2; }
+.chart svg .end-label { paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+
+/* Drawdowns hang from zero: the return's in grey, net alpha's in the behind colour. */
+.dd-area { fill: var(--hair-2); }
+.dd-alpha-area { fill: var(--behind-fill); }
+.line-dd-alpha { fill: none; stroke: var(--behind); stroke-width: 1.6; stroke-linejoin: round; }
+.dd-deepest { fill: var(--ink); }
+.chart svg .label-dd { fill: var(--ink); font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+
+/* Correlations: filled dots for pairs that moved together, rings for pairs that moved apart. */
+.m-pos { fill: var(--ink-2); }
+.m-neg { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.2; }
+.m-none { stroke: var(--ink-3); stroke-width: 1; }
+.m-hover { fill: var(--hover); stroke: var(--ink-3); stroke-width: 1; }
+.chart svg .m-label.is-on { fill: var(--ink); font-weight: 600; }
+.legend .m-none { stroke-width: 1.5; }
+
+/* Asset classes' net alpha against tracking error: a dot in each family's colour, the total as an ink ring, and
+   faint rays from zero for information ratios. */
+.ray { stroke: var(--hair); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart svg .label-ray { fill: var(--ink-3); }
+.pt { fill: var(--sw, var(--ink-3)); stroke: var(--paper); stroke-width: 1; }
+.pt.pt-total { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.pt.pt-off { fill-opacity: 0.3; stroke: var(--sw, var(--ink-3)); stroke-width: 1.2; stroke-dasharray: 2 1.5; }
+.spot-ring { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.chart svg .axis-title { fill: var(--ink-2); font-weight: 600; }
+.chart svg .label-pt { paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+
+/* Where tracking error comes from: a hollow bar for each source's standalone tracking error, and inside it a solid
+   bar for what it adds to the total's. */
+.te-other { --sw: var(--ink-3); }
+.te-scaled { fill: var(--paper); stroke: var(--sw, var(--ink-3)); stroke-width: 1.2; }
+.te-part { fill: var(--sw, var(--ink-3)); }
+.te-part.te-total { fill: var(--ink); }
+.te-split .bar-cell { width: 26%; min-width: 8rem; }
+
+/* Scorecard: the chosen window's column is shaded, with room either side of its figures. */
+table.data.scorecard { width: auto; min-width: min(100%, 44rem); }
+.scorecard thead th:not(:first-child),
+.scorecard td { min-width: 7.5rem; padding-left: 0.75rem; }
+.scorecard th:last-child,
+.scorecard td:last-child { padding-right: 0.75rem; }
+.scorecard .is-chosen { background: var(--hover); }
+.scorecard thead th.is-chosen { color: var(--ink); }
+
+/* Correlation tables, and the tie-out's two header rows, which stay together as the folded list scrolls. */
+.corr caption { color: var(--ink); font-size: var(--size-1); font-weight: 600; }
+.corr th,
+.corr td { padding-right: 0.6rem; min-width: 3.6rem; }
+.corr + .corr,
+.table-wrap + .table-wrap { margin-top: 1.25rem; }
+/* Separate borders travel with the sticky header; collapsed ones stay behind in the grid as it scrolls. */
+#risk-tie-table { border-collapse: separate; border-spacing: 0; }
+#risk-tie-table thead { position: sticky; top: 0; z-index: 1; background: var(--paper); }
+#risk-tie-table thead th { position: static; }
+/* The second header row ends before the table does, so its last heading keeps the usual gap. */
+#risk-tie-table thead tr + tr th:last-child { padding-right: 0.75rem; }
+#risk-tie-table td .sub { white-space: nowrap; }
+#risk-tie-table td.wrap { min-width: 12rem; }
+
 @media (max-width: 960px) {
   .hero, .pair { grid-template-columns: minmax(0, 1fr); }
 }
@@ -700,7 +808,7 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
   @page { size: A4 landscape; margin: 12mm; }
   :root { --paper: #ffffff; }
   body { font-size: 10pt; }
-  .actions, .skip, .segmented, .control, .screen-only, details.print-skip, details.fold > summary, .flags-now { display: none !important; }
+  .actions, .skip, .segmented, .control, .screen-only, details.print-skip, details.fold > summary, .flags-now, .tabs { display: none !important; }
   .print-only { display: inline; }
   .masthead { padding-top: 0; }
   section { margin-top: 1.5rem; break-inside: auto; }
@@ -712,5 +820,8 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
   .statement p { font-size: 11pt; }
   .record .plot, .bar-cell svg, .chart .plot svg, .legend svg, .prov-label svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #year, #classes, #rolling { break-before: page; }
+  #risk-sources, #risk-classes, #risk-corr, #risk-drawdowns, #risk-scorecard { break-before: page; }
+  .scorecard .is-chosen, .heat { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #risk-tie-table thead { position: static; }
   a { text-decoration: none; }
 }

@@ -329,8 +329,229 @@
       + `<rect class="${cls}${total ? " wf-total" : ""}" x="${f1(x0)}" y="4" width="${f1(w)}" height="${H - 8}"/></svg>`;
   }
 
+  /* ---------- Risk ---------- */
+
+  // Hatches the stretch of a line chart from `zone[0]` to `zone[1]` that ends in provisional figures.
+  function zoneRect(zone, i0, to, px, m, H) {
+    if (!zone) return "";
+    const z0 = Math.max(i0, zone[0]);
+    const z1 = Math.min(to, zone[1]);
+    return z1 > z0 ? `<rect class="prov-zone" x="${f1(px(z0))}" y="${m.t - 4}" width="${f1(px(z1) - px(z0))}" height="${f1(H - m.b - m.t + 4)}"/>` : "";
+  }
+
+  // The cross that marks the month pointed to, with a dot for each series: dot k takes the class `dots[k]`.
+  const crossOf = (m, H, dots) => `<g class="cross" style="display:none"><line class="crosshair" x1="0" x2="0" y1="${m.t - 4}" y2="${H - m.b}"/>`
+    + `${dots.map((cls, k) => `<circle class="${cls}" data-k="${k}" r="3"/>`).join("")}</g>`;
+
+  // Several lines on one scale, such as tracking error over three rolling windows. `series` are { v, cls, label, dot }:
+  // each line's class, its name, written just past its last point, and the class of its dot on the cross. The right
+  // margin widens to fit the names, which move apart where they would touch.
+  function lines({ series, i0, i1, W, H, scale, ticks, half = guessHalf, zone = null }) {
+    const ends = [];
+    series.forEach((s, n) => {
+      let k = i1;
+      while (k >= i0 && !isNum(s.v[k])) k--;
+      if (k >= i0 && s.label) ends.push({ s, n, k });
+    });
+    const room = ends.length ? Math.max(...ends.map((e) => half(e.s.label) * 2)) + 8 : 0;
+    const m = { l: M.l, r: M.r + room, t: M.t, b: M.b };
+    const px = (j) => m.l + ((j - i0) / Math.max(1, i1 - i0)) * (W - m.l - m.r);
+    const py = (v) => m.t + ((scale.max - v) / (scale.max - scale.min)) * (H - m.t - m.b);
+    let lo = Infinity, hi = -Infinity;
+    for (const s of series) for (let j = i0; j <= i1; j++) if (isNum(s.v[j])) { lo = Math.min(lo, s.v[j]); hi = Math.max(hi, s.v[j]); }
+    const any = lo <= hi;
+    const unnamed = new Set();
+    const zoned = zoneRect(zone, i0, i1, px, m, H);
+    if (zoned) unnamed.add("provisional");
+    const parts = [zoned, yAxis(scale, py, m, any ? lo : null, any ? hi : null), xAxis(W, H, m, ticks, px), zeroLine(scale, py, m.l, W - m.r)];
+    for (const s of series) {
+      const d = linePath(s.v, i0, i1, px, py);
+      if (d) parts.push(`<path class="${s.cls}" d="${d}"/>`);
+    }
+    const GAP = 12;
+    const placed = ends.map((e) => ({ ...e, y: py(e.s.v[e.k]) })).sort((a, b) => a.y - b.y);
+    for (let n = 1; n < placed.length; n++) placed[n].y = Math.max(placed[n].y, placed[n - 1].y + GAP);
+    for (let n = placed.length - 1; n >= 0; n--) {
+      placed[n].y = Math.min(placed[n].y, n === placed.length - 1 ? H - m.b : placed[n + 1].y - GAP);
+    }
+    for (const e of placed) {
+      parts.push(`<text class="end-label ${e.s.labelCls || ""}" x="${f1(px(e.k) + 6)}" y="${f1(e.y)}" dy="0.32em">${e.s.label}</text>`);
+    }
+    parts.push(crossOf(m, H, series.map((s) => s.dot || "dot-return")));
+    return { svg: `${svgOpen(W, H)}${parts.join("")}</svg>`, geom: { W, H, i0, i1, px, py, m, scale }, unnamed };
+  }
+
+  // The area between a line and zero, closed back along zero, in pieces that break where figures are missing.
+  function areaPath(values, from, to, px, py) {
+    let d = "";
+    let piece = [];
+    const flush = () => {
+      if (piece.length > 1) {
+        const y0 = f1(py(0));
+        d += `M${f1(px(piece[0]))} ${y0}${piece.map((j) => `L${f1(px(j))} ${f1(py(values[j]))}`).join("")}L${f1(px(piece[piece.length - 1]))} ${y0}Z`;
+      }
+      piece = [];
+    };
+    for (let j = from; j <= to; j++) {
+      if (isNum(values[j])) piece.push(j);
+      else flush();
+    }
+    flush();
+    return d;
+  }
+
+  // Falls below the highest point so far, in per cent, hanging from a zero line at the top. `series` are
+  // { v, cls, area, dot }, drawn in order; `area`, when given, fills between the line and zero. The first series'
+  // deepest fall is named with its figure beside the point.
+  function underwater({ series, i0, i1, W, H, ticks, zone = null }) {
+    const m = M;
+    let lo = 0;
+    for (const s of series) for (let j = i0; j <= i1; j++) if (isNum(s.v[j])) lo = Math.min(lo, s.v[j]);
+    const scale = C.niceScale(Math.min(lo, -0.5), 0, 4);
+    const px = (j) => m.l + ((j - i0) / Math.max(1, i1 - i0)) * (W - m.l - m.r);
+    const py = (v) => m.t + ((scale.max - v) / (scale.max - scale.min)) * (H - m.t - m.b);
+    const unnamed = new Set();
+    const zoned = zoneRect(zone, i0, i1, px, m, H);
+    if (zoned) unnamed.add("provisional");
+    const parts = [zoned, yAxis(scale, py, m, lo, 0), xAxis(W, H, m, ticks, px)];
+    for (const s of series) if (s.area) parts.push(`<path class="${s.area}" d="${areaPath(s.v, i0, i1, px, py)}"/>`);
+    parts.push(`<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${f1(py(0))}" y2="${f1(py(0))}"/>`);
+    for (const s of series) {
+      const d = linePath(s.v, i0, i1, px, py);
+      if (d) parts.push(`<path class="${s.cls}" d="${d}"/>`);
+    }
+    const first = series[0];
+    let deep = null;
+    if (first) for (let j = i0; j <= i1; j++) if (isNum(first.v[j]) && first.v[j] < 0 && (deep === null || first.v[j] < first.v[deep])) deep = j;
+    if (deep !== null) {
+      const x = px(deep);
+      const right = x < m.l + (W - m.l - m.r) * 0.7;
+      parts.push(`<circle class="dd-deepest" cx="${f1(x)}" cy="${f1(py(first.v[deep]))}" r="2.5"/>`
+        + `<text class="label-dd" x="${f1(x + (right ? 7 : -7))}" y="${f1(py(first.v[deep]))}" dy="0.32em" text-anchor="${right ? "start" : "end"}">`
+        + `${fmt(first.v[deep], 1)}%</text>`);
+    }
+    parts.push(crossOf(m, H, series.map((s) => s.dot || "dot-return")));
+    return { svg: `${svgOpen(W, H)}${parts.join("")}</svg>`, geom: { W, H, i0, i1, px, py, m, scale }, unnamed, deepest: deep };
+  }
+
+  // Correlations between pairs of series as a staircase of dots: a row for each series from the second, a column
+  // for each to the last but one. A dot's area is the size of the correlation; positive ones are filled and negative
+  // ones are rings, and a pair without a figure shows a short dash. Names run down the left and slant along the foot.
+  // The geometry lists each cell, so the page can find the pair under the pointer.
+  function dotMatrix({ labels, rho, W, half = guessHalf }) {
+    const n = labels.length;
+    const longest = n ? Math.max(...labels.map((t) => half(t) * 2)) : 0;
+    const left = Math.ceil(longest) + 10;
+    const size = Math.max(14, Math.min(40, (W - left - 4) / Math.max(1, n - 1)));
+    const top = 4;
+    const base = top + size * Math.max(0, n - 1) + 8;
+    const H = Math.ceil(base + longest * Math.SQRT1_2 + 6);
+    const cx = (q) => left + (q + 0.5) * size;
+    const cy = (p) => top + (p - 0.5) * size;
+    const parts = [`<rect class="m-hover" width="${f1(size)}" height="${f1(size)}" style="display:none"/>`];
+    for (let p = 1; p < n; p++) {
+      parts.push(`<text class="m-label" data-p="${p}" x="${left - 8}" y="${f1(cy(p))}" dy="0.32em" text-anchor="end">${C.esc(labels[p])}</text>`);
+    }
+    for (let q = 0; q < n - 1; q++) {
+      const x = f1(cx(q));
+      parts.push(`<text class="m-label" data-q="${q}" x="${x}" y="${f1(base)}" dy="0.32em" text-anchor="end" transform="rotate(-45 ${x} ${f1(base)})">${C.esc(labels[q])}</text>`);
+    }
+    const cells = [];
+    for (let p = 1; p < n; p++) {
+      for (let q = 0; q < p; q++) {
+        const x = cx(q);
+        const y = cy(p);
+        cells.push({ p, q, x, y });
+        const v = rho[p] ? rho[p][q] : null;
+        if (!isNum(v)) {
+          parts.push(`<line class="m-none" x1="${f1(x - 3)}" x2="${f1(x + 3)}" y1="${f1(y)}" y2="${f1(y)}"/>`);
+          continue;
+        }
+        const r = Math.max(0.8, Math.sqrt(Math.abs(v)) * (size / 2 - 2));
+        parts.push(`<circle class="${v >= 0 ? "m-pos" : "m-neg"}" cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}"/>`);
+      }
+    }
+    return { svg: `${svgOpen(W, H)}${parts.join("")}</svg>`, geom: { W, H, size, left, top, n, cells } };
+  }
+
+  // Points on two scales, such as each asset class's net alpha against its tracking error, with rays from the origin
+  // at the slopes given (information ratios), named at their ends. `points` are { x, y, label, cls }; each is named
+  // beside its dot where the name fits clear of the others, and the geometry gives each dot's position. A point with
+  // edgeX or edgeY of 1 or -1 is off the scale that way: the scale is drawn to fit its x and y, and the dot sits on the edge.
+  function scatter({ points, W, H, rays = [], half = guessHalf, xTitle = "", yTitle = "" }) {
+    const m = { l: 44, r: 14, t: 22, b: 40 };
+    let xHi = 0, yLo = 0, yHi = 0;
+    for (const p of points) {
+      xHi = Math.max(xHi, p.x);
+      yLo = Math.min(yLo, p.y);
+      yHi = Math.max(yHi, p.y);
+    }
+    const sx = C.niceScale(0, xHi || 1, 5);
+    const sy = C.niceScale(yLo, yHi, 5);
+    const vx = (p) => (p.edgeX > 0 ? sx.max : p.edgeX < 0 ? sx.min : p.x);
+    const vy = (p) => (p.edgeY > 0 ? sy.max : p.edgeY < 0 ? sy.min : p.y);
+    const ys = points.map(vy);
+    const px = (v) => m.l + ((v - sx.min) / (sx.max - sx.min)) * (W - m.l - m.r);
+    const py = (v) => m.t + ((sy.max - v) / (sy.max - sy.min)) * (H - m.t - m.b);
+    const xdp = tickDp(sx);
+    const parts = [yAxis(sy, py, m, Math.min(0, ...ys), Math.max(0, ...ys)), xAxis(W, H, m, sx.ticks.map((t) => ({ j: t, text: fmt(t, xdp) })), px),
+      zeroLine(sy, py, m.l, W - m.r)];
+    for (const s of rays) {
+      const yEnd = s > 0 ? sy.max : sy.min;
+      const xEnd = Math.min(sx.max, yEnd / s);
+      if (xEnd <= sx.min) continue;
+      const x = px(xEnd);
+      const y = py(xEnd * s);
+      parts.push(`<line class="ray" x1="${f1(px(0))}" y1="${f1(py(0))}" x2="${f1(x)}" y2="${f1(y)}"/>`
+        + `<text class="label-ray" x="${f1(x - 3)}" y="${f1(y + (s > 0 ? 11 : -5))}" text-anchor="end">IR ${fmt(s, 1)}</text>`);
+    }
+    if (xTitle) parts.push(`<text class="axis-title" x="${W - m.r}" y="${H - 3}" text-anchor="end">${xTitle}</text>`);
+    if (yTitle) parts.push(`<text class="axis-title" x="${m.l - 9}" y="${m.t - 10}">${yTitle}</text>`);
+    const at = points.map((p) => ({ x: px(vx(p)), y: py(vy(p)) }));
+    const boxes = at.map((d) => [d.x - 5, d.y - 5, d.x + 5, d.y + 5]);
+    const clear = (b) => b[0] >= m.l && b[2] <= W - 2 && b[1] >= 2 && b[3] <= H - m.b
+      && boxes.every((o) => b[2] <= o[0] || b[0] >= o[2] || b[3] <= o[1] || b[1] >= o[3]);
+    points.forEach((p, k) => {
+      parts.push(`<circle class="pt ${p.cls || ""}" cx="${f1(at[k].x)}" cy="${f1(at[k].y)}" r="4.5"/>`);
+    });
+    points.forEach((p, k) => {
+      if (!p.label) return;
+      const w = half(p.label) * 2;
+      const { x, y } = at[k];
+      const tries = [[x + 8, y - 6], [x - 8 - w, y - 6], [x - w / 2, y - 19], [x - w / 2, y + 7]];
+      // A dot pinned to an edge, or into a corner, may have no room level with it, so it can be named diagonally too.
+      if (p.edgeX || p.edgeY) tries.push([x - 8 - w, y - 17], [x + 8, y - 17], [x - 8 - w, y + 5], [x + 8, y + 5]);
+      for (const [bx, by] of tries) {
+        const b = [bx, by, bx + w, by + 12];
+        if (!clear(b)) continue;
+        boxes.push(b);
+        parts.push(`<text class="label-pt" x="${f1(bx)}" y="${f1(by + 9)}">${C.esc(p.label)}</text>`);
+        return;
+      }
+    });
+    parts.push('<circle class="spot-ring" r="8" style="display:none"/>');
+    return { svg: `${svgOpen(W, H)}${parts.join("")}</svg>`, geom: { W, H, m, px, py, at } };
+  }
+
+  // A source's tracking error on the scale every row shares: a hollow bar for its own tracking error scaled by its
+  // weight, and inside it a solid bar for what it adds to the total's. A solid bar left of zero takes some off.
+  function teBar({ scaled, contribution, scale, cls, W, H = 20, total = false }) {
+    if (!scale) return "";
+    const px = (x) => 6 + ((x - scale.min) / (scale.max - scale.min)) * (W - 12);
+    const parts = [`<line class="zero" x1="${f1(px(0))}" x2="${f1(px(0))}" y1="0" y2="${H}"/>`];
+    if (isNum(scaled) && scaled > 0) {
+      parts.push(`<rect class="te-scaled ${cls}" x="${f1(px(0))}" y="3.5" width="${f1(Math.max(1, px(scaled) - px(0)))}" height="${H - 7}"/>`);
+    }
+    if (isNum(contribution)) {
+      const x0 = px(Math.min(0, contribution));
+      const w = Math.max(1, px(Math.max(0, contribution)) - x0);
+      parts.push(`<rect class="te-part ${cls}${total ? " te-total" : ""}" x="${f1(x0)}" y="7" width="${f1(w)}" height="${H - 14}"/>`);
+    }
+    return `${svgOpen(W, H)}${parts.join("")}</svg>`;
+  }
+
   return {
     M, INITIAL, guessHalf, linePath, bandPaths, yearTicks, tickDp, labelSpot, bandSpot, lineBand, alphaBars,
-    alphaStrip, pairedBars, waterfallBar, classBar,
+    alphaStrip, pairedBars, waterfallBar, classBar, lines, areaPath, underwater, dotMatrix, scatter, teBar,
   };
 });

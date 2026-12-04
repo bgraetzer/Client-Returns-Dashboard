@@ -135,6 +135,13 @@ components:
   section-heading:
     textColor: "{colors.ink}"
     typography: "{typography.title}"
+  tab:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-2}"
+    padding: "0.3rem 0 0.4rem"
+    height: "2.75rem"
+  tab-selected:
+    textColor: "{colors.ink}"
   skip-link:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
@@ -149,7 +156,7 @@ components:
 
 The page reads the way a weather service reads a month: one plain-language statement of how the month went against its normal, then the evidence. Net alpha is the anomaly and the benchmark is the normal. A paper ground, near-black ink and hairline rules carry the structure. Blue and vermillion appear only where net alpha is ahead of or behind the benchmark, and every use of them also carries a sign or a word, so the page survives black-and-white print.
 
-The density is that of a working report. Tables are compact, sections are 3.5rem apart under a 2px ink rule, and charts are hand-built SVG with direct labels. One chosen month drives the whole page, so the statement, the periods table, the attribution and the highlighted bar always agree. There is one motion, a short fade when the month changes.
+The density is that of a working report. Tables are compact, sections are 3.5rem apart under a 2px ink rule, and charts are hand-built SVG with direct labels. One chosen month drives the whole page, so the statement, the periods table, the attribution and the highlighted bar always agree. A second tab, Risk, looks back from the same month over a chosen window, in the same paper and ink with no new colours. The one motion in the content is a short fade when the month changes.
 
 This is an unconfirmed builder direction. It was chosen autonomously during the build, not with the user, and he has not confirmed it. Everything below records what the build does, not what was planned.
 
@@ -157,7 +164,7 @@ This is an unconfirmed builder direction. It was chosen autonomously during the 
 - A written statement leads; figures inside it are set in the display face at the size of the sentence, never larger.
 - Ink and its greys carry the page. Blue and vermillion mean ahead and behind, and nothing else.
 - Structure comes from rules, alignment and type. There are no cards and no boxes around content.
-- One chosen month drives every figure, chart mark and sentence on the page.
+- One chosen month drives every figure, chart mark and sentence on the page. Two tabs, Returns and Risk, share it, with the franking switch, the checks and the method.
 - Hand-built SVG charts on shared scales, with direct labels and no chart library.
 - Built to print: A4 landscape, legible in black and white.
 
@@ -179,9 +186,12 @@ A paper-and-ink palette with one two-colour pair for net alpha and a quiet set o
 - **Margin Grey** (#686864, `ink-3`): placeholders, footer, disabled text. About 5.5:1.
 - **Hairline** (#d6d6d0, `hair`) and **Faint Rule** (#ebebe6, `hair-2`): rules between peers and between table rows.
 - **Field White** (#ffffff, `field`) and **Field Edge** (#a9a9a2, `field-line`): select fields.
-- **Hover Wash** (#f0f0ea, `hover`): hover fill and the current table row.
+- **Hover Wash** (#f0f0ea, `hover`): hover fill, the current table row, and the chosen window's column in the risk scorecard.
 - **Benchmark Grey** (#84847d, `benchmark`) and **Level Grey** (#8a8a84, `even`): benchmark bars and "in line" marks.
 - **Family hues**: Equities (#6a4c93, `fam-equities`), Real assets (#3f7f4f, `fam-real`), Alternatives (#8e3b6f, `fam-alternatives`), Defensive (#7a7a2e, `fam-defensive`), VIF (#55554f, `fam-vif`). Cash uses Level Grey and the overlay uses Press Ink.
+
+### On the Risk tab
+The Risk tab adds no colours. Its rolling lines and correlation dots are ink and its greys, told apart by weight, dash and fill. Asset classes keep their family hues. Net alpha's fall below its high is drawn in Behind Vermillion over Behind Wash, as net alpha behind; the return's fall is Faint Rule.
 
 ### Named Rules
 **The Net-Alpha-Owns-the-Pair Rule.** Ahead Blue and Behind Vermillion mark net alpha and its parts only: never links, headings, buttons, selection, focus or decoration.
@@ -248,7 +258,7 @@ The page is flat. Depth comes from rules and ink weight, not from shadows or lay
 A 1px ink outline, 2px corner, no fill, 2.25rem tall, 14px text. Hover adds Hover Wash, pressing adds Faint Rule, disabled is Margin Grey on a Hairline border. Focus is a 2px ink outline, 2px out.
 
 ### Segmented control
-Joined outlined options. The selected one is semibold with an inset 2px ink underline, never a fill. A hidden semibold copy reserves its width so neighbours never move. Used for the franking switch, the period and range choices.
+Joined outlined options. The selected one is semibold with an inset 2px ink underline, never a fill. A hidden semibold copy reserves its width so neighbours never move. Used for the franking switch, the period and range choices, the risk window and the rolling risk measure.
 
 ### Select
 Field White with a Field Edge border and a 2px corner; the border darkens to Graphite on hover.
@@ -275,16 +285,34 @@ A month estimated from State Street's daily figures, until the Vault has the off
 - **Line charts:** the stretch from the last official month to the provisional one sits on a light Hairline-striped zone (`#prov-zone`), behind the lines.
 - **Tables:** a provisional figure carries a superscript "p" with its other marks, and the chart and table legends say what the hatching means.
 
+### Tabs
+Returns and Risk stand on the masthead rule, 2rem apart, in Graphite at 1.0625rem. The chosen tab is semibold ink on a 3px ink rule; hover takes ink over a Hairline rule, changing over 120ms as the buttons' fills do. A hidden semibold copy reserves each label's width. The arrow keys, Home and End move between tabs. Only the chosen tab's panel shows and prints; Data checks and Method and sources sit below both. `index.html#risk` opens on Risk.
+
+### Risk tab
+The Risk tab looks back from the chosen month over a window: 1 year, 3 years (the default), 5 years or All, chosen with a segmented control.
+- **Rolling risk lines:** the total's tracking error, information ratio or volatility over 1, 3 and 5 years, one line each, told apart by weight and dash: 1 year thin Margin Grey, 3 years ink, 5 years dashed Graphite. The chosen window's line is 2.6px. End labels carry the paper halo.
+- **Tracking error bars:** for each source of net alpha, a hollow bar in its family colour for its own tracking error scaled by its weight, and inside it a solid bar for what it adds to the total's. A solid bar left of zero takes some off. The total's is solid ink. The space between the two is the diversification benefit.
+- **Risk and return scatter:** each class's net alpha against its tracking error, as a dot in its family hue with a paper edge; the total is an ink ring. Dashed Hairline rays from zero mark information ratios of 1, 0.5 and −0.5, named at their ends. Names sit beside dots where they fit clear of the others, and the picked dot takes an ink ring.
+- **Off the scale:** a class more than three interquartile ranges beyond the others is drawn on the chart's edge at 30% fill with a dashed outline. Its name stays inside the plot, the legend says "Off the scale, drawn at its edge", and its true figures stay in the table and the readout.
+- **Correlation dot matrix:** the lower triangle of correlations between classes. A filled Graphite dot means the pair moved together and a ring means they moved apart; the dot's area grows with the correlation's size. A short dash marks a pair with fewer than 12 months in common. Pointing at a cell sets both class names in semibold ink.
+- **Drawdowns:** each line hangs from zero at the start of the window. The return is ink over Faint Rule with the benchmark in grey; net alpha is Behind Vermillion over its wash. An ink dot and a haloed label mark the deepest fall. Provisional months sit on the provisional zone.
+- **Scorecard:** every measure for each window in columns, under semibold group heads. The chosen window's column is Hover Wash with its head in ink. When the table is wider than the screen it scrolls so the chosen column sits beside the pinned Measure column.
+- **Tie-out table:** inside a fold, with two header rows that stay together at the top as the list scrolls. It uses separate borders, so the heads' 1px ink rule travels with them.
+
 ### Named Rules
 **The Provisional-Is-Hatched Rule.** A provisional figure is never told apart by colour or tint alone. It is hatched in a chart and marked "p" in a table, and the note says so in words.
 
 **The One-Chosen-Month Rule.** One month drives the page. The chosen month is marked on every chart by an outline, a ▼ or a current-row wash, never by colour alone.
 
+**The One-Chosen-Window Rule.** On the Risk tab the chosen window joins the chosen month. It is marked by a heavier line in the rolling chart, the current-row wash in the windows table and a shaded scorecard column, never by colour alone.
+
+**The Edge-Is-Marked Rule.** A point drawn at a chart's edge to keep the others readable is faded, dashed and named in the legend. Its own figures are never changed.
+
 **The Shared-Scale Rule.** Bars in one column share one scale, and axis labels thin out so they never collide, always keeping zero.
 
 **The Halo Rule.** Words that sit over a band or a line carry a 3px paper halo, so they stay legible. Without it the band words fall to about 4:1.
 
-**The One-Motion Rule.** The only motion is a 200ms fade of the statement when the month changes. Reduced motion turns it off.
+**The One-Motion Rule.** The only motion in the content is a 200ms fade of the statement when the month changes. Controls, the tabs among them, ease their colour over 120ms on hover; nothing else moves. Reduced motion turns both off.
 
 ## Do's and Don'ts
 
@@ -314,6 +342,7 @@ A month estimated from State Street's daily figures, until the Vault has the off
 ### Noted while documenting
 - Field Edge is about 2.3:1 against the field, below the 3:1 guideline for a control boundary.
 - Without the halo, band words on the washes measure about 4.3:1 (ahead) and 4.0:1 (behind).
-- The 1.625rem size token is defined but unused, and the 1.0625rem token is used once, on the method sub-head.
+- The 1.625rem size token is defined but unused, and the 1.0625rem token sets only the tabs and the "Month by month" sub-head.
 - The benchmark line and its dot stroke use two hard-coded greys that are not tokens.
 - A `.finding .flag` rule is never applied.
+- The folded tables on the Returns tab keep collapsed borders, so their sticky heads lose the 1px ink rule as they scroll. Only the risk tie-out uses separate borders.

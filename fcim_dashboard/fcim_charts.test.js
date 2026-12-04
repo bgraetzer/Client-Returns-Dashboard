@@ -78,6 +78,81 @@ test("rolling net alpha is toned by the longer periods' steps, and the record ca
   assert.doesNotMatch(narrow.svg, /label-mean/);
 });
 
+test("lines are named at their ends, never closer than a line of text, with a dot each on the cross", () => {
+  const scale = { min: 0, max: 4, ticks: [0, 2, 4] };
+  const series = [
+    { v: [1, 2, 2.00], cls: "line-return", label: "3 years", dot: "dot-return" },
+    { v: [1, null, 2.05], cls: "line-thin", label: "1 year", dot: "dot-thin" },
+    { v: [null, null, null], cls: "line-dash", label: "5 years", dot: "dot-dash" },
+  ];
+  const { svg, geom } = G.lines({ series, i0: 0, i1: 2, W: 300, H: 120, scale, ticks: [] });
+  const ys = [...svg.matchAll(/class="end-label[^"]*" x="[\d.]+" y="([\d.]+)"/g)].map((m) => Number(m[1]));
+  assert.equal(ys.length, 2, "a line with no figures is not named");
+  assert.ok(Math.abs(ys[0] - ys[1]) >= 12);
+  assert.ok(geom.m.r > G.M.r, "the right margin makes room for the names");
+  assert.equal((svg.match(/class="line-thin" d="M[^"]*M/g) || []).length, 1, "a missing month breaks the line");
+  assert.deepEqual([...svg.matchAll(/<circle class="(dot-\w+)" data-k="(\d)"/g)].map((m) => m[1] + m[2]), ["dot-return0", "dot-thin1", "dot-dash2"]);
+});
+
+test("a drawdown hangs from zero, and its deepest fall is named with a true minus sign", () => {
+  const { svg, geom, deepest } = G.underwater({
+    series: [{ v: [0, -1.2, -3.4, null, -0.5, 0], cls: "line-return", area: "dd-area" }], i0: 0, i1: 5, W: 300, H: 140, ticks: [],
+  });
+  assert.equal(geom.scale.max, 0);
+  assert.ok(geom.scale.min <= -3.4);
+  assert.equal(deepest, 2);
+  assert.match(svg, /class="label-dd"[^>]*>\u22123\.4%</);
+  assert.equal((svg.match(/class="dd-area" d="[^"]*Z/g) || []).length, 1);
+  assert.equal((svg.match(/Z/g) || []).length, 2, "the area closes once on each side of the missing month");
+  const flat = G.underwater({ series: [{ v: [0, 0, 0], cls: "line-return" }], i0: 0, i1: 2, W: 300, H: 140, ticks: [] });
+  assert.equal(flat.deepest, null);
+  assert.ok(flat.geom.scale.min < 0, "a fund never below its high still gets a scale to hang from");
+});
+
+test("the correlation staircase draws each pair once, sized by strength and ringed when negative", () => {
+  const rho = [[1], [0.81, 1], [-0.25, null, 1]];
+  const { svg, geom } = G.dotMatrix({ labels: ["A", "B", "C"], rho, W: 200 });
+  assert.equal(geom.cells.length, 3);
+  assert.equal((svg.match(/class="m-pos"/g) || []).length, 1);
+  assert.equal((svg.match(/class="m-neg"/g) || []).length, 1);
+  assert.equal((svg.match(/class="m-none"/g) || []).length, 1, "a pair without a figure shows a dash, not a dot");
+  const r = (cls) => Number(svg.match(new RegExp(`class="${cls}" cx="[\\d.]+" cy="[\\d.]+" r="([\\d.]+)"`))[1]);
+  assert.ok(Math.abs(r("m-pos") / r("m-neg") - Math.sqrt(0.81 / 0.25)) < 0.02, "a dot's area, not its width, follows the figure");
+  assert.deepEqual([...svg.matchAll(/data-p="(\d)"/g)].map((m) => m[1]), ["1", "2"], "rows start at the second series");
+});
+
+test("a source's tracking error bar shows its contribution inside its scaled figure, and a negative one runs left", () => {
+  const scale = { min: -1, max: 3, ticks: [-1, 0, 1, 2, 3] };
+  const bar = G.teBar({ scaled: 2, contribution: 1, scale, cls: "fam-equities", W: 112 });
+  assert.match(bar, /class="te-scaled fam-equities" x="31\.0" y="3\.5" width="50\.0"/);
+  assert.match(bar, /class="te-part fam-equities" x="31\.0" y="7" width="25\.0"/);
+  assert.match(G.teBar({ scaled: 0.4, contribution: -0.5, scale, cls: "fam-cash", W: 112 }), /class="te-part fam-cash" x="18\.5" y="7" width="12\.5"/);
+});
+
+test("the risk map draws information-ratio rays and names each point clear of the others", () => {
+  const points = [{ x: 1, y: 0.5, label: "Equities" }, { x: 1.02, y: 0.52, label: "Property" }, { x: 3, y: -1, label: "Cash" }];
+  const { svg, geom } = G.scatter({ points, W: 400, H: 260, rays: [0.5, -0.5] });
+  assert.equal(geom.at.length, 3);
+  assert.equal((svg.match(/class="ray"/g) || []).length, 2);
+  const boxes = [...svg.matchAll(/class="label-pt" x="([\d.]+)" y="([\d.]+)">([^<]+)</g)].map((m) => [Number(m[1]), Number(m[2]), m[3]]);
+  assert.ok(boxes.length >= 2);
+  for (let a = 0; a < boxes.length; a++) {
+    for (let b = a + 1; b < boxes.length; b++) {
+      const apart = Math.abs(boxes[a][1] - boxes[b][1]) >= 12 || Math.abs(boxes[a][0] - boxes[b][0]) >= 40;
+      assert.ok(apart, `${boxes[a][2]} and ${boxes[b][2]} do not overlap`);
+    }
+  }
+});
+
+test("a point off the risk map's scale sits on the plot's edge", () => {
+  const points = [{ x: 1, y: 0.5 }, { x: 2, y: -1 }, { x: 3.4, y: -4.2, edgeX: 1, edgeY: -1, label: "Private equity" }];
+  const { svg, geom } = G.scatter({ points, W: 400, H: 260 });
+  assert.equal(geom.at[2].x, 400 - geom.m.r);
+  assert.equal(geom.at[2].y, 260 - geom.m.b);
+  assert.ok(geom.at[1].x < 400 - geom.m.r && geom.at[1].y < 260 - geom.m.b, "the others keep their places");
+  assert.match(svg, />Private equity<\/text>/, "a dot in the corner is still named");
+});
+
 test("the chosen month's mark sits clear of the average line when the line runs above its bar", () => {
   const months = ["2026-01", "2026-02"];
   const H = 200;

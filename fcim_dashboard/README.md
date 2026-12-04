@@ -2,7 +2,7 @@
 
 A separate dashboard for VFMC's FCIM + VIF clients in aggregate: absolute returns, benchmark returns and net alpha, all after fees, month by month. Every figure comes from VFMC's BNY Data Vault, read through the VFMC Data Layer package, and the headline figures are the Vault's official ones.
 
-Pick any month from January 2010 to the latest and the whole page moves to it:
+The page has two tabs, **Returns** and **Risk**. On Returns, pick any month from January 2010 to the latest and the whole tab moves to it:
 
 1. **The month in brief:** a one-sentence statement of the month, then the month, financial year to date (FYTD), 1 year and 3 year figures, and net alpha for every month on record.
 2. **The financial year so far:** each month's return against benchmark, the compounded FYTD line, and a table of the year's months.
@@ -11,8 +11,10 @@ Pick any month from January 2010 to the latest and the whole page moves to it:
 5. **Rolling returns:** 1 year and 3 year (a year) returns against benchmark, over 5 years, 10 years or the whole record.
 6. **Clients:** each client's own official figures (ESSDB, ESSSF, TAC, VMIA, VWA and VIF).
 7. **State Street's attribution:** State Street's own attribution for FCIM and VIF, before fees, as a cross-check.
-8. **Checks:** that the page ties to the Vault, flagged months, and the assumptions.
-9. **Method and sources:** the queries, the marks and the benchmarks.
+8. **Checks:** that the page ties to the Vault, flagged months, and the assumptions. It shows under both tabs.
+9. **Method and sources:** the queries, the marks and the benchmarks. It shows under both tabs.
+
+The **Risk** tab looks back from the chosen month over 1, 3 or 5 years or the whole record: tracking error and where it comes from, each asset class's risk and return, how the classes move together, drawdowns, and a scorecard. See [The Risk tab](#the-risk-tab).
 
 An **ESS franking credits** switch changes every figure between "Net of fees 4" (franking credits included, the default) and "Net of fees 2".
 
@@ -51,7 +53,7 @@ The script prints the latest official month's total figures at both bases, then 
 |---|---|
 | `data/fcim_data.js` | Loaded by the page |
 | `data/fcim_data.json` | The same content, used by the tests |
-| `data/FCIM VIF returns check.xlsx` | Every monthly figure with its source mark, the attribution and its tie to official net alpha, asset classes, clients, the checks and the queries |
+| `data/FCIM VIF returns check.xlsx` | Every monthly figure with its source mark, the attribution and its tie to official net alpha, asset classes, clients, the total's rolling risk, the risk tie-out, the checks and the queries |
 | `data/raw/` | The raw pulls, including State Street's daily figures, so `--offline` can rebuild without connecting |
 
 The script only reads from the Vault. It never writes to it, and it stores no passwords or tokens.
@@ -66,9 +68,9 @@ Run the launcher in this folder:
 .\launch_fcim_dashboard.ps1
 ```
 
-It starts a local web server on port 8082 (visible to this computer only) and opens `http://127.0.0.1:8082/index.html`. Close the server window to stop it. If the page says there is no data, run the refresh first.
+It starts a local web server on port 8082 (visible to this computer only) and opens `http://127.0.0.1:8082/index.html`. The server tells the browser to check each file for changes on every load, so a reload after a refresh always shows the new figures. Close the server window to stop it. If the page says there is no data, run the refresh first.
 
-In the month-by-month charts, point at a month to read its figures, or click it to move the whole page to that month. With a chart selected, the arrow keys step a month at a time (a year with Shift), and Home and End jump to the ends. To print or save as PDF, use the button at the top or the browser's print command (A4 landscape). Colour is never the only signal, so it reads in black and white.
+In the month-by-month charts, point at a month to read its figures, or click it to move the whole page to that month. With a chart selected, the arrow keys step a month at a time (a year with Shift), and Home and End jump to the ends. To print or save as PDF, use the button at the top or the browser's print command (A4 landscape). It prints the tab you're on. Colour is never the only signal, so it reads in black and white.
 
 ## Run the tests
 
@@ -76,7 +78,7 @@ In the month-by-month charts, point at a month to read its figures, or click it 
 node --test
 ```
 
-The calculation and chart tests use made-up figures. One more test checks, from your local data, that the attribution adds up to net alpha every month and period, provisional months included; it is skipped when `data/fcim_data.json` doesn't exist.
+The calculation and chart tests use made-up figures. Two more tests check your local data: that the attribution adds up to net alpha every month and period, provisional months included, and that the page's rolling risk matches the refresh's and the tracking error contributions add up. They are skipped when `data/fcim_data.json` doesn't exist.
 
 ## How the numbers are worked out
 
@@ -104,9 +106,31 @@ The Vault loads a month's official figures about two weeks after month end. Unti
 
 Provisional figures are a guide only. Don't quote them as official.
 
+## The Risk tab
+
+The Vault publishes risk figures for single holdings only, not for FCIM, VIF or the total. So the page works them out from the same official monthly figures as the Returns tab, with the Vault's own method. The work is in `fcim_risk.js`, and `fcim_risk.py` does the refresh's part. Pick the month and the window: 1 year, 3 years (the default), 5 years or All. A link to `index.html#risk` opens on this tab.
+
+1. **Risk in brief:** the total's tracking error, in % a year and in dollars, its net alpha and information ratio, the source that gave the most tracking error, and net alpha's deepest fall. A table gives every window, and a chart shows the total's rolling 1, 3 and 5 year tracking error, information ratio or volatility over the record.
+2. **Where tracking error comes from:** the sources of the total's net alpha: each asset class's selection, allocation, the month VIF was funded, and benchmark mix and timing. For each, its own tracking error scaled by its weight, its contribution to the total's, the diversification benefit between the two, and the contribution in $m a year.
+3. **Asset classes' risk and return:** each class's net alpha against its tracking error, with lines of equal information ratio, and a table of tracking error, information ratio, volatility, beta, months ahead and persistence.
+4. **How the asset classes move together:** correlations between the classes' net alphas, and between their returns.
+5. **Drawdowns:** how far the return, the benchmark and net alpha fell below their highs, when, whether the fall has been made up, and where each stands now.
+6. **Scorecard:** every measure for each window side by side, including Sharpe ratios and up and down capture.
+7. **Ties to the Vault's own risk figures:** for every holding the Vault publishes risk figures for (`RISK_PERFORMANCE_VDM`), the method is run on the risk view's own monthly figures and checked against its published tracking error, volatility and information ratios, then run on the official monthly figures the page uses.
+
+How the risk numbers are worked out:
+
+- **Tracking error:** the sample standard deviation of monthly net alpha, times the root of 12. **Volatility** is the same for returns, and the **information ratio** is annualised net alpha over tracking error. These are the Vault's definitions.
+- **Contribution:** a source's scaled tracking error is the spread of its monthly contribution to net alpha, times the root of 12. Its contribution is its covariance with net alpha over net alpha's standard deviation, times the root of 12, so the contributions add up to the total's tracking error. **Diversification** is scaled less contribution. **$m a year** is the contribution on the average opening value over the window.
+- **Sharpe ratio:** over the bank bill return, the Vault's risk-free rate. The Vault's own "Sharpe" is relative to the benchmark.
+- **Beta** is the slope of monthly return on the benchmark's. It isn't shown where the benchmark's volatility is under 1% a year, such as cash and benchmarks set as a margin over cash or inflation. **Capture** compares geometric average monthly returns over the months the benchmark rose or fell. **Persistence** is the correlation of each month's net alpha with the month before's.
+- **Windows:** the total's figures need every month in the window. Asset-class figures start in October 2019, with the attribution, and use the months in the window a class was held, at least 12 of them; correlations need 12 months in common. A complete provisional month counts and is marked; a part month doesn't.
+
 ## Known limits
 
 - Asset class figures start in October 2019, so attribution before then isn't available.
 - In September 2023, when VIF was funded, VIF counts as one block in the attribution.
 - A class holding less than $1m shows no return or benchmark, but its contribution still counts.
 - Each asset class combines FCIM's and VIF's holdings of it, which the Vault doesn't publish as one series, so a class's FYTD, 1 and 3 year figures are compounded from its monthly figures.
+- Unlisted assets (property, infrastructure, private equity and private credit) are valued infrequently, so their monthly figures are smooth and their tracking error and volatility understate the risk. Persistence on the Risk tab shows how much smoothing there is.
+- For some holdings the Vault's risk view carries a different monthly return or benchmark from the official one, so its published risk figures differ from the page's. The tie-out lists them.
