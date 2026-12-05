@@ -306,7 +306,8 @@
 
   // One row of the attribution waterfall, on the scale every row shares: a bar from where the running total
   // stood to where this item takes it, with a hairline back to where it picked up. Net alpha runs from zero.
-  function waterfallBar(row, scale, W, H = 20) {
+  // A window that takes in a provisional month hatches its bars, as the monthly record does.
+  function waterfallBar(row, scale, W, H = 20, prov = false) {
     const px = (v) => 6 + ((v - scale.min) / (scale.max - scale.min)) * (W - 12);
     const v = C.fixed(row.end - row.start, 2);
     const tone = v > 0 ? "ahead" : v < 0 ? "behind" : "even";
@@ -315,6 +316,7 @@
     const parts = [`<line class="zero" x1="${f1(px(0))}" x2="${f1(px(0))}" y1="0" y2="${H}"/>`];
     if (row.kind !== "total") parts.push(`<line class="wf-link" x1="${f1(px(row.start))}" x2="${f1(px(row.start))}" y1="1" y2="${H - 1}"/>`);
     parts.push(`<rect class="wf wf-${tone}${row.kind === "total" ? " wf-total" : ""}" x="${f1(x0)}" y="4" width="${f1(w)}" height="${H - 8}"/>`);
+    if (prov) parts.push(hatch(x0, 4, w, H - 8));
     return `${svgOpen(W, H)}${parts.join("")}</svg>`;
   }
 
@@ -661,8 +663,131 @@
     return `${svgOpen(W, H)}${parts.join("")}</svg>`;
   }
 
+  /* ---------- Overview ---------- */
+
+  // A small line with no axes, for a front-page tile. `series` are { v, cls, dot } over months i0 to i1, each with a
+  // dot at its last point where `dot` is set. `band` shades one series: against zero in two tones, ahead and behind,
+  // or, given `against` and `cls`, the wedge between it and another series in one colour. `ref` is a dashed level,
+  // such as a target. `zero` keeps zero in view, with a hairline where it falls. `zone` hatches the provisional stretch.
+  function spark({ series, i0, i1, W, H, ref = null, refCls = "spark-ref", zero = true, band = null, zone = null }) {
+    const m = { l: 2, r: 5, t: 4, b: 4 };
+    let lo = zero ? 0 : Infinity;
+    let hi = zero ? 0 : -Infinity;
+    const take = (v) => {
+      if (isNum(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    };
+    series.forEach((s) => { for (let j = i0; j <= i1; j++) take(s.v[j]); });
+    take(ref);
+    if (!(hi >= lo) || i1 <= i0) return "";
+    if (hi - lo < 1e-9) { lo -= 0.5; hi += 0.5; }
+    const room = (hi - lo) * 0.06;
+    lo -= room;
+    hi += room;
+    const px = (j) => m.l + ((j - i0) / (i1 - i0)) * (W - m.l - m.r);
+    const py = (v) => m.t + ((hi - v) / (hi - lo)) * (H - m.t - m.b);
+    const parts = [zoneRect(zone, i0, i1, px, { t: 4, b: 0 }, H)];
+    if (band && band.v) {
+      if (band.against) {
+        const pts = [];
+        for (let j = i0; j <= i1; j++) if (isNum(band.v[j]) && isNum(band.against[j])) pts.push(j);
+        if (pts.length > 1) {
+          const top = pts.map((j) => `${f1(px(j))} ${f1(py(band.v[j]))}`);
+          const bottom = pts.slice().reverse().map((j) => `${f1(px(j))} ${f1(py(band.against[j]))}`);
+          parts.push(`<path class="${band.cls || "spark-wedge"}" d="M${top.concat(bottom).join("L")}Z"/>`);
+        }
+      } else {
+        parts.push(bandPaths(band.v, band.v.map(() => 0), i0, i1, px, py));
+      }
+    }
+    if (lo < 0 && hi > 0) parts.push(`<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${f1(py(0))}" y2="${f1(py(0))}"/>`);
+    if (isNum(ref)) parts.push(`<line class="${refCls}" x1="${m.l}" x2="${W - m.r}" y1="${f1(py(ref))}" y2="${f1(py(ref))}"/>`);
+    series.forEach((s) => {
+      const d = linePath(s.v, i0, i1, px, py);
+      if (d) parts.push(`<path class="spark-line ${s.cls || ""}" d="${d}"/>`);
+    });
+    series.forEach((s) => {
+      if (!s.dot) return;
+      let j = i1;
+      while (j >= i0 && !isNum(s.v[j])) j--;
+      if (j >= i0) parts.push(`<circle class="spark-dot ${s.cls || ""}" cx="${f1(px(j))}" cy="${f1(py(s.v[j]))}" r="2.6"/>`);
+    });
+    return `${svgOpen(W, H)}${parts.join("")}</svg>`;
+  }
+
+  // One period's net alpha as a bullet on the scale every row shares: a bar from zero, toned by the word the period
+  // takes, over a pale track, with the target as an upright tick where there is one. A provisional figure is hatched.
+  function bulletBar({ v, scale, W, H = 20, target = null, prov = false, kind = "period" }) {
+    if (!scale) return "";
+    const px = (x) => 6 + ((Math.max(scale.min, Math.min(scale.max, x)) - scale.min) / (scale.max - scale.min)) * (W - 12);
+    const y = H / 2 - 4;
+    const parts = [`<rect class="bullet-track" x="6" y="${f1(y)}" width="${f1(W - 12)}" height="8"/>`];
+    if (isNum(v)) {
+      const cat = C.category(v, kind);
+      const tone = (cat && C.TONE[cat.key]) || "even";
+      const x0 = px(Math.min(0, v));
+      const w = Math.max(1.5, px(Math.max(0, v)) - x0);
+      parts.push(`<rect class="bullet bullet-${tone}" x="${f1(x0)}" y="${f1(y)}" width="${f1(w)}" height="8"/>`);
+      if (prov) parts.push(hatch(x0, y, w, 8));
+    }
+    parts.push(`<line class="zero" x1="${f1(px(0))}" x2="${f1(px(0))}" y1="2" y2="${H - 2}"/>`);
+    if (isNum(target)) parts.push(`<line class="bullet-target" x1="${f1(px(target))}" x2="${f1(px(target))}" y1="1" y2="${H - 1}"/>`);
+    return `${svgOpen(W, H)}${parts.join("")}</svg>`;
+  }
+
+  // Where an asset class's weight sits in its IRMP range, on a scale of its own padded around the range: the range as
+  // a band, the SAA as an upright tick, the weight as a dot (ringed when near an edge, a triangle outside the range),
+  // and an arrow to the weight the suggested asset mix would move it to.
+  function rangeGlyph({ lo, hi, saa = null, w, to = null, W, H = 20, status = "inside" }) {
+    const vals = [lo, hi, saa, w, to].filter(isNum);
+    if (!vals.length) return "";
+    const ranged = isNum(lo) && isNum(hi);
+    const pad = Math.max((ranged ? hi - lo : Math.max(...vals) - Math.min(...vals)) * 0.25, 1);
+    const a = Math.min(...vals) - pad;
+    const b = Math.max(...vals) + pad;
+    const px = (x) => 6 + ((x - a) / (b - a)) * (W - 12);
+    const y = H / 2;
+    const parts = [`<line class="rg-track" x1="6" x2="${W - 6}" y1="${f1(y)}" y2="${f1(y)}"/>`];
+    if (ranged) parts.push(`<rect class="rg-band" x="${f1(px(lo))}" y="${f1(y - 4)}" width="${f1(Math.max(1, px(hi) - px(lo)))}" height="8" rx="1"/>`);
+    if (isNum(saa)) parts.push(`<line class="rg-saa" x1="${f1(px(saa))}" x2="${f1(px(saa))}" y1="${f1(y - 7)}" y2="${f1(y + 7)}"/>`);
+    if (isNum(w) && isNum(to) && Math.abs(to - w) >= 0.05) {
+      const dir = to > w ? 1 : -1;
+      const x1 = px(to);
+      parts.push(`<line class="rg-move" x1="${f1(px(w))}" x2="${f1(x1 - dir * 4)}" y1="${f1(y)}" y2="${f1(y)}"/>`
+        + `<path class="rg-head" d="M${f1(x1)} ${f1(y)}l${-dir * 5} -3.5v7z"/>`);
+    }
+    if (isNum(w)) {
+      const x = px(w);
+      if (status === "outside") parts.push(`<path class="rg-dot rg-out" d="M${f1(x)} ${f1(y - 5)}l5 9h-10z"/>`);
+      else {
+        if (status === "near") parts.push(`<circle class="rg-ring" cx="${f1(x)}" cy="${f1(y)}" r="6.5"/>`);
+        parts.push(`<circle class="rg-dot${status === "near" ? " rg-near" : ""}" cx="${f1(x)}" cy="${f1(y)}" r="4"/>`);
+      }
+    }
+    return `${svgOpen(W, H)}${parts.join("")}</svg>`;
+  }
+
+  // A decision's dollars a year on the scale the decisions share: a line from the low case to the high, capped at both
+  // ends, with the middle case as a dot.
+  function rangeBar({ low, mid, high, scale, W, H = 16 }) {
+    if (!scale || !isNum(mid)) return "";
+    const px = (x) => 5 + ((Math.max(scale.min, Math.min(scale.max, x)) - scale.min) / (scale.max - scale.min)) * (W - 10);
+    const y = H / 2;
+    const parts = [`<line class="rb-track" x1="5" x2="${W - 5}" y1="${f1(y)}" y2="${f1(y)}"/>`];
+    if (scale.min < 0 && scale.max > 0) parts.push(`<line class="rb-zero" x1="${f1(px(0))}" x2="${f1(px(0))}" y1="${f1(y - 5)}" y2="${f1(y + 5)}"/>`);
+    if (isNum(low) && isNum(high)) {
+      const x0 = px(Math.min(low, high));
+      const x1 = px(Math.max(low, high));
+      parts.push(`<line class="rb-range" x1="${f1(x0)}" x2="${f1(x1)}" y1="${f1(y)}" y2="${f1(y)}"/>`
+        + `<line class="rb-cap" x1="${f1(x0)}" x2="${f1(x0)}" y1="${f1(y - 3.5)}" y2="${f1(y + 3.5)}"/>`
+        + `<line class="rb-cap" x1="${f1(x1)}" x2="${f1(x1)}" y1="${f1(y - 3.5)}" y2="${f1(y + 3.5)}"/>`);
+    }
+    parts.push(`<circle class="rb-mid" cx="${f1(px(mid))}" cy="${f1(y)}" r="3.6"/>`);
+    return `${svgOpen(W, H)}${parts.join("")}</svg>`;
+  }
+
   return {
     M, INITIAL, guessHalf, linePath, bandPaths, yearTicks, tickDp, labelSpot, bandSpot, lineBand, alphaBars,
     alphaStrip, pairedBars, waterfallBar, classBar, lines, areaPath, underwater, dotMatrix, scatter, frontier, teBar,
+    spark, bulletBar, rangeGlyph, rangeBar,
   };
 });

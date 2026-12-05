@@ -11,6 +11,7 @@
   const FEES = window.FcimFees;
   const PORT = window.FcimPortfolio;
   const INS = window.FcimInsights;
+  const OV = window.FcimOverview;
 
   if (!C || !G || !R || !DATA ||  !DATA.bases || !Array.isArray(DATA.months) || !DATA.months.length) {
     $("empty").hidden = false;
@@ -79,8 +80,9 @@
     return lo === null ? null : [lo - 1, hi];
   }
 
-  /* The tabs. Insights opens first. A tab whose engine or data did not load is taken off the page. */
+  /* The tabs. Overview opens first. A tab whose engine or data did not load is taken off the page. */
   const OFFERED = {
+    overview: !!(OV && INS && FEES && PORT),
     insights: !!(INS && FEES && PORT),
     returns: true,
     risk: true,
@@ -94,13 +96,13 @@
       if (el) el.remove();
     });
   });
-  const TABS = ["insights", "returns", "risk", "fees", "portfolio"].filter((t) => OFFERED[t]);
+  const TABS = ["overview", "insights", "returns", "risk", "fees", "portfolio"].filter((t) => OFFERED[t]);
   function hashTab() {
     const h = location.hash.slice(1);
     return TABS.includes(h) ? h : TABS[0];
   }
-  const MONTH_SELECTS = ["insights-month-select", "month-select", "risk-month-select", "fees-month-select", "port-month-select"];
-  const STATEMENTS = ["insights-statement", "statement-text", "risk-statement", "fees-statement", "port-statement"];
+  const MONTH_SELECTS = ["ov-month-select", "insights-month-select", "month-select", "risk-month-select", "fees-month-select", "port-month-select"];
+  const STATEMENTS = ["ov-statement", "insights-statement", "statement-text", "risk-statement", "fees-statement", "port-statement"];
 
   const state = {
     key: DATA.bases["509"] ? "509" : Object.keys(DATA.bases)[0],
@@ -115,6 +117,7 @@
     measure: "te",
     feeWin: "3y",
     lens: PORT ? PORT.lenses(DATA)[0] : "record",
+    ovPeriod: "fytd",
   };
 
   const basis = () => DATA.bases[state.key];
@@ -497,6 +500,19 @@
         renderAll();
         settle();
       });
+    if ($("ov-franking"))
+      segmented($("ov-franking"), "data-franking", (v) => {
+        if (!DATA.bases[v] || v === state.key) return;
+        state.key = v;
+        renderAll();
+        settle();
+      });
+    if ($("ov-period"))
+      segmented($("ov-period"), "data-ovperiod", (v) => {
+        if (v === state.ovPeriod) return;
+        state.ovPeriod = v;
+        renderAll();
+      });
     $("print-button").addEventListener("click", () => window.print());
     $("csv-button").addEventListener("click", downloadCsv);
   }
@@ -504,12 +520,19 @@
   function renderAll() {
     press($("franking-control"), "data-franking", state.key);
     press($("risk-franking-control"), "data-franking", state.key);
+    if ($("ov-franking")) press($("ov-franking"), "data-franking", state.key);
+    if ($("ov-period")) press($("ov-period"), "data-ovperiod", state.ovPeriod);
     press($("risk-window"), "data-win", state.win);
     press($("risk-measure"), "data-measure", state.measure);
+    // A link from the Overview can set these periods, so the buttons follow the state rather than the last click.
+    press($("attribution-period"), "data-period", state.attrPeriod);
+    press($("classes-period"), "data-period", state.classPeriod);
     if ($("fee-window")) press($("fee-window"), "data-win", state.feeWin);
     if ($("port-lens")) press($("port-lens"), "data-lens", state.lens);
     // Only the tab on show is drawn; the others catch up when they are opened.
-    if (state.tab === "insights") {
+    if (state.tab === "overview") {
+      renderOverview();
+    } else if (state.tab === "insights") {
       renderInsights();
     } else if (state.tab === "risk") {
       renderRisk();
@@ -551,6 +574,8 @@
       fillWaterfall();
       fillClassBars();
       renderLegends();
+    } else if (state.tab === "overview") {
+      fillOverview();
     }
   }
 
@@ -2727,7 +2752,7 @@
         : ""
     );
   }
-  const TAB_NAME = { insights: "Insights", returns: "Returns", risk: "Risk", fees: "Fees", portfolio: "Portfolio" };
+  const TAB_NAME = { overview: "Overview", insights: "Insights", returns: "Returns", risk: "Risk", fees: "Fees", portfolio: "Portfolio" };
   const tabLink = (tab, html) => (TABS.includes(tab) && tab !== state.tab ? `<a href="#${tab}">${html}</a>` : html);
   const unitOf = (unit) => (!unit ? "" : /^(pp|%)/.test(unit) ? unit : ` ${unit}`);
   // Engine text comes as a string or as parts, whose figures are drawn as figures.
@@ -2737,6 +2762,12 @@
   const moneyCell = (v, tone = "", fmt = C.money) => (C.isNum(v) ? `<td${tone ? ` class="${tone}"` : ""}>${C.esc(fmt(v))}</td>` : `<td>${NA}</td>`);
   // Dollars in millions down a column, so a small figure reads $0.8m beside $12.4m rather than $812,345.
   const millions = (v) => (C.isNum(v) && v !== 0 && Math.abs(v) < 1e6 ? `${v < 0 ? C.MINUS : ""}$${C.fmt(Math.abs(v) / 1e6, 1)}m` : C.money(v));
+  // Dollars in millions at any size, so the Overview's figures share one unit: $1,250.0m rather than $1.3bn.
+  const allMillions = (v) => {
+    if (!C.isNum(v)) return "n/a";
+    const r = C.fixed(v / 1e6, 1);
+    return `${r < 0 ? C.MINUS : ""}$${C.fmt(Math.abs(r), 1)}m`;
+  };
   // Dollars toned by their own sign carry it, as net alpha in points does.
   const signedMoney = (v, fmt = C.money) => (C.isNum(v) && v > 0 ? "+" : "") + fmt(v);
   const share0 = (v) => (C.isNum(v) ? `${C.fmt(v * 100, 0)}%` : "n/a");
@@ -2773,7 +2804,7 @@
         setTimeout(() => {
           planCache.set(k, makePlan(key, e, lens));
           planning.delete(k);
-          if (state.tab === "insights" || state.tab === "portfolio") renderAll();
+          if (state.tab === "insights" || state.tab === "portfolio" || state.tab === "overview") renderAll();
         }, 0)
       );
     });
@@ -3650,6 +3681,911 @@
     );
   }
 
+  /* ---------- Overview: the one-page front sheet ----------
+     It works nothing out afresh. Every figure is one another tab shows, and each part links to the panel with the detail. */
+  let ovScore = null;
+  let ovAttr = null;
+  let ovDec = [];
+  let ovRows = [];
+  let ovTipCheck = () => {};
+  const tipAttr = (tip, tip2) => (tip ? ` data-tip="${C.esc(tip)}"` : "") + (tip2 ? ` data-tip2="${C.esc(tip2)}"` : "");
+  // The page's own tooltip explains each figure, so a cell's native title would only repeat it.
+  const noTitle = (h) => h.replace(/ title="[^"]*"/g, "");
+  const plain = (x) => (Array.isArray(x) ? INS.text(x) : String(x == null ? "" : x));
+  // Names in a sentence ("A", "A and B", "A, B and C"), and a name in the possessive ("Hedge Funds'").
+  const listAnd = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+  const own = (name) => (/s$/.test(name) ? `${name}'` : `${name}'s`);
+  const ROUNDING = "Net alpha is worked out before rounding, so it can differ by 0.01 from the return less the benchmark as shown.";
+  const rounds = (r) =>
+    C.isNum(r.r) && C.isNum(r.b) && C.isNum(r.a) && C.fixed(C.fixed(r.r, 2) - C.fixed(r.b, 2), 2) !== C.fixed(r.a, 2);
+  // A link to the panel with the detail. `drill` is "tab:panel id"; `set` is a page setting the panel needs, as "key=value".
+  function drillLink(drill, html, { set = "", cls = "ov-row-link", tip = "", tip2 = "" } = {}) {
+    const [tab, id = ""] = String(drill || "").split(":");
+    if (!TABS.includes(tab)) return html;
+    return (
+      `<a class="${cls}" href="#${tab}" data-drill="${C.esc(`${tab}:${id}`)}"${set ? ` data-set="${C.esc(set)}"` : ""}` +
+      `${tipAttr(tip, tip2)}>${html}</a>`
+    );
+  }
+  const OV_DRILL = { month: "returns:statement", fytd: "returns:year", "1y": "returns:record-chart", "3y": "returns:rolling" };
+  const OV_TILES = [
+    { key: "3y", label: "Net alpha, 3 years", drill: "returns:rolling" },
+    { key: "value", label: "Value added, 3 years", drill: "insights:insights-brief" },
+    { key: "te", label: "Tracking error, 3 years", drill: "risk:risk-roll-chart", set: "win=3y" },
+    { key: "fees", label: "Fees paid", drill: "fees:fee-cum-chart", set: "feeWin=3y" },
+  ];
+  const LEVEL_WORD = { act: "Act", watch: "Watch", note: "Note", info: "For information" };
+  // The watch list's key is short, to sit beside its heading.
+  const MARK_WORD = { act: "Act", watch: "Watch", note: "Note", info: "Info" };
+  const VERDICT_SHORT = { earning: "Earning", partial: "Below fee", none: "No alpha", early: "Too early", cheap: "Low cost" };
+  const ATTR_TIP = {
+    selection: "How the class did against its own benchmark, scaled by its weight.",
+    allocation: "Holding more or less of each class than its strategic weight, times how its benchmark did against the total benchmark.",
+    mix: "What the weighted class benchmarks leave against the total benchmark, with timing and rounding, so the rows add up to the fund's net alpha.",
+    vif: "VIF's net alpha in the months before the Vault has asset class data for it.",
+    rounding: "The gap between the asset class figures and the Vault's official total, shown rather than hidden.",
+  };
+
+  // The last three years of the monthly record to the chosen month, or the first three years when it is earlier.
+  function ovWindow() {
+    const i1 = Math.min(L, Math.max(state.i, 35));
+    return [Math.max(0, i1 - 35), i1];
+  }
+  if ($("ov-alpha-chart"))
+    chart("ovAlpha", "ov-alpha", {
+      kind: "bars",
+      toMonth: (j) => (j >= 0 && j <= L ? j : null),
+      toJ(i) {
+        const g = this.geom;
+        return g && i >= g.i0 && i <= g.i1 ? i : null;
+      },
+      parts(j) {
+        const t = basis().total;
+        const r = C.at(t.r, j);
+        const b = C.at(t.b, j);
+        const parts = rba(C.monthLabel(months[j]) + (isProv(j) ? " (provisional)" : ""), r, b);
+        const cat = C.category(C.diff(r, b));
+        if (cat) parts.push({ text: cat.word.toLowerCase(), tone: C.TONE[cat.key] || "" });
+        const avg = this.mean ? C.at(this.mean, j) : null;
+        if (C.isNum(avg)) parts.push({ text: `12-month average ${pp(avg)}` });
+        return parts;
+      },
+      idle: () => "",
+      ends() {
+        const g = this.geom;
+        return g ? [g.i0, g.i1] : [0, L];
+      },
+      limits: () => [0, L],
+      live: () => C.statement(DATA, state.key, state.i).sentences[0] || "",
+      draw() {
+        const t = basis().total;
+        const [i0, i1] = ovWindow();
+        const alpha = t.r.map((r, k) => C.diff(C.at(t.r, k), C.at(t.b, k)));
+        this.mean = C.trailingMean(alpha, 12);
+        const W = plotWidth(this);
+        // On the printed sheet the chart is narrow, so it is drawn taller there to stay legible.
+        const H = document.documentElement.classList.contains("ov-measure")
+          ? Math.round(Math.min(220, Math.max(150, W * 0.85)))
+          : Math.round(Math.min(185, Math.max(130, W * 0.34)));
+        const out = G.alphaBars({ months, alpha, i0, i1, sel: state.i, W, H, mean: this.mean, half, prov: isProv });
+        this.plot.innerHTML = out.svg;
+        this.geom = out.geom;
+        this.prov = provIn(i0, i1);
+      },
+    });
+
+  function renderOverview() {
+    const i = state.i;
+    const m = months[i];
+    const em0 = C.longMonth(m);
+    const prov = provOf(i);
+    // The official figures run to the last month-end, `e`. While the month is provisional, the figures that stand out
+    // from their records are named on the headline, and the official figures to `e` stand beside the estimates.
+    const e = officialAt(i);
+    const odd = prov ? OV.outliers(DATA, state.key, i) : [];
+    const offRows = prov && e !== i ? OV.periods(DATA, state.key, e) : null;
+    const oddSum = odd.reduce((s, o) => s + o.pp, 0);
+    const oddNames = listAnd(odd.map((o) => o.name));
+    // An unlisted asset's daily figure is an estimate; a listed one's is a daily figure still to be confirmed.
+    const oddAll = odd.length > 0 && odd.every((o) => o.unlisted);
+    const oddWord = (n) => (oddAll ? (n === 1 ? "estimate" : "estimates") : n === 1 ? "daily figure" : "daily figures");
+    const v = insightsAt();
+    let kpis = v ? v.kpis : null;
+    if (!kpis) {
+      try {
+        kpis = INS.kpis(DATA, state.key, i) || [];
+      } catch (err) {
+        console.error(err);
+        kpis = [];
+      }
+    }
+    const kp = {};
+    kpis.forEach((x) => (kp[x.key] = x));
+    const target =
+      kp["3y"] && C.isNum(kp["3y"].target) ? kp["3y"].target : DATA.policy && C.isNum(DATA.policy.alphaTarget) ? DATA.policy.alphaTarget : null;
+
+    // The headline: the financial year to date, large, beside the four periods on one shared scale.
+    const rows = OV.periods(DATA, state.key, i);
+    const fy = rows.find((r) => r.key === "fytd");
+    const fySpan = C.span(C.fyStart(m), m);
+    const against = (d) => (d < 0 ? "behind" : "ahead of");
+    const offFy = offRows && C.fyStart(months[e]) === C.fyStart(m) ? offRows.find((r) => r.key === "fytd") : null;
+    const off3y = offRows ? offRows.find((r) => r.key === "3y") : null;
+    const offWhen = `Official to ${C.monthLabel(months[e])}`;
+    // "Of which": the flagged figures are part of the financial year to date above them.
+    const flag = odd.length
+      ? drillLink(
+          "returns:attribution",
+          '<span class="ov-mark act" aria-hidden="true"></span>' +
+            C.esc(
+              odd.length === 1
+                ? `Of which ${own(odd[0].name)} ${C.monthName(prov.month)} ${oddWord(1)}`
+                : `Of which ${odd.length} ${C.monthName(prov.month)} figures to confirm`
+            ) +
+            ` <b>${C.esc(pp(oddSum))}</b>`,
+          {
+            set: "attrPeriod=month",
+            cls: "ov-hero-flag",
+            tip:
+              odd.length === 1
+                ? `${own(odd[0].name)} ${oddWord(1)} is ${pp(odd[0].pp)} of ${C.longMonth(prov.month)}'s net alpha, which the financial year to date includes, and stands out from its record.`
+                : `The ${oddWord(2)} for ${oddNames} are ${pp(oddSum)} of ${C.longMonth(prov.month)}'s net alpha, which the financial year to date includes, and stand out from their records.`,
+            tip2: "Confirm before quoting the month. Opens the month's attribution on the Returns tab.",
+          }
+        )
+      : "";
+    put(
+      "ov-hero",
+      `<p class="ov-hero-label">Financial year to date${prov ? ` <span class="prov-label">${hatchBox("bar-return")}Provisional</span>` : ""}</p>` +
+        `<p class="ov-hero-fig${fy.tone ? ` ${fy.tone}` : ""}" tabindex="0"` +
+        tipAttr(
+          C.isNum(fy.a) ? `Net alpha after fees, ${fySpan}, on a return of ${pct(fy.r)} against the benchmark's ${pct(fy.b)}.` : "",
+          "Net alpha is the fund's return after fees less its benchmark's. Dollars are each month's net alpha on the fund's value at the start of that month, added up." +
+            (rounds(fy) ? ` ${ROUNDING}` : "")
+        ) +
+        `>${C.isNum(fy.a) ? `${C.esc(C.signed(fy.a))}<span class="ov-hero-unit">pp</span>` : NA}</p>` +
+        `<p class="ov-hero-sub">${C.esc(`${pct(fy.r)} against ${pct(fy.b)}, `)}<span class="ov-nowrap">${C.esc(fySpan)}</span>` +
+        (C.isNum(fy.dollars) ? `<br><b>${C.esc(allMillions(Math.abs(fy.dollars)))}</b> ${against(fy.dollars)} the benchmark after fees` : "") +
+        (offFy && C.isNum(offFy.a) ? `<br>${C.esc(offWhen)}: <b>${C.esc(pp(offFy.a))}</b>` : "") +
+        `</p>${flag}`
+    );
+    const rowWhat = {
+      month: `In ${em0}`,
+      fytd: `Financial year to date, ${fySpan}`,
+      "1y": `Year to ${em0}`,
+      "3y": `3 years to ${em0}, a year`,
+    };
+    let body = "";
+    let anyRound = false;
+    rows.forEach((r, n) => {
+      const tip = C.isNum(r.a)
+        ? `${rowWhat[r.key]}: return ${pct(r.r)}, benchmark ${pct(r.b)}, net alpha ${pp(r.a)}${r.word ? ` (${r.word.toLowerCase()})` : ""}.`
+        : `${rowWhat[r.key]}: no figures in the Vault.`;
+      const round = rounds(r);
+      anyRound = anyRound || round;
+      const tip2 = [
+        C.isNum(r.dollars)
+          ? `${cap(against(r.dollars))} the benchmark by ${allMillions(Math.abs(r.dollars))}${r.annual ? " a year" : ""} after fees${r.partial ? ", leaving out months without figures" : ""}.`
+          : "",
+        r.key === "3y" && C.isNum(target) ? `The IRMP's target is ${C.signed(target)}pp a year.` : "",
+        prov ? `Provisional: ${C.longMonth(prov.month)} is estimated from daily figures until the official month-end figures are in.` : "",
+        round ? ROUNDING : "",
+      ].filter(Boolean).join(" ");
+      // A provisional month marks its return and benchmark, as the Returns tab does. Dollars take the tone of the net
+      // alpha they come from, so a period in line is not red for a few dollars.
+      const pm = prov ? "p" : "";
+      body +=
+        `<tr${r.key === "fytd" ? ' class="is-key"' : ""}${tipAttr(tip, tip2)}>` +
+        `<th class="text" scope="row">${drillLink(OV_DRILL[r.key], `${C.esc(SHORT_PERIOD[r.key])}${r.annual ? '<span class="sub">a year</span>' : ""}`)}</th>` +
+        noTitle(num(r.r, 2, pm)) + noTitle(num(r.b, 2, pm)) + noTitle(alphaCell(r.a, r.kind)) +
+        `<td class="bullet-cell" data-ovb="${n}"></td>` +
+        (C.isNum(r.dollars) ? `<td${r.tone ? ` class="${r.tone}"` : ""}>${C.esc(signedMoney(r.dollars, allMillions))}</td>` : `<td>${NA}</td>`) +
+        "</tr>";
+    });
+    put(
+      "ov-score",
+      `<caption class="visually-hidden">Net alpha after fees by period, to ${C.esc(em0)}</caption>` +
+        '<thead><tr><th class="text" scope="col">Period</th><th scope="col">Return %</th><th scope="col">Benchmark %</th>' +
+        '<th scope="col">Net alpha pp</th><th class="bullet-cell" scope="col"><span class="visually-hidden">Net alpha, drawn to scale</span></th>' +
+        '<th scope="col">Value added</th></tr></thead>' +
+        `<tbody>${body}</tbody>` +
+        '<tfoot><tr class="axis-row"><th scope="row"><span class="visually-hidden">Scale, percentage points</span></th><td></td><td></td><td></td>' +
+        '<td class="bullet-cell" data-ovb-axis="1"></td>' +
+        (C.isNum(target)
+          ? `<td class="ov-target-key">${ICON('<line class="bullet-target" x1="5" x2="5" y1="0" y2="12"/>', 10)}IRMP target</td>`
+          : "<td></td>") +
+        "</tr></tfoot>"
+    );
+    ovScore = { rows, target, prov: !!prov };
+
+    // The month in a sentence, and where it sits in the record when it is among the best or worst, once its figures
+    // are official: an estimate is not ranked. While it is provisional, the figures that stand out are named.
+    const st = C.statement(DATA, state.key, i);
+    const rec = st.sentences.findIndex((s) => /^It is the /.test(s));
+    // The headline names the figures and their size; the sentence only asks for them to be confirmed.
+    const caveat = !odd.length
+      ? ""
+      : odd.length === 1
+        ? `Confirm ${own(odd[0].name)} ${oddWord(1)} before quoting the month.`
+        : `Confirm the ${oddWord(2)} for ${oddNames} before quoting the month.`;
+    put("ov-statement", [st.html[0] || "", rec > 0 && !prov ? st.html[rec] : "", C.esc(caveat)].filter(Boolean).join(" "));
+
+    // Four tiles: 3 years against the IRMP target, the dollars it added, the risk taken for it, and the fees paid.
+    // Each names the month it runs to: the return figures run to the month shown, risk and fees to the last official
+    // month. The 3-year figures take the tone the score table gives them, and the dollars are the table's 3-year dollars.
+    // While the month is provisional, the return tiles also give the official figure to the last month-end.
+    const y3 = rows.find((r) => r.key === "3y");
+    const off3yNote =
+      off3y && C.isNum(off3y.a)
+        ? `${offWhen}: ${pp(off3y.a)}` +
+          (C.isNum(target)
+            ? C.fixed(off3y.a, 2) < C.fixed(target, 2)
+              ? `, ${C.magnitude(target - off3y.a)}pp short of the IRMP target`
+              : ", meeting the IRMP target"
+            : "")
+        : "";
+    const tiles = {
+      "3y": kp["3y"]
+        ? { ...kp["3y"], tone: C.TONE[(C.category(kp["3y"].value, "period") || {}).key] || "", at: i, ...(off3yNote ? { note: off3yNote } : {}) }
+        : null,
+      value: y3 && C.isNum(y3.dollars)
+        ? {
+            text: signedMoney(y3.dollars, allMillions), unit: "a year", tone: y3.tone, at: i,
+            note:
+              off3y && C.isNum(off3y.dollars)
+                ? `${offWhen}: ${signedMoney(off3y.dollars, allMillions)} a year`
+                : `${cap(against(y3.dollars))} the benchmark by ${allMillions(Math.abs(y3.dollars * 3))} over the 3 years${y3.partial ? ", leaving out months without figures" : ""}`,
+          }
+        : null,
+      te: kp.te ? { ...kp.te, at: e, note: `Information ratio ${C.fmt(kp.te.ir)}` } : null,
+      fees: kp.fees ? { ...kp.fees, at: e } : null,
+    };
+    // How the fees tile's cover is worked out, on the Fees tab's basis: alpha before fees is net alpha plus fees, less
+    // what the benchmarks allow for fees.
+    const fk = tiles.fees;
+    let bridge = "";
+    if (fk && [fk.gross, fk.net, fk.fee].every(C.isNum)) {
+      const allow = C.isNum(fk.allowance) && C.fixed(fk.allowance, 2) !== 0 ? fk.allowance : 0;
+      const adds = C.fixed(C.fixed(fk.net, 2) + C.fixed(fk.fee, 2) - C.fixed(allow, 2), 2) === C.fixed(fk.gross, 2);
+      bridge =
+        `Alpha before fees was ${pp(fk.gross)} a year: net alpha ${pp(fk.net)}${state.key !== FEE_KEY ? " without franking credits" : ""}, ` +
+        `plus fees of ${C.fmt(fk.fee)}pp${allow ? `, less the ${C.fmt(allow)}pp the benchmarks allow for fees` : ""}.` +
+        (adds ? "" : " Each figure is rounded on its own.") +
+        (C.isNum(fk.netPerYear) ? ` On this basis net alpha was ${signedMoney(fk.netPerYear, allMillions)} a year.` : "");
+    }
+    const LINE = {
+      "3y": `The line is net alpha over 3 years, a year, at each month of the last three years${C.isNum(target) ? `; the dashes are the IRMP's target of ${C.signed(target)}pp` : ""}.`,
+      value: "Net alpha after fees in dollars, a year over 3 years. The line is the same figure at each month of the last three years.",
+      te: "The line is tracking error over 3 years at each month of the last three years.",
+      fees:
+        (bridge ? `${bridge} ` : "") +
+        "The lines add up alpha before fees (grey) and net alpha (navy) in dollars; the shading between them is the fees." +
+        (state.key !== FEE_KEY ? " Fees are measured with franking credits excluded, the basis they are charged on." : ""),
+    };
+    // The fees tile names its window: 3 years, or every month of fee figures until there are 3 years of them.
+    const tileLabel = (d, x) =>
+      d.key === "fees" && x.win ? (x.win === "3y" ? "Fees paid, 3 years" : `Fees paid, since ${C.monthLabel(months[x.from])}`) : d.label;
+    put(
+      "ov-tiles",
+      OV_TILES.map((d) => {
+        const x = tiles[d.key];
+        if (!x)
+          return `<div class="ov-tile"><span class="ov-tile-label"><span class="ov-tile-name"><span>${C.esc(d.label)}</span></span></span><span class="ov-tile-note">Not enough months of figures yet</span></div>`;
+        const label = tileLabel(d, x);
+        const live = x.at === i && !!prov;
+        const when = `to ${C.monthLabel(months[x.at])}${live ? ", provisional" : ""}${d.key === "fees" && state.key !== FEE_KEY ? ", franking excluded" : ""}`;
+        const tip = `${label}, ${when}: ${x.text}${unitOf(x.unit)}.${x.note ? ` ${x.note}.` : ""}`;
+        // The fees link opens the window the tile shows.
+        const set = d.key === "fees" ? `feeWin=${x.win || (feeFrame("3y").w ? "3y" : "all")}` : d.set || "";
+        return drillLink(
+          d.drill,
+          `<span class="ov-tile-label"><span class="ov-tile-name"><span>${C.esc(label)}</span><span class="ov-asof">${live ? hatchBox("bar-return") : ""}${C.esc(when)}</span></span>` +
+            '<span class="ov-tile-go" aria-hidden="true">→</span></span>' +
+            `<span class="ov-tile-fig${x.tone ? ` ${x.tone}` : ""}">${C.esc(x.text)}<small>${C.esc(unitOf(x.unit).trim())}</small></span>` +
+            `<span class="ov-tile-spark" data-ospark="${d.key}" aria-hidden="true"></span>` +
+            `<span class="ov-tile-note">${C.esc(x.note || "")}</span>`,
+          { set, cls: "ov-tile", tip, tip2: LINE[d.key] }
+        );
+      }).join("")
+    );
+
+    // Where net alpha came from, grouped to fit: the classes that moved it most, then the other effects.
+    const p = state.ovPeriod;
+    const b = basis();
+    const g = OV.groupAttribution(C.attribution(b, p, i));
+    ovAttr = null;
+    if (!g) {
+      const first = firstClose(b, p);
+      put("ov-attr-table", "");
+      put("ov-attr-prov", "");
+      put(
+        "ov-attr-foot",
+        C.esc(
+          first != null && i < first
+            ? `Attribution for this period starts in ${C.longMonth(months[first])}, once the Vault has asset class data for it.`
+            : `There is no attribution for this period in ${em0}.`
+        )
+      );
+    } else {
+      const wrows = C.waterfall(g.items, g.total);
+      const ends = [0];
+      wrows.forEach((r) => ends.push(r.start, r.end));
+      const [lo, hi] = C.extent(ends);
+      // A window that takes in a provisional month hatches its bars, as the record does.
+      const wprov = !!provIn(firstOf(p, i), i);
+      ovAttr = { rows: wrows, scale: C.niceScale(lo, hi, 4), prov: wprov };
+      put("ov-attr-prov", wprov ? ` · ${hatchBox("bar-return")}provisional` : "");
+      const when = uncap(periodPhrase(p, i));
+      let ab = "";
+      let group = null;
+      let family = null;
+      wrows.forEach((row, n) => {
+        if (row.kind === "total") return;
+        const grp = row.kind === "selection" ? "selection" : "other";
+        if (grp !== group) {
+          ab += `<tr class="group"><th class="text" colspan="3" scope="colgroup">${grp === "selection" ? "Selection, by asset class" : "Allocation and other effects"}</th></tr>`;
+          group = grp;
+          family = null;
+        }
+        const fam = row.family || null;
+        const start = grp === "selection" && family !== null && fam !== family;
+        family = fam;
+        const tip2 = row.members ? `${row.members.map((x) => `${x.label} ${pp(x.value)}`).join(", ")}.` : ATTR_TIP[row.kind] || "";
+        ab +=
+          `<tr${start ? ' class="family-start"' : ""}${tipAttr(`${row.label}: ${pp(row.value)} of net alpha, ${when}.`, tip2)}>` +
+          `<th class="text" scope="row">${swatchSpan(fam)}${drillLink("returns:attribution", C.esc(row.label), { set: `attrPeriod=${p}` })}</th>` +
+          `${noTitle(plainSigned(row.value))}<td class="bar-cell" data-ow="${n}"></td></tr>`;
+      });
+      put(
+        "ov-attr-table",
+        `<caption class="visually-hidden">Net alpha by source, ${C.esc(C.PERIODS[p].label.toLowerCase())} to ${C.esc(em0)}</caption>` +
+          '<thead><tr><th class="text" scope="col">Source</th><th scope="col">pp&nbsp;of&nbsp;fund</th>' +
+          '<th class="bar-cell" scope="col"><span class="visually-hidden">Running total</span></th></tr></thead>' +
+          `<tbody>${ab}</tbody><tfoot><tr class="total"><th class="text" scope="row">Net alpha</th>` +
+          `${noTitle(alphaCell(g.total, kindOf(p)))}<td class="bar-cell" data-ow="${wrows.length - 1}"></td></tr>` +
+          '<tr class="axis-row"><th scope="row"><span class="visually-hidden">Scale, percentage points</span></th><td></td>' +
+          '<td class="bar-cell" data-ow-axis="1"></td></tr></tfoot>'
+      );
+      const T = b.total;
+      const P = C.PERIODS[p];
+      put(
+        "ov-attr-foot",
+        `The rows add up to <b>${C.esc(pp(g.total))}</b>: ${wprov ? "a provisional" : "an official"} return of ` +
+          `${C.esc(pct(C.at(T[P.r], i)))} against the benchmark's ${C.esc(pct(C.at(T[P.b], i)))}.`
+      );
+    }
+
+    // Each asset class on one line: where its weight sits in its IRMP range, its net alpha, its fees and its share of risk.
+    // These rest on the last official month; the suggested moves show only when the decisions include the tilt.
+    const tilt = v ? v.decisions.slice(0, 3).some((d) => d.theme === "tilt") : false;
+    ovRows = v ? OV.matrix(v.scorecard || [], DATA.policy, { moves: tilt }) : [];
+    const ce = v && v.e != null ? v.e : e;
+    put(
+      "ov-classes-heading",
+      ce !== i ? `Asset classes<span class="ov-asof"> · official to ${C.esc(C.monthLabel(months[ce]))}</span>` : "Asset classes"
+    );
+    if (!ovRows.length) {
+      put("ov-class-table", "");
+      put("ov-class-legend", C.esc(v ? "No asset class figures for this month." : "The asset class figures could not be worked out for this month."));
+    } else {
+      const cb = ovRows
+        .map((r, n) => {
+          const vd = r.verdict || null;
+          // A class measured partly against inflation or cash plus a margin keeps its verdict but not its colour: some
+          // of its gap is the market rather than the managers.
+          const vdTone = vd && vd.tone && !r.plus ? vd.tone : "";
+          const tip = `${r.name}: ${pct(r.w, 1)} of the fund against a strategic weight of ${pct(r.saa, 1)}` +
+            (r.range ? `, in an IRMP range of ${C.fmt(r.range[0], 1)} to ${C.fmt(r.range[1], 1)}%` : "") +
+            (r.status === "outside" ? ", outside it" : r.status === "near" ? ", near its edge" : "") + ".";
+          const tip2 = [
+            `Net alpha ${pp(r.fytd)} in the financial year to ${C.monthLabel(months[ce])} and ${pp(r.y3)} a year over the 3 years to then.`,
+            vd ? (C.isNum(r.fee) ? `Fee ${C.fmt(r.fee)}pp a year: ${vd.word.toLowerCase()}.` : `Fees: ${vd.word.toLowerCase()}.`) : "",
+            r.plus ? "Its benchmark is inflation or cash plus a margin in part, so some of any gap is the market rather than the managers." : "",
+            C.isNum(r.teShare) ? `${share0(r.teShare)} of the fund's tracking error over 3 years.` : "",
+            C.isNum(r.to) ? `The suggested asset mix would take it to ${C.fmt(r.to, 1)}%.` : "",
+          ].filter(Boolean).join(" ");
+          // The range drawing is for the eye; a screen reader hears its facts with the weight.
+          const said = [
+            C.isNum(r.saa) ? `strategic ${C.fmt(r.saa, 1)}%` : "",
+            r.range ? `IRMP range ${C.fmt(r.range[0], 1)} to ${C.fmt(r.range[1], 1)}%` : "",
+            r.status === "outside" ? "outside it" : r.status === "near" ? "near its edge" : "",
+            C.isNum(r.to) ? `suggested ${C.fmt(r.to, 1)}%` : "",
+          ].filter(Boolean).join(", ");
+          return (
+            `<tr${tipAttr(tip, tip2)}><th class="text" scope="row">${swatchSpan(r.family)}` +
+            `${drillLink("returns:classes", C.esc(r.name), { set: "classPeriod=fytd" })}</th>` +
+            (C.isNum(r.w)
+              ? `<td>${C.fmt(r.w, 1)}${said ? `<span class="visually-hidden">, ${C.esc(said)}</span>` : ""}</td>`
+              : `<td>${NA}</td>`) +
+            `<td class="rg-cell" data-org="${n}"></td>` +
+            noTitle(alphaCell(r.fytd, "period")) + noTitle(alphaCell(r.y3, "period")) +
+            (vd ? `<td class="text${vdTone ? ` ${vdTone}` : ""}">${C.esc(VERDICT_SHORT[vd.key] || vd.word)}</td>` : `<td class="text">${NA}</td>`) +
+            `<td>${C.esc(share0(r.teShare))}</td></tr>`
+          );
+        })
+        .join("");
+      // The columns leave out the overlay and any class the fund does not hold, so their header tips say what the rows
+      // add up to.
+      const sumW = ovRows.reduce((s, r) => s + (C.isNum(r.w) ? r.w : 0), 0);
+      const sumTE = ovRows.reduce((s, r) => s + (C.isNum(r.teShare) ? r.teShare : 0), 0);
+      const wTip = `Each class's share of the fund. Shown here they add up to ${pct(sumW, 1)}: the overlay, and any class the fund does not hold, are left out.`;
+      const teTip =
+        "Each class's share of the fund's tracking error over 3 years, after diversification, so a share can be below zero. " +
+        `Shown here they add up to ${share0(sumTE)}; the overlay, allocation, any class no longer held and other effects carry the rest.`;
+      put(
+        "ov-class-table",
+        `<caption class="visually-hidden">Asset classes at ${C.esc(C.longMonth(months[ce]))}</caption>` +
+          `<thead><tr><th rowspan="2" class="text" scope="col">Asset class</th><th rowspan="2" scope="col" tabindex="0"${tipAttr(wTip)}>` +
+          '<span class="tip-mark">Weight</span><span class="sub">%</span></th>' +
+          '<th rowspan="2" class="rg-cell" scope="col">Weight in IRMP range</th>' +
+          '<th colspan="2" scope="colgroup" class="group-head">Net alpha pp</th>' +
+          '<th rowspan="2" class="text" scope="col">Fees<span class="sub">alpha vs fee</span></th>' +
+          `<th rowspan="2" scope="col" tabindex="0"${tipAttr(teTip)}><span class="tip-mark">Risk</span><span class="sub">TE share</span></th></tr>` +
+          `<tr><th scope="col">FYTD${ce !== i ? `<span class="sub">to&nbsp;${C.esc(C.monthName(months[ce]))}</span>` : ""}</th>` +
+          '<th scope="col">3&nbsp;years<span class="sub">a year</span></th></tr></thead>' +
+          `<tbody>${cb}</tbody>`
+      );
+      const near = ovRows.some((r) => r.status === "near");
+      const out = ovRows.some((r) => r.status === "outside");
+      const moves = ovRows.some((r) => C.isNum(r.to));
+      const covered = ovRows.some((r) => !r.plus && r.verdict && r.verdict.tone === "ahead");
+      const short = ovRows.some((r) => !r.plus && r.verdict && r.verdict.tone === "behind");
+      const feeKey =
+        covered && short
+          ? 'Fees in <span class="ahead">blue</span> or <span class="behind">red</span>: alpha before fees covered, or fell short of, the fee, on moderate or strong evidence.'
+          : covered
+            ? 'Fees in <span class="ahead">blue</span>: alpha before fees covered the fee, on moderate or strong evidence.'
+            : short
+              ? 'Fees in <span class="behind">red</span>: alpha before fees fell short of the fee, on moderate or strong evidence.'
+              : "";
+      put(
+        "ov-class-legend",
+        key(ICON('<rect class="rg-band" x="0" y="2" width="14" height="8" rx="1"/>'), "IRMP range (each row on its own scale)") +
+          key(ICON('<line class="rg-saa" x1="5" x2="5" y1="0" y2="12"/>', 10), "Strategic weight") +
+          key(ICON('<circle class="rg-dot" cx="6" cy="6" r="4"/>', 12), "Weight") +
+          (near ? key(ICON('<circle class="rg-ring" cx="7" cy="6" r="5.2"/><circle class="rg-dot rg-near" cx="7" cy="6" r="3.2"/>'), "Near a limit") : "") +
+          (out ? key(ICON('<path class="rg-dot rg-out" d="M7 1.5l5 9h-10z"/>'), "Outside its range") : "") +
+          (moves ? key(ICON('<line class="rg-move" x1="1" x2="9" y1="6" y2="6"/><path class="rg-head" d="M13 6l-5 -3.5v7z"/>'), "Suggested move") : "") +
+          (feeKey ? `<span class="ov-legend-text">${feeKey}</span>` : "") +
+          // Paper has no header tips, so the printed sheet says what the rows add up to.
+          `<span class="ov-legend-text print-only">The rows are ${C.esc(pct(sumW, 1))} of the fund and ${C.esc(share0(sumTE))} of its ` +
+          "tracking error over 3 years; the overlay and other effects carry the rest.</span>"
+      );
+    }
+
+    // The three decisions, each with its expected dollars a year and the range they could fall in, how likely the model
+    // thinks it is to add value, how strong the record is, how soon it can be made and who makes it.
+    ovDec = v ? v.decisions.slice(0, 3) : [];
+    // When one person or body decides them all, the note under them says so once rather than each decision repeating it.
+    const whos = new Set(ovDec.map((d) => (d.feasibility || {}).who || ""));
+    const decider = whos.size === 1 ? [...whos][0] : "";
+    // The decisions rest on the official figures: while the month is provisional, the heading says to when, as the
+    // asset classes' heading does.
+    put(
+      "ov-decide-heading",
+      COUNT_WORD[ovDec.length] + (ce !== i ? `<span class="ov-asof"> · official to ${C.esc(C.monthLabel(months[ce]))}</span>` : "")
+    );
+    put(
+      "ov-decisions",
+      ovDec
+        .map((d, k) => {
+          const hold = d.theme === "hold";
+          const dm = d.dollars || {};
+          const f = d.feasibility || {};
+          // A hold says why on its face, running on after "No change".
+          const why0 = hold && Array.isArray(d.why) && d.why.length ? d.why[0] : null;
+          const holdWhy = !why0 ? null
+            : Array.isArray(why0) ? (typeof why0[0] === "string" ? [uncap(why0[0]), ...why0.slice(1)] : why0)
+            : uncap(String(why0));
+          // Each part keeps to one line, so a figure is never split from its words.
+          const worth = hold
+            ? `No change${holdWhy ? `: ${say(holdWhy)}` : ""}`
+            : `<b${C.isNum(dm.mid) && dm.mid < 0 ? ' class="behind"' : ""}>${C.esc(signedMoney(dm.mid, allMillions))}</b> a year expected` +
+              (d.theme === "managers" ? " if indexed" : "") +
+              (C.isNum(dm.low) && C.isNum(dm.high)
+                ? `&nbsp;· <span class="ov-nowrap">80% range ${C.esc(allMillions(dm.low))} to ${C.esc(allMillions(dm.high))}</span>`
+                : "");
+          const meta = [
+            !hold && C.isNum(d.confidence) ? `model: ${C.fmt(d.confidence * 100, 0)}% likely to add value` : "",
+            !hold && d.grade ? (d.grade.key === "none" ? "record: not yet clear" : `record: ${d.grade.word.toLowerCase()} evidence`) : "",
+            f.how && f.how !== "No change" ? f.how.toLowerCase() : "",
+            f.who && !decider ? `${f.who} decides` : "",
+          ].filter(Boolean)
+            .map((s, j) => `<span class="ov-nowrap">${C.esc(j ? s : cap(s))}</span>`)
+            .join("&nbsp;· ");
+          // Every "what would change the call" sentence starts with an ordinary word, so it can run on after the colon.
+          const change = plain(d.change);
+          const tip2 = [
+            change ? `What would change the call: ${uncap(change)}` : "",
+            d.theme === "managers"
+              ? "The chance includes the fee saved by indexing, which is near certain; the evidence grade rates the managers' record after fees alone."
+              : "",
+            hold ? "" : "Model estimate, before transition costs and tax.",
+          ].filter(Boolean).join(" ");
+          return (
+            `<li${tipAttr(plain(d.action), tip2)}><span class="ov-rank">${k + 1}</span>` +
+            `<p class="ov-dec-title">${drillLink("insights:insights-decisions", say(d.title))}</p>` +
+            `<p class="ov-dec-worth">${worth}</p>` +
+            (hold ? "" : `<div class="ov-dec-bar" data-odb="${k}" aria-hidden="true"></div>`) +
+            (meta ? `<p class="ov-dec-meta">${meta}</p>` : "") +
+            "</li>"
+          );
+        })
+        .join("")
+    );
+    put(
+      "ov-decide-note",
+      C.esc(
+        v && v.pending
+          ? "Working out the asset mix, which may add a decision…"
+          : ovDec.length
+            ? [decider ? `For ${decider} to decide.` : "", ovDec.every((d) => d.theme === "hold") ? "" : "Estimates before transition costs and tax."]
+              .filter(Boolean).join(" ")
+            : "No decision clears the bar."
+      )
+    );
+
+    // What needs a look, most pressing first. While the month is provisional, the figures that stand out are named,
+    // and the IRMP's target is judged on the official 3 years as well.
+    const T3 = basis().total;
+    let items = OV.watchList({
+      rows: ovRows, kpis, checks: DATA.checks || [], provisional: prov, outliers: odd,
+      official3y: { value: C.diff(C.at(T3.r3y, e), C.at(T3.b3y, e)), month: months[e] },
+    });
+    if (!items.some((x) => x.level === "act" || x.level === "watch")) {
+      const fine = [];
+      if (ovRows.some((r) => r.range)) fine.push("every asset class is inside its IRMP range");
+      if (kp["3y"] && C.isNum(kp["3y"].target)) fine.push("net alpha over 3 years meets the IRMP's target");
+      items.unshift({ level: "info", key: "clear", parts: [`Nothing needs action this month${fine.length ? `: ${fine.join(" and ")}` : ""}.`], tab: null, drill: null });
+      items = items.slice(0, OV.WATCH);
+    }
+    put(
+      "ov-watch-list",
+      items
+        .map(
+          (x) =>
+            `<li><span class="ov-mark ${x.level}" aria-hidden="true"></span><span><span class="visually-hidden">${LEVEL_WORD[x.level]}: </span>` +
+            `${x.tab ? drillLink(`${x.tab}:${x.drill || ""}`, say(x.parts), { set: x.set || "" }) : say(x.parts)}</span></li>`
+        )
+        .join("")
+    );
+    // A key to the marks, for the levels on the list. A list of information alone needs none.
+    const levels = OV.LEVELS.filter((l) => items.some((x) => x.level === l));
+    put(
+      "ov-watch-key",
+      levels.some((l) => l !== "info")
+        ? levels.map((l) => `<span><span class="ov-mark ${l}"></span>${MARK_WORD[l]}</span>`).join("")
+        : ""
+    );
+
+    // How far the figures can be trusted, and where they come from. A note explains a difference; it is not a failure.
+    // While the month is provisional, the figures that stand out are counted here too, and the pill opens the month's
+    // attribution, where they can be checked.
+    const trust = $("ov-trust");
+    if (trust) {
+      const checks = DATA.checks || [];
+      const count = (s) => checks.filter((c) => c.status === s).length;
+      const [pass, notes, warn] = [count("pass"), count("note"), count("warn")];
+      // Figures to confirm take the act mark, as on the headline; a check that needs a look, the warning colour.
+      trust.classList.toggle("is-act", odd.length > 0);
+      trust.classList.toggle("is-warn", warn > 0 && !odd.length);
+      put(
+        "ov-trust",
+        C.esc(
+          (!checks.length ? "Checks" : warn ? `${warn} ${warn === 1 ? "check needs" : "checks need"} a look` : `${checks.length} checks · none fail`) +
+            (odd.length ? ` · ${odd.length} ${oddWord(odd.length)} to confirm` : "")
+        )
+      );
+      const oddTip = !odd.length
+        ? ""
+        : odd.length === 1
+          ? ` ${own(odd[0].name)} ${oddWord(1)} for ${C.longMonth(prov.month)} stands out from its record: confirm it before quoting the month.`
+          : ` The ${oddWord(2)} for ${oddNames} for ${C.longMonth(prov.month)} stand out from their records: confirm them before quoting the month.`;
+      trust.setAttribute(
+        "data-tip",
+        (checks.length
+          ? `The figures are checked against the Vault's own published figures. ${pass} pass; ${notes} ${notes === 1 ? "is a note, which explains" : "are notes, which explain"} a difference rather than a failure; ${warn ? `${warn} ${warn === 1 ? "needs" : "need"} a look` : "none needs a look"}.`
+          : "No checks against the Vault have been run.") + oddTip
+      );
+      if (odd.length) {
+        trust.setAttribute("data-drill", "returns:attribution");
+        trust.setAttribute("data-set", "attrPeriod=month");
+        trust.setAttribute("data-tip2", "Opens the month's attribution on the Returns tab.");
+      } else {
+        trust.setAttribute("data-drill", "returns:checks");
+        trust.removeAttribute("data-set");
+        trust.setAttribute("data-tip2", "Opens the checks at the foot of the Returns tab.");
+      }
+    }
+    // The months covered, and how far the provisional one runs, are in the as-at line above the page, on screen and in print.
+    put(
+      "ov-sources",
+      C.esc(
+        [
+          "BNY Data Vault",
+          "after fees",
+          franked() ? "ESS franking credits included" : "ESS franking credits excluded",
+          anyRound ? "net alpha worked out before rounding" : "",
+          "internal use only",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      )
+    );
+    ovTipCheck();
+  }
+
+  // The small drawings, once the page has laid out: each needs the width of its cell.
+  function fillOverview() {
+    const score = $("ov-score");
+    if (score && ovScore) {
+      const vals = [0];
+      ovScore.rows.forEach((r) => C.isNum(r.a) && vals.push(r.a));
+      if (C.isNum(ovScore.target)) vals.push(ovScore.target);
+      const [lo, hi] = C.extent(vals);
+      const scale = C.niceScale(lo, hi, 4);
+      const cells = score.querySelectorAll("td[data-ovb]");
+      const W = cells.length ? cellWidth(cells[0]) : 120;
+      cells.forEach((td) => {
+        const r = ovScore.rows[Number(td.dataset.ovb)];
+        td.innerHTML = r ? G.bulletBar({ v: r.a, scale, W, target: r.key === "3y" ? ovScore.target : null, prov: ovScore.prov, kind: r.kind }) : "";
+      });
+      const ax = score.querySelector("td[data-ovb-axis]");
+      if (ax && scale) ax.innerHTML = axisSvg(scale, W);
+    }
+    const at = $("ov-attr-table");
+    if (at && ovAttr && ovAttr.scale) {
+      const cells = at.querySelectorAll("td[data-ow]");
+      const W = cells.length ? cellWidth(cells[0]) : 120;
+      cells.forEach((td) => {
+        const row = ovAttr.rows[Number(td.dataset.ow)];
+        td.innerHTML = row ? G.waterfallBar(row, ovAttr.scale, W, 20, ovAttr.prov) : "";
+      });
+      const ax = at.querySelector("td[data-ow-axis]");
+      if (ax) ax.innerHTML = axisSvg(ovAttr.scale, W);
+    }
+    const ct = $("ov-class-table");
+    if (ct) {
+      ct.querySelectorAll("td[data-org]").forEach((td) => {
+        const r = ovRows[Number(td.dataset.org)];
+        if (!r) return;
+        td.innerHTML = G.rangeGlyph({
+          lo: r.range ? r.range[0] : null, hi: r.range ? r.range[1] : null, saa: r.saa, w: r.w, to: r.to,
+          W: cellWidth(td), H: 18, status: r.status,
+        });
+      });
+    }
+    const bars = [...document.querySelectorAll("#ov-decisions [data-odb]")];
+    if (bars.length) {
+      const vals = [0];
+      ovDec.forEach((d) => {
+        const dm = d.dollars || {};
+        [dm.low, dm.mid, dm.high].forEach((x) => C.isNum(x) && vals.push(x));
+      });
+      const [lo, hi] = C.extent(vals);
+      const scale = C.niceScale(lo, hi, 4);
+      bars.forEach((el) => {
+        const d = ovDec[Number(el.dataset.odb)];
+        const dm = (d && d.dollars) || {};
+        el.innerHTML = G.rangeBar({ low: dm.low, mid: dm.mid, high: dm.high, scale, W: Math.max(120, Math.round(el.clientWidth)) });
+      });
+    }
+    const t = basis().total;
+    const i = state.i;
+    const e = officialAt(i);
+    document.querySelectorAll("#ov-tiles [data-ospark]").forEach((el) => {
+      const W = Math.max(60, Math.round(el.clientWidth));
+      const H = Math.max(20, Math.round(el.clientHeight) || 34);
+      const k = el.dataset.ospark;
+      let svg = "";
+      if (k === "3y") {
+        const s = OV.rolling3y(t);
+        const i0 = Math.max(0, i - 35);
+        const zone = provZone((j) => j, s, i0, i);
+        svg = G.spark({ series: [{ v: s, dot: true }], i0, i1: i, W, H, ref: ovScore ? ovScore.target : null, band: { v: s }, zone });
+      } else if (k === "value") {
+        // Dollars a year over 3 years at each month, as the tile's figure, so the line ends on it.
+        const i0 = Math.max(0, i - 35);
+        const s = t.r.map(() => null);
+        for (let j = Math.max(i0, 35); j <= i; j++) {
+          const d = OV.dollars(t, j - 35, j);
+          if (C.isNum(d.value)) s[j] = d.value / 3;
+        }
+        svg = G.spark({ series: [{ v: s, dot: true }], i0, i1: i, W, H, band: { v: s }, zone: provZone((j) => j, s, i0, i) });
+      } else if (k === "te") {
+        const s = rollOf().te3 || [];
+        const end = Math.min(e, LW);
+        svg = G.spark({ series: [{ v: s, dot: true }], i0: Math.max(0, end - 35), i1: end, W, H, zero: false });
+      } else if (k === "fees") {
+        let f = feeFrame("3y");
+        if (!(f.w && f.tab && f.tab.total && f.tab.total.n >= 2)) f = feeFrame("all");
+        if (f.w && f.tab && f.tab.total && f.tab.total.n >= 2) {
+          const fb = DATA.bases[FEE_KEY].total;
+          const cum = FEES.cumulative({ r: fb.r, b: fb.b, bmv: fb.bmv }, DATA.fees.total, f.w.i0, f.w.i1, L + 1);
+          svg = G.spark({
+            series: [{ v: cum.gross, cls: "gross" }, { v: cum.net }],
+            i0: Math.max(0, f.w.i0 - 1), i1: f.w.i1, W, H,
+            band: { v: cum.net, against: cum.gross, cls: "spark-wedge" },
+          });
+        }
+      }
+      el.innerHTML = svg;
+    });
+    if (charts.ovAlpha && $("ov-alpha-legend"))
+      put(
+        "ov-alpha-legend",
+        key(box("bar-ahead"), "Ahead") + key(box("bar-behind"), "Behind") + key(box("bar-even"), "In line") +
+          key(sample("line-mean"), "12-month average") + (charts.ovAlpha.prov ? key(hatchBox("bar-even"), "Provisional") : "") +
+          key(ICON('<path class="sel-mark" d="M7 10l-4.5 -7h9z"/>'), C.esc(C.monthLabel(months[state.i])))
+      );
+  }
+
+  // One tooltip for the page, and links that open the panel with the detail. A tip opens against the figure the pointer
+  // meets, beside the pointer, and then stays put, so the pointer can move into it to read it; it goes a moment after
+  // the pointer leaves both, at once on Escape or a click elsewhere, and from the keyboard when focus moves on.
+  function bindOverview() {
+    const tip = $("ov-tip");
+    const panel = $("panel-overview");
+    if (!tip || !panel) return;
+    const roots = [panel, $("ov-controls")].filter(Boolean);
+    let owner = null;
+    let described = null;
+    let timer = null;
+    const stay = () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+    };
+    const hide = () => {
+      stay();
+      if (described) described.removeAttribute("aria-describedby");
+      owner = null;
+      described = null;
+      tip.hidden = true;
+    };
+    const later = () => {
+      if (!timer && !tip.hidden) timer = setTimeout(hide, 300);
+    };
+    const show = (el) => {
+      stay();
+      if (owner === el && !tip.hidden) return true;
+      hide();
+      const a = el.getAttribute("data-tip");
+      if (!a) return false;
+      const b = el.getAttribute("data-tip2");
+      tip.innerHTML = `<p>${C.esc(a)}</p>${b ? `<p>${C.esc(b)}</p>` : ""}`;
+      // Over the navy decisions panel the tip turns light, so it does not merge into the panel behind it.
+      tip.classList.toggle("on-navy", !!el.closest(".ov-decide"));
+      tip.hidden = false;
+      owner = el;
+      return true;
+    };
+    // Above the figure, or below it where the window runs out, and always inside the window. From the pointer, the tip
+    // touches the figure beside the pointer's line, so the pointer can still move straight up or down to the next row,
+    // and moving towards the tip takes it in; from the keyboard or a tap, it starts at the figure's left edge.
+    const place = (el, x = null) => {
+      tip.style.left = "0px";
+      tip.style.top = "0px";
+      const vw = document.documentElement.clientWidth;
+      const vh = document.documentElement.clientHeight;
+      const w = tip.offsetWidth;
+      const h = tip.offsetHeight;
+      const r = el.getBoundingClientRect();
+      const gap = x === null ? 6 : -1;
+      const left = x === null ? r.left : x + 12 + w <= vw - 8 ? x + 12 : x - 12 - w;
+      let top = r.top - h - gap;
+      if (top < 8) top = r.bottom + gap;
+      tip.style.left = `${Math.round(Math.max(8, Math.min(left, vw - w - 8)))}px`;
+      tip.style.top = `${Math.round(Math.max(8, Math.min(top, vh - h - 8)))}px`;
+    };
+    const tipOf = (t) => (t instanceof Element ? t.closest("[data-tip]") : null);
+    const keyed = () => owner && owner.contains(document.activeElement);
+    roots.forEach((root) => {
+      root.addEventListener("pointerover", (e) => {
+        if (e.pointerType === "touch") return;
+        if (tip.contains(e.target)) {
+          stay();
+          return;
+        }
+        const el = tipOf(e.target);
+        if (el && root.contains(el)) {
+          const fresh = owner !== el || tip.hidden;
+          if (show(el) && fresh) place(el, e.clientX);
+        } else if (!keyed()) later();
+      });
+      root.addEventListener("pointerleave", (e) => {
+        if (e.pointerType !== "touch" && !keyed()) later();
+      });
+      root.addEventListener("focusin", (e) => {
+        const el = tipOf(e.target);
+        if (!el || !root.contains(el)) {
+          hide();
+          return;
+        }
+        const fresh = owner !== el || tip.hidden;
+        if (!show(el)) return;
+        if (fresh) place(e.target);
+        if (described && described !== e.target) described.removeAttribute("aria-describedby");
+        described = e.target;
+        described.setAttribute("aria-describedby", "ov-tip");
+      });
+      root.addEventListener("focusout", (e) => {
+        if (owner && owner.contains(e.target) && !(e.relatedTarget && owner.contains(e.relatedTarget))) hide();
+      });
+      // A tap on a figure shows what it means, and a second tap puts it away; a tap on a link follows it.
+      root.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" || tip.contains(e.target)) return;
+        const el = tipOf(e.target);
+        if (!el || e.target.closest("a, button, select, input")) return;
+        if (owner === el && !tip.hidden) hide();
+        else if (show(el)) place(el);
+      });
+    });
+    // A click or tap anywhere but a figure or the tip puts the tip away.
+    document.addEventListener("pointerdown", (e) => {
+      if (tip.hidden || !(e.target instanceof Element)) return;
+      if (tip.contains(e.target) || e.target.closest("[data-tip]")) return;
+      hide();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !tip.hidden) hide();
+    });
+    // A tip opened from the keyboard follows its figure as the page scrolls, until the figure leaves the window; one
+    // opened by the pointer is put away.
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (tip.hidden) return;
+        const r = keyed() ? document.activeElement.getBoundingClientRect() : null;
+        if (r && r.bottom >= 0 && r.top <= document.documentElement.clientHeight) place(document.activeElement);
+        else hide();
+      },
+      { capture: true, passive: true }
+    );
+    window.addEventListener("resize", () => !tip.hidden && hide());
+    $("tabs").addEventListener("click", hide);
+    ovTipCheck = () => {
+      if (owner && !owner.isConnected) hide();
+    };
+
+    // A drill opens the tab, sets what the panel needs, then brings the panel into view and flashes it once.
+    const VALID = {
+      attrPeriod: (x) => ["month", "fytd", "1y"].includes(x),
+      classPeriod: (x) => x in C.PERIODS,
+      feeWin: (x) => x in FEE_WIN,
+      win: (x) => x in WIN_WORD,
+    };
+    document.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target instanceof Element ? e.target.closest("a[data-drill]") : null;
+      if (!a) return;
+      const [tab, id] = (a.getAttribute("data-drill") || "").split(":");
+      if (!TABS.includes(tab)) return;
+      e.preventDefault();
+      hide();
+      (a.getAttribute("data-set") || "").split("&").forEach((pair) => {
+        const [k, x] = pair.split("=");
+        if (k && VALID[k] && VALID[k](x)) state[k] = x;
+      });
+      if (tab !== state.tab) showTab(tab);
+      else renderAll();
+      requestAnimationFrame(() => {
+        const el = id ? $(id) : null;
+        if (!el || el.closest("[hidden]")) {
+          $(`tab-${tab}`).focus();
+          return;
+        }
+        el.scrollIntoView({ block: "start" });
+        if (!el.hasAttribute("tabindex") && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.setAttribute("tabindex", "-1");
+        el.focus({ preventScroll: true });
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        el.classList.remove("flash");
+        void el.offsetWidth;
+        el.classList.add("flash");
+        el.addEventListener("animationend", () => el.classList.remove("flash"), { once: true });
+      });
+    });
+  }
+
   /* The tabs. The address carries the tab (none for the first), so a link or a reload opens the same tab. */
   function showTab(tab, init = false) {
     const was = state.tab;
@@ -3661,6 +4597,7 @@
       $(`panel-${t}`).hidden = !on;
     });
     state.tab = tab;
+    document.body.dataset.tab = tab;
     if (!init && tab !== was) renderAll();
     const want = tab === TABS[0] ? "" : `#${tab}`;
     if (location.hash !== want) {
@@ -3714,12 +4651,20 @@
     ["fees-brief-when", "fees-classes-when", "fees-bridge-when"].forEach((id) => $(id) && put(id, C.esc(fees)));
     const port = ` · ${C.longMonth(months[e])}, ${state.lens === "irmp" ? "long-term assumptions" : "our record"}`;
     ["port-brief-when", "port-moves-when", "port-budget-when"].forEach((id) => $(id) && put(id, C.esc(port)));
+    if ($("ov-when")) put("ov-when", C.esc(base));
+    if ($("ov-attr-when")) {
+      const lead = { fytd: "FY to ", "1y": "year to " }[state.ovPeriod] || "";
+      put("ov-attr-when", C.esc(` · ${lead}${C.monthLabel(months[state.i])}`));
+    }
+    // The printed title carries the month, and says when it is still provisional.
+    const p = provOf(state.i);
+    put("print-title", `&nbsp;against benchmark · ${C.esc(m + (p ? ` (provisional; official to ${C.longMonth(months[officialAt(state.i)])})` : ""))}`);
   }
 
   function watchWidth() {
     let frame = 0;
     const redraw = () => {
-      if ($("content").clientWidth === lastWidth) return;
+      if (printing || $("content").clientWidth === lastWidth) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(renderCharts);
     };
@@ -3727,26 +4672,44 @@
     else window.addEventListener("resize", redraw);
   }
 
-  // Folded lists print in full; each is put back as it was afterwards.
+  // Folded lists print in full; each is put back as it was afterwards. The Overview prints on one A4 landscape page
+  // at a set zoom, so its drawings are redrawn at the widths they print at, keeping their labels' size on paper.
+  const OV_PRINT_ZOOM = 0.72;
+  const OV_PRINT_WIDTH = Math.round(((297 - 2 * 12) / 25.4) * 96 / OV_PRINT_ZOOM);
+  let printing = false;
   function printFolds() {
     window.addEventListener("beforeprint", () => {
       document.querySelectorAll("details.fold:not([open])").forEach((d) => {
         d.dataset.wasShut = "1";
         d.open = true;
       });
+      if (state.tab !== "overview") return;
+      printing = true;
+      // The narrow-window layouts give way while the page is measured at the width it prints at.
+      document.documentElement.classList.add("ov-measure");
+      document.body.style.width = `${OV_PRINT_WIDTH}px`;
+      renderCharts();
+      document.body.style.width = "";
     });
     window.addEventListener("afterprint", () => {
       document.querySelectorAll("details.fold[data-was-shut]").forEach((d) => {
         d.open = false;
         delete d.dataset.wasShut;
       });
+      if (!printing) return;
+      printing = false;
+      document.documentElement.classList.remove("ov-measure");
+      renderCharts();
     });
   }
 
   asatLine();
+  if (OFFERED.overview) $("ov-controls").hidden = false;
+  else if ($("ov-controls")) $("ov-controls").remove();
   buildMonthSelect();
   bindControls();
   bindTabs();
+  if (OFFERED.overview) bindOverview();
   showTab(state.tab, true);
   $("content").hidden = false;
   $("actions").hidden = false;

@@ -155,7 +155,7 @@
       out.push({ key: "value", tab: "returns", label: "Value added after fees", text: signedMoney(v), unit: "a year", value: v, tone: toneOf(v), provisional: false, note: to });
       const f = R.figures(r, b);
       out.push({
-        key: "te", tab: "risk", label: "Tracking error, 3 years", text: C.fmt(f.te), unit: "% a year", value: f.te, tone: "",
+        key: "te", tab: "risk", label: "Tracking error, 3 years", text: C.fmt(f.te), unit: "% a year", value: f.te, ir: f.ir, tone: "",
         provisional: false, note: `Information ratio ${C.fmt(f.ir)}, to ${C.monthLabel(months[e])}`,
       });
     }
@@ -168,9 +168,12 @@
           : f.gross <= 0 ? ", not covered by alpha before fees"
           : f.cover >= 1 ? `, covered ${C.fmt(f.cover, 1)} times by alpha before fees`
           : `, ${C.fmt(f.cover * 100, 0)}% covered by alpha before fees`;
+        // The parts of alpha before fees go with it, so the page can show how the cover is worked out: alpha before
+        // fees is net alpha plus fees, less what the benchmarks allow for fees.
         out.push({
           key: "fees", tab: "fees", label: "Fees", text: C.money(f.perYear.fee), unit: "a year", value: f.perYear.fee, tone: "",
           provisional: false, note: `${C.fmt(f.fee)}pp of the fund${covered}`,
+          net: f.net, gross: f.gross, fee: f.fee, allowance: f.allowance, netPerYear: f.perYear.net, win: w.key, from: w.i0,
         });
       }
     }
@@ -354,10 +357,11 @@
   // Active risk where the record shows skill: classes whose share of the fund's skill (shrunk information ratio)
   // beats their share of its active risk take more, and listed classes whose share trails take less, so the fund's
   // active risk stays about the same. The gain is the risk moved times the difference in information ratios. Classes
-  // measured against inflation or cash plus a margin are left out, as their tracking error is mostly market risk.
-  function riskCard(inp, ev, policy, value) {
+  // measured against inflation or cash plus a margin are left out, as their tracking error is mostly market risk, as
+  // are the classes in `skip`, which another decision already covers.
+  function riskCard(inp, ev, policy, value, skip = []) {
     if (!inp || !isNum(value)) return null;
-    const fixed = new Set(["OV", ...reserveOf(policy)]);
+    const fixed = new Set(["OV", ...reserveOf(policy), ...skip]);
     ev.rows.forEach((r) => r.plus && fixed.add(r.key));
     const byKey = new Map(ev.rows.map((r) => [r.key, r]));
     const steady = (k) => {
@@ -749,8 +753,11 @@
     const material = isNum(value) ? (MATERIAL / 100) * value : 0;
     const from = Math.max(0, data.months.indexOf(data.attributionFrom));
     const managers = managerCards(ev, policy);
-    const cards = [...managers, riskCard(inp, ev, policy, value)];
-    if (!managers.some((c) => c.theme === "managers")) cards.push(reviewCard(ev, policy, C.longMonth(data.months[e])));
+    const review = managers.some((c) => c.theme === "managers") ? null : reviewCard(ev, policy, C.longMonth(data.months[e]));
+    // A class a manager decision already covers stays out of the risk decision, so no two decisions pull one class
+    // two ways.
+    const covered = [...managers, review].filter((c) => c && c.dollars.mid >= material).flatMap((c) => c.classes);
+    const cards = [...managers, review, riskCard(inp, ev, policy, value, covered)];
     if (plans) {
       const tilt = tiltCard(plans, policy);
       cards.push(tilt && tilt.dollars.mid >= material ? tilt : holdCard(plans, policy, material, (e - from + 1) / 12));

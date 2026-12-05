@@ -2,7 +2,7 @@
 
 A separate dashboard for VFMC's FCIM + VIF clients in aggregate: absolute returns, benchmark returns and net alpha, all after fees, month by month. Every figure comes from VFMC's BNY Data Vault, read through the VFMC Data Layer package, and the headline figures are the Vault's official ones.
 
-The page has five tabs. It opens on **Insights**, the front page: where the fund stands, up to three decisions to weigh, the main findings from the other tabs, and each asset class on one line. See [The Insights tab](#the-insights-tab).
+The page has six tabs. It opens on **Overview**, the front page: the whole fund on one screen and one printed A4 page, with net alpha for the month, FYTD, 1 year and 3 years, where it came from, each asset class against its IRMP range, the three decisions to weigh and what needs a look. Point at any figure for its basis, or click it for the detail. See [The Overview tab](#the-overview-tab). **Insights** sets out the decisions and findings in full; see [The Insights tab](#the-insights-tab).
 
 On **Returns**, pick any month from January 2010 to the latest and the whole tab moves to it:
 
@@ -78,9 +78,9 @@ Run the launcher in this folder:
 
 It starts a local web server on port 8082 (visible to this computer only) and opens `http://127.0.0.1:8082/index.html`. The server tells the browser to check each file for changes on every load, so a reload after a refresh always shows the new figures. Close the server window to stop it. If the page says there is no data, run the refresh first.
 
-The page opens on Insights. The address follows the tab you pick, so a link to `index.html#returns`, `#risk`, `#fees` or `#portfolio` opens on that tab, and the browser's back button returns to the last one.
+The page opens on Overview. The address follows the tab you pick, so a link to `index.html#insights`, `#returns`, `#risk`, `#fees` or `#portfolio` opens on that tab, and the browser's back button returns to the last one.
 
-In the month-by-month charts, point at a month to read its figures, or click it to move the whole page to that month. With a chart selected, the arrow keys step a month at a time (a year with Shift), and Home and End jump to the ends. To print or save as PDF, use the button at the top or the browser's print command (A4 landscape). It prints the tab you're on. Colour is never the only signal, so it reads in black and white.
+In the month-by-month charts, point at a month to read its figures, or click it to move the whole page to that month. With a chart selected, the arrow keys step a month at a time (a year with Shift), and Home and End jump to the ends. To print or save as PDF, use the button at the top or the browser's print command (A4 landscape). It prints the tab you're on; the Overview prints on one page. Colour is never the only signal, so it reads in black and white.
 
 ## Run the tests
 
@@ -148,7 +148,7 @@ How the fee numbers are worked out:
 
 - **Fee:** each month, a holding's return before fees less its Net of fees 2 return (505), in percentage points. A class's fee weights its holdings' fees by opening value, over the holdings that have both returns; the total's is the official total's return before fees less its Net of fees 2 return. The overlay accounts are left out of the classes, as their returns sit on small balances. A gap of more than 1pp in a month is taken as a data error, not a fee.
 - **Benchmark fee allowance:** some Net of fees 2 benchmarks are lowered by an expected fee. The allowance is the benchmark before fees less the Net of fees 2 one. **Alpha before fees** is the return before fees less the benchmark before fees, so net alpha is exactly alpha before fees, less the fee, plus the allowance.
-- **Basis:** fees are charged before franking credits, so every fee figure, here and on the Insights tab, is on Net of fees 2 whatever the franking switch says.
+- **Basis:** fees are charged before franking credits, so every fee figure, here, on the Overview and on the Insights tab, is on Net of fees 2 whatever the franking switch says.
 - **Dollars:** each month's figure times the value at the start of the month, added up and divided by the years in the window. A window shorter than a year is annualised.
 - **Verdicts:** a verdict needs 36 months; before then it is "Too early to tell". A fee under 0.05pp a year is "Low cost" and isn't weighed. Otherwise a class is "Earning its fee" when alpha before fees is at least the fee, "Alpha below its fee" when it is positive but smaller, and "No alpha before fees" at zero or below.
 - **Evidence:** a yearly figure's standard error is tracking error over the root of the years it covers. A verdict's evidence is how far alpha before fees stands from the fee: strong at three standard errors, moderate at two and weak at one. A verdict takes a colour only when its evidence is moderate or strong. The break-even information ratio is the fee over tracking error; above 0.5 a fee is hard to earn back.
@@ -174,9 +174,23 @@ How the mix is worked out:
 - **The cost of liquidity:** the expected return given up by moving unlisted classes only at their pace, against moving anywhere in the ranges at once.
 - **Active risk:** a class's share is its weight times its tracking error, as a share of the total. Its share of skill is in proportion to its shrunk information ratio, Grinold and Kahn's rule for independent managers.
 
+## The Overview tab
+
+The front page puts the whole fund on one screen and prints on one A4 landscape page. It fits a 1920 by 1080 monitor, full screen or in a maximised browser window; on a smaller laptop screen, zoom out with Ctrl and minus. Pick a month: the return figures follow it, while the asset classes, risk, fees and decisions rest on the last official month at or before it, and each panel says which month it runs to. The work is in `fcim_overview.js`, which draws on the other tabs' engines and adds no figures of its own.
+
+1. **Net alpha after fees:** FYTD as the headline figure, in percentage points and dollars, beside the month, FYTD, 1 year and 3 years drawn to one scale, with the IRMP's alpha target on the 3 year row. While the month is provisional, it also gives the official figure to the last month-end and names any estimate that stands out, to confirm before quoting.
+2. **Net alpha each month:** the last three years, with the 12-month average. Click a month to move the page to it.
+3. **Four measures:** net alpha over 3 years, the dollars a year it added, tracking error over 3 years with the information ratio, and the fees paid, each with a line of its last three years.
+4. **Where net alpha came from:** the attribution for the month, FYTD or 1 year: the asset classes that moved it most, the rest as one line, then allocation and the other effects, adding up to the official net alpha.
+5. **Asset classes:** each class's weight in its IRMP range, net alpha FYTD and over 3 years, whether its managers earn their fees, and its share of tracking error.
+6. **Three decisions:** the top three from the Insights tab, each with the dollars a year it is expected to add, an 80% range, the chance it adds value, how strong the evidence is and how soon it can be made. Who decides is named once beneath when it is the same for all three.
+7. **What needs a look:** most pressing first. In a provisional month, the daily figures that stand out, to confirm before quoting; then any class outside or near its IRMP range, net alpha over 3 years short of the IRMP's target, managers who fall short of their fee, a class carrying a large share of the tracking error, and data checks that need a look.
+
+Point at any figure, row or tile to see what it is and how it is measured, or tab to it with the keyboard. Every panel, row and tile links to the tab with the detail, and the panel it opens flashes once so it is easy to find. The chip at the top says how many of the checks against the Vault pass, and opens them.
+
 ## The Insights tab
 
-The front page draws the other tabs together. Pick a month: the headline figures follow it, while fees, risk and decisions rest on the last official month at or before it. The work is in `fcim_insights.js`.
+The decisions and findings in full, which the Overview draws on. Pick a month: the headline figures follow it, while fees, risk and decisions rest on the last official month at or before it. The work is in `fcim_insights.js`.
 
 1. **Where we stand:** net alpha FYTD and over 3 years (against the IRMP's alpha target, if it sets one), the value active management added after fees over 3 years in dollars a year, tracking error, and the fees paid. Each links to the tab with the detail.
 2. **Three decisions to weigh:** up to three changes, each with its expected value a year and an 80% range, the chance it adds value, the strength of the evidence, how soon it can be made and who decides, what binds, and what would change the call.
@@ -196,7 +210,7 @@ Decisions are prompts for the investment committee, not instructions. None count
 
 ## IRMP limits and assumptions
 
-The Fees, Portfolio and Insights tabs use the Investment Risk Management Plan's (IRMP) limits and assumptions: each asset class's range, which classes are slow to trade, the alpha target, each client's SAA and any glide path, the capital market assumptions, and who decides at each level. They are internal, so they live in a local file that is never committed:
+The Overview, Fees, Portfolio and Insights tabs use the Investment Risk Management Plan's (IRMP) limits and assumptions: each asset class's range, which classes are slow to trade, the alpha target, each client's SAA and any glide path, the capital market assumptions, and who decides at each level. They are internal, so they live in a local file that is never committed:
 
 1. Copy `irmp_constraints.template.json` to `data/irmp_constraints.json`.
 2. Fill in the figures from the current IRMP. Leave any part `null` to use its default.

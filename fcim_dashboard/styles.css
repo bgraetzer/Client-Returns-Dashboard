@@ -1,33 +1,48 @@
-/* FCIM + VIF returns dashboard. Data-ink: type, alignment and hairlines carry the structure; colour is kept for
-   net alpha, its parts and the asset-class families. */
+/* FCIM + VIF returns dashboard, in VFMC's colours. Data-ink: type, alignment and hairlines carry the structure;
+   colour is kept for net alpha, its parts and the asset-class families. */
 
 :root {
-  --paper: #fcfcfa;
-  --ink: #1b1b1b;
-  --ink-2: #4f4f4c;
-  --ink-3: #686864;
-  --hair: #d6d6d0;
-  --hair-2: #ebebe6;
+  /* VFMC navy for ink and rules, VFMC blue for the one accent, on white and a pale blue-grey canvas. */
+  --paper: #ffffff;
+  --canvas: #f5f8fc;
+  --ink: #003366;
+  --ink-2: #515254;
+  --ink-3: #6d6e71;
+  --hair: #bfbfbf;
+  --hair-2: #e5e5e5;
   --field: #ffffff;
-  --field-line: #a9a9a2;
-  --hover: #f0f0ea;
-  --ahead: #0a62a0;
-  --behind: #ad4400;
-  --ahead-fill: rgba(10, 98, 160, 0.24);
-  --behind-fill: rgba(173, 68, 0, 0.24);
-  --focus: var(--ink);
-  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  /* An engineered grotesque for headings and the statement's figures only, never for labels or data. */
-  --display: Bahnschrift, "DIN Alternate", "D-DIN", "Segoe UI", system-ui, sans-serif;
-  --benchmark: #84847d;
-  --even: #8a8a84;
-  --fam-equities: #6a4c93;
-  --fam-real: #3f7f4f;
-  --fam-alternatives: #8e3b6f;
-  --fam-defensive: #7a7a2e;
-  --fam-cash: #8a8a84;
-  --fam-overlay: var(--ink);
-  --fam-vif: #55554f;
+  --field-line: #9a9b9e;
+  --hover: #eef4fa;
+  --blue: #0098dd;
+  --sky: #53b7e8;
+  --mist: #badaf3;
+  /* Ahead is VFMC blue and behind is VFMC red: deeper tones for text, kept clear of the navy ink, brand tones for bars
+     and marks. */
+  --ahead: #0072bc;
+  --behind: #ac1f23;
+  --ahead-bar: #0098dd;
+  --behind-bar: #d22627;
+  --ahead-fill: rgba(0, 152, 221, 0.22);
+  --behind-fill: rgba(210, 38, 39, 0.18);
+  --watch: #a97c00;
+  /* On the navy decisions panel. */
+  --on-navy: #ffffff;
+  --on-navy-2: #c9d6e6;
+  --on-navy-ahead: #53b7e8;
+  --on-navy-behind: #ff9a9c;
+  --focus: var(--blue);
+  --font: Arial, Helvetica, "Segoe UI", system-ui, sans-serif;
+  /* VFMC's display face for headings and headline figures where it is installed, never for labels or data. */
+  --display: Raleway, Arial, Helvetica, "Segoe UI", system-ui, sans-serif;
+  --benchmark: #6d6e71;
+  --even: #8c8d90;
+  --fam-equities: #33829f;
+  --fam-real: #55995c;
+  --fam-alternatives: #624d63;
+  --fam-defensive: #9e7c16;
+  --fam-cash: #8a7c56;
+  --fam-overlay: #083747;
+  --fam-vif: #6d6e71;
   --size-0: 0.8125rem;
   --size-1: 0.875rem;
   --size-2: 0.9375rem;
@@ -82,9 +97,11 @@ pre {
   overflow-x: auto;
 }
 
-/* Masthead */
+/* Masthead: VFMC navy, running to the window's edges, with the title, the tabs and the page's actions. The light
+   strip beneath it says what the figures are and when they were pulled. */
 
 .masthead,
+.context,
 main,
 .footer {
   max-width: 82rem;
@@ -92,37 +109,99 @@ main,
   padding-left: var(--gutter);
   padding-right: var(--gutter);
 }
+/* The bar keeps one width on every tab, so the tabs never move; the Overview takes a wide window's full width. */
+.masthead,
+body[data-tab="overview"] :is(.context, main, .footer) { max-width: 120rem; }
 
 .masthead {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem 2rem;
-  padding-top: 2.25rem;
+  gap: 0 2rem;
+  padding-top: 0.2rem;
+  background: var(--ink);
+  color: var(--on-navy);
+  /* The navy runs to the window's edges while the contents keep the page's column. */
+  box-shadow: 0 0 0 100vmax var(--ink);
+  clip-path: inset(0 -100vmax);
 }
-/* A flex item on its own row, so the rule spans the text column like the section rules, not the padded box. */
-.masthead::after {
-  content: "";
-  flex: 1 0 100%;
-  margin-top: 0.25rem;
-  border-top: 2px solid var(--ink);
-}
+.masthead-text { padding: 0.55rem 0 0.35rem; }
 
 h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   margin: 0;
   font-family: var(--display);
-  font-size: clamp(1.6rem, 1.25rem + 1.4vw, 2.3rem);
-  line-height: 1.1;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  text-wrap: balance;
+  font-size: 1.3125rem;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--on-navy);
 }
+.brand-mark { flex: none; width: 34px; height: 24px; }
+.bm-a { fill: var(--sky); }
+.bm-b { fill: var(--blue); }
+.bm-c { fill: var(--on-navy); }
 
+.context { padding-top: 0.45rem; }
+/* On the Overview the strip also carries the page's month, franking and the data checks. */
+body[data-tab="overview"] .context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1.5rem;
+}
+body:not([data-tab="overview"]) .ov-controls,
+.ov-controls[hidden] { display: none; }
+.ov-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.25rem;
+}
+.ov-controls .control { gap: 0.4rem; font-size: var(--size-0); }
+.ov-controls select { min-height: 1.9rem; padding: 0.15rem 0.4rem; font-size: var(--size-0); }
+.ov-controls .segmented button { min-height: 1.9rem; padding: 0.1rem 0.6rem; font-size: var(--size-0); }
+.ov-trust {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.9rem;
+  padding: 0.1rem 0.7rem;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--size-0);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ov-trust::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.ov-trust.is-warn::before { background: var(--watch); }
+/* Figures to confirm: the act mark, a red diamond, as under the headline. */
+.ov-trust.is-act::before {
+  border-radius: 0;
+  background: var(--behind-bar);
+  transform: rotate(45deg) scale(0.85);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.ov-trust:hover { border-color: var(--ink-3); background: var(--hover); }
+.ov-trust:empty { display: none; }
 .asat {
-  margin: 0.4rem 0 0;
+  margin: 0;
   color: var(--ink-2);
-  max-width: 75ch;
+  font-size: var(--size-0);
+  line-height: 1.45;
 }
 
 .actions {
@@ -131,6 +210,16 @@ h1 {
   gap: 0.5rem;
 }
 .actions[hidden] { display: none; }
+.masthead .button {
+  min-height: 2rem;
+  padding: 0.25rem 0.7rem;
+  border-color: rgba(255, 255, 255, 0.55);
+  color: var(--on-navy);
+  font-size: var(--size-0);
+}
+.masthead .button:hover { background: rgba(255, 255, 255, 0.12); }
+.masthead .button:active { background: rgba(255, 255, 255, 0.2); }
+.masthead :focus-visible { outline-color: var(--on-navy); }
 
 .button {
   display: inline-flex;
@@ -452,7 +541,7 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
 .line-mean { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
 .line-mean-halo { fill: none; stroke: var(--paper); stroke-width: 4; stroke-linejoin: round; }
 .line-return { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
-.line-benchmark { fill: none; stroke: #77776f; stroke-width: 1.1; stroke-linejoin: round; }
+.line-benchmark { fill: none; stroke: var(--benchmark); stroke-width: 1.1; stroke-linejoin: round; }
 .band-ahead { fill: var(--ahead-fill); }
 .band-behind { fill: var(--behind-fill); }
 .axis { stroke: var(--ink-2); stroke-width: 1; }
@@ -460,7 +549,7 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
 .zero { stroke: var(--hair); stroke-width: 1; }
 .crosshair { stroke: var(--ink); stroke-width: 1; }
 .dot-return { fill: var(--ink); }
-.dot-benchmark { fill: var(--paper); stroke: #5d5d56; stroke-width: 1.2; }
+.dot-benchmark { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.2; }
 .chart svg .label-benchmark { fill: var(--ink-2); }
 
 /* Statement: the month said in sentences, as a climate statement would, with its figures set apart. */
@@ -499,8 +588,8 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
 
 .record { margin-top: 2.25rem; }
 .record .plot { cursor: pointer; margin-bottom: 0.5rem; }
-.bar-ahead { fill: var(--ahead); }
-.bar-behind { fill: var(--behind); }
+.bar-ahead { fill: var(--ahead-bar); }
+.bar-behind { fill: var(--behind-bar); }
 .bar-even { fill: var(--even); }
 .bar.is-current { stroke: var(--ink); stroke-width: 1.5; }
 .sel-mark { fill: var(--ink); }
@@ -550,8 +639,8 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
 .bar-cell { width: 44%; min-width: 9rem; }
 .data td.bar-cell { padding-right: 0; vertical-align: middle; }
 .bar-cell svg { display: block; width: 100%; height: 20px; overflow: visible; }
-.wf-ahead { fill: var(--ahead); }
-.wf-behind { fill: var(--behind); }
+.wf-ahead { fill: var(--ahead-bar); }
+.wf-behind { fill: var(--behind-bar); }
 .wf-even { fill: var(--even); }
 .wf-total { stroke: var(--ink); stroke-width: 1.5; }
 .wf-link { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 2; }
@@ -567,6 +656,7 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
 .fam-cash { --sw: var(--fam-cash); }
 .fam-overlay { --sw: var(--fam-overlay); }
 .fam-vif { --sw: var(--fam-vif); }
+.fam-other { --sw: var(--ink-3); }
 .swatch {
   display: inline-block;
   width: 0.7em;
@@ -576,10 +666,11 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
+/* The overlay and VIF are drawn in outline, as their tilt bars are: hatching means a provisional figure. */
 .swatch.fam-overlay,
 .swatch.fam-vif {
-  background: repeating-linear-gradient(135deg, var(--sw) 0 1.5px, transparent 1.5px 3.5px);
-  box-shadow: inset 0 0 0 1px var(--sw);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1.5px var(--sw);
 }
 .tilt-bar { fill: var(--sw, var(--ink-3)); }
 .tilt-bar.fam-overlay,
@@ -629,8 +720,8 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
 .data tr.axis-row td { border-top: 0; border-bottom: 0; padding-top: 0.15rem; font-weight: 400; }
 .bar-cell svg text { font-family: var(--font); font-size: 11px; fill: var(--ink-2); }
 .data .bar-cell.mini { width: 11%; min-width: 6rem; }
-.heat td.pos { background: rgba(10, 98, 160, var(--t)); }
-.heat td.neg { background: rgba(173, 68, 0, var(--t)); }
+.heat td.pos { background: rgba(0, 152, 221, var(--t)); }
+.heat td.neg { background: rgba(210, 38, 39, var(--t)); }
 
 /* Method */
 
@@ -676,13 +767,13 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
 .print-only { display: none; }
 .narrow-only { display: none; }
 
-/* Tabs: Insights, Returns, Risk, Fees and Portfolio, standing on the masthead rule. The chosen tab takes semibold ink
-   and a heavier rule; a hidden semibold copy of each label reserves its width, as in the segmented controls. */
+/* Tabs, in the navy bar: the chosen tab takes white bold text over a VFMC blue rule along the bar's foot. A hidden
+   bold copy of each label reserves its width, as in the segmented controls. */
 .tabs {
   flex: 1 0 100%;
   display: flex;
-  gap: 2rem;
-  margin-bottom: -1.25rem;
+  gap: 1.6rem;
+  align-self: flex-end;
 }
 .tabs[hidden] { display: none; }
 .tabs [role="tab"] {
@@ -690,14 +781,14 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  min-height: 2.75rem;
-  padding: 0.3rem 0 0.4rem;
+  min-height: 2.6rem;
+  padding: 0.3rem 0 0.5rem;
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
-  color: var(--ink-2);
+  color: var(--on-navy-2);
   font: inherit;
-  font-size: var(--size-3);
+  font-size: var(--size-2);
   cursor: pointer;
   transition: color 120ms ease-out, border-color 120ms ease-out;
 }
@@ -706,12 +797,27 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
   height: 0;
   overflow: hidden;
   visibility: hidden;
-  font-weight: 600;
+  font-weight: 700;
   user-select: none;
   pointer-events: none;
 }
-.tabs [role="tab"]:hover { color: var(--ink); border-bottom-color: var(--hair); }
-.tabs [role="tab"][aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+.tabs [role="tab"]:hover { color: var(--on-navy); border-bottom-color: rgba(255, 255, 255, 0.35); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--on-navy); font-weight: 700; border-bottom-color: var(--blue); }
+.tabs [role="tab"]:focus-visible { outline-offset: -2px; }
+
+/* Wide windows take the bar in one row: title, tabs, actions. */
+@media screen and (min-width: 1300px) {
+  .masthead {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 2.5rem;
+    padding-top: 0;
+  }
+  .masthead-text { grid-row: 1; grid-column: 1; align-self: center; padding: 0.7rem 0 0.75rem; }
+  .tabs { grid-row: 1; grid-column: 2; overflow-x: auto; scrollbar-width: none; }
+  .actions { grid-row: 1; grid-column: 3; align-self: center; flex-wrap: nowrap; }
+}
 .panel[hidden] { display: none; }
 #insights-brief .section-head,
 #risk-brief .section-head,
@@ -845,6 +951,492 @@ table.data.scorecard { width: auto; min-width: min(100%, 44rem); }
 .whisker { fill: none; stroke: var(--ink-3); stroke-width: 1; }
 .line-free { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 4 3; stroke-linejoin: round; }
 
+/* ---------- Overview: the one-page front sheet ---------- */
+
+/* White panels on a pale canvas, hairlines inside, no shadows. The long-form checks and method stay with the Returns
+   tab, where the trust chip and the sources line lead. */
+body[data-tab="overview"] { background: var(--canvas); }
+body[data-tab="overview"] main { padding-bottom: 1rem; }
+body[data-tab="overview"] :is(#checks, #method, .footer) { display: none; }
+
+.ov {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17.5rem, clamp(21rem, 21.25vw, 25.5rem));
+  align-items: stretch;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+.ov section { margin: 0; }
+.ov-main {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-areas:
+    "perf perf alpha"
+    "tiles tiles tiles"
+    "attr classes classes";
+  gap: 0.75rem;
+  min-width: 0;
+}
+.ov-main > .ov-perf { grid-area: perf; }
+.ov-main > .ov-alpha { grid-area: alpha; }
+.ov-main > .ov-tiles { grid-area: tiles; }
+.ov-main > .ov-attr { grid-area: attr; }
+.ov-main > .ov-classes { grid-area: classes; }
+
+.ov-card {
+  min-width: 0;
+  padding: 0.7rem 0.9rem 0.75rem;
+  border: 1px solid var(--hair-2);
+  border-radius: 4px;
+  background: var(--paper);
+}
+.ov-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.45rem;
+}
+.ov-title,
+.ov .chart-head h3 {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: var(--size-2);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ov-more {
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: var(--size-0);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ov-more::after { content: "\00a0\2192"; content: "\00a0\2192" / ""; }
+.ov-more:hover { color: var(--ink); text-decoration: underline; }
+.ov-head .segmented { margin-left: auto; }
+.ov .segmented button { min-height: 1.75rem; padding: 0.1rem 0.55rem; font-size: var(--size-0); }
+.ov .fig { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.ov-nowrap { white-space: nowrap; }
+.ov .fig.ahead { color: var(--ahead); }
+.ov .fig.behind { color: var(--behind); }
+.ov [data-tip]:not(a) { cursor: help; }
+.ov tr[data-tip]:hover > * { background: var(--canvas); }
+.ov .tip-mark { text-decoration: underline dotted var(--ink-3); text-underline-offset: 3px; }
+/* When a figure stands on an earlier or provisional month than the page: quiet, in the body face, beside its label. */
+.ov-asof { color: var(--ink-3); font-family: var(--font); font-size: var(--size-0); font-weight: 400; }
+.ov-asof svg { margin: 0 0.3em 0 0; vertical-align: middle; }
+
+/* The monthly record, cut to three years: no subgrid, as it shares its row with the headline panel. */
+.ov .chart { display: block; }
+.ov .chart .plot { margin-bottom: 0; }
+.ov .readout { min-height: 2.6em; margin: 0.15rem 0 0.2rem; }
+.ov .legend { max-width: none; margin: 0.3rem 0 0; font-size: var(--size-0); }
+.ov .legend .legend-note { display: none; }
+.ov .legend .ov-legend-text { display: block; margin-top: 0.15rem; white-space: normal; }
+.ov .legend .ov-legend-text.print-only { display: none; }
+.ov .chart .legend svg { display: inline; width: auto; height: auto; }
+
+/* The headline: financial year to date net alpha, large, beside the four periods on one shared scale. */
+.ov-perf-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.1rem;
+}
+.ov-hero {
+  min-width: 9.5rem;
+  padding-right: 1.1rem;
+  border-right: 1px solid var(--hair-2);
+}
+.ov-hero-label { margin: 0; color: var(--ink-2); font-size: var(--size-0); font-weight: 600; }
+.ov-hero-fig {
+  margin: 0.2rem 0 0.25rem;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(2.1rem, 1.2rem + 1.5vw, 3rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+.ov-hero-fig.ahead { color: var(--ahead); }
+.ov-hero-fig.behind { color: var(--behind); }
+.ov-hero-unit { margin-left: 0.08em; font-size: 0.45em; }
+.ov-hero-sub { margin: 0; color: var(--ink-2); font-size: var(--size-0); line-height: 1.45; }
+.ov-hero-sub b { color: var(--ink); font-family: var(--display); font-weight: 700; }
+/* While the month is provisional, the figures that stand out from their records, named under the headline. */
+.ov-hero-flag {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--ink-2);
+  font-size: var(--size-0);
+  line-height: 1.4;
+  text-decoration: none;
+}
+.ov-hero-flag:hover { color: var(--ink); text-decoration: underline; }
+.ov-hero-flag .ov-mark { display: inline-block; margin: 0 0.4em 0 0.1em; vertical-align: middle; }
+.ov-hero-flag b { color: var(--ink); font-family: var(--display); font-weight: 700; white-space: nowrap; }
+.ov-target-key { color: var(--ink-3); white-space: nowrap; }
+.ov-target-key svg { margin-right: 0.3em; vertical-align: middle; }
+.ov .statement.ov-statement {
+  max-width: none;
+  margin: 0.55rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--hair-2);
+  color: var(--ink-2);
+  font-size: var(--size-1);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.ov table.data { font-size: var(--size-0); font-variant-numeric: tabular-nums lining-nums; }
+.ov .data th,
+.ov .data td { padding: 0.26rem var(--cell-gap, 0.6rem) 0.26rem 0; line-height: 1.3; }
+.ov .data :is(th, td):last-child { padding-right: 0; }
+.ov .data thead th { padding-top: 0; padding-bottom: 0.3rem; }
+.ov .data tbody th { font-weight: 400; }
+.ov .data tr.is-key :is(th, td) { font-weight: 600; }
+.ov .data td:is(.bullet-cell, .rg-cell, .bar-cell) { vertical-align: middle; }
+.ov-score .bullet-cell { width: 34%; min-width: 6rem; }
+.ov :is(.bullet-cell, .rg-cell) svg { display: block; width: 100%; height: 20px; overflow: visible; }
+.ov .rg-cell svg { height: 18px; }
+
+/* A narrow headline panel, on a laptop or on paper: the big figure's label wraps and the scale gives up width,
+   so every column of the table still shows. */
+.ov-perf { container: ov-perf / inline-size; }
+@container ov-perf (max-width: 46rem) {
+  .ov-perf-body { grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: 0.8rem; }
+  .ov-hero { min-width: 0; padding-right: 0.8rem; }
+  .ov-score .bullet-cell { width: 22%; min-width: 3.5rem; }
+  .ov .ov-score :is(th, td) { padding-right: 0.45rem; }
+  .ov .ov-score :is(th, td):last-child { padding-right: 0; }
+}
+
+/* Four tiles: each a figure, its line over time and one line of context, opening the tab behind it. */
+.ov-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+a.ov-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "label label"
+    "fig spark"
+    "note note";
+  align-items: end;
+  gap: 0.2rem 0.75rem;
+  min-width: 0;
+  padding: 0.55rem 0.8rem 0.6rem;
+  border: 1px solid var(--hair-2);
+  border-radius: 4px;
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 120ms ease-out;
+}
+a.ov-tile:hover { border-color: var(--ink-3); }
+.ov-tile-label {
+  grid-area: label;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--ink-2);
+  font-size: var(--size-0);
+  font-weight: 600;
+}
+/* The name and its date wrap inside their own box, so the arrow stays on the first line rather than taking one of its own. */
+.ov-tile-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; min-width: 0; }
+.ov-tile-go { flex: none; margin-left: auto; color: var(--ink-3); font-weight: 400; }
+a.ov-tile:hover .ov-tile-go { color: var(--ink); }
+.ov-tile-fig {
+  grid-area: fig;
+  font-family: var(--display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.ov-tile-fig small { margin-left: 0.15em; font-size: 0.55em; }
+.ov-tile-spark { grid-area: spark; min-width: 0; height: 34px; }
+.ov-tile-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ov-tile-note {
+  grid-area: note;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--ink-2);
+  font-size: var(--size-0);
+  line-height: 1.35;
+}
+
+.ov-attr-table .bar-cell { width: 48%; min-width: 7rem; }
+/* The running total's bars set the row height, so their cells take less padding than the text beside them, and the
+   group labels sit closer to the rows they head: the panel then keeps the class table's rhythm. */
+.ov .ov-attr-table td.bar-cell { padding-block: 0.12rem; }
+.ov .ov-attr-table tr.group th { padding-top: 0.55rem; }
+/* A narrow attribution panel, on a laptop: the longest source names wrap and the bars give up width, so the
+   running total stays inside the panel. */
+.ov-attr { container: ov-attr / inline-size; }
+@container ov-attr (max-width: 23rem) {
+  .ov-attr-table tbody th { white-space: normal; }
+  .ov-attr-table .bar-cell { width: 40%; min-width: 6rem; }
+}
+.ov-class-table .rg-cell { width: 24%; min-width: 6.5rem; }
+/* The second header row ends mid-table, under "Net alpha", so its last cell keeps the gap before "Fees". */
+.ov .ov-class-table thead tr + tr th:last-child { padding-right: var(--cell-gap, 0.6rem); }
+.ov-class-table .swatch { margin-right: 0.4em; }
+.ov a.ov-row-link { color: inherit; text-decoration: none; }
+.ov a.ov-row-link:hover { text-decoration: underline; }
+.ov-foot { margin: 0.4rem 0 0; color: var(--ink-2); font-size: var(--size-0); line-height: 1.4; }
+
+/* The rail: three decisions on VFMC navy, then the watch list and where the figures come from. */
+.ov-rail { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.ov-decide {
+  padding: 0.75rem 0.95rem 0.8rem;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--on-navy);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.ov-decide .ov-title { color: var(--on-navy); font-size: var(--size-3); }
+.ov-decide .ov-asof { color: var(--on-navy-2); }
+.ov-decide .ov-more { color: var(--on-navy-2); }
+.ov-decide .ov-more:hover { color: var(--on-navy); }
+.ov-decide :focus-visible { outline-color: var(--on-navy); }
+.ov-decide .fig { color: var(--on-navy); }
+.ov-decide .fig.ahead,
+.ov-decide .ahead { color: var(--on-navy-ahead); }
+.ov-decide .fig.behind,
+.ov-decide .behind { color: var(--on-navy-behind); }
+.ov-decide .ov-foot { color: var(--on-navy-2); }
+.ov-decisions { margin: 0; padding: 0; list-style: none; }
+.ov-decisions li {
+  display: grid;
+  grid-template-columns: 1.3rem minmax(0, 1fr);
+  column-gap: 0.35rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+.ov-rank {
+  grid-row: span 4;
+  color: var(--sky);
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-variant-numeric: lining-nums;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.ov-dec-title { margin: 0; color: var(--on-navy); font-size: var(--size-1); font-weight: 600; line-height: 1.35; }
+.ov-dec-title a { color: inherit; text-decoration: none; }
+.ov-dec-title a:hover { text-decoration: underline; }
+.ov-dec-worth { margin: 0.2rem 0 0; color: var(--on-navy-2); font-size: var(--size-0); line-height: 1.4; }
+.ov-dec-worth b { color: var(--on-navy-ahead); font-family: var(--display); font-weight: 700; }
+.ov-dec-bar { margin-top: 0.3rem; }
+.ov-dec-bar svg { display: block; width: 100%; height: 16px; overflow: visible; }
+.ov-dec-meta { margin: 0.15rem 0 0; color: var(--on-navy-2); font-size: var(--size-0); line-height: 1.4; }
+
+.ov-watch-list { margin: 0; padding: 0; list-style: none; }
+.ov-watch-list li {
+  display: grid;
+  grid-template-columns: 0.75rem minmax(0, 1fr);
+  column-gap: 0.45rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--hair-2);
+  color: var(--ink-2);
+  font-size: var(--size-0);
+  line-height: 1.4;
+}
+.ov-watch-list li:first-child { padding-top: 0.1rem; border-top: 0; }
+.ov-watch-list a { color: inherit; text-decoration: none; }
+.ov-watch-list a:hover { color: var(--ink); text-decoration: underline; }
+.ov-watch { flex: 1 1 auto; }
+.ov-watch .ov-head { margin-bottom: 0.35rem; }
+/* The key to the marks, beside the heading. */
+.ov-watch-key {
+  display: flex;
+  gap: 0.6rem;
+  margin-left: auto;
+  color: var(--ink-3);
+  font-family: var(--font);
+  font-size: var(--size-0);
+  font-weight: 400;
+}
+.ov-watch-key .ov-mark { display: inline-block; margin: 0 0.3em 0 0; vertical-align: middle; }
+.ov-mark {
+  display: block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-top: 0.3em;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+/* Four shapes as well as four colours: act a red diamond, watch an amber ring, note a grey square, information a blue dot. */
+.ov-mark.act { background: var(--behind-bar); transform: rotate(45deg) scale(0.8); }
+.ov-mark.watch { border: 2px solid var(--watch); border-radius: 50%; }
+.ov-mark.note { background: var(--even); transform: scale(0.75); }
+.ov-mark.info { background: var(--blue); border-radius: 50%; transform: scale(0.7); }
+.ov-sources { margin: 0; padding: 0 0.15rem; color: var(--ink-3); font-size: var(--size-0); line-height: 1.45; }
+
+/* One tooltip for the whole page, on navy, placed by the script next to what it explains. */
+.ov-tip {
+  position: fixed;
+  z-index: 20;
+  max-width: 22rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--on-navy);
+  font-size: var(--size-0);
+  line-height: 1.4;
+  box-shadow: 0 4px 14px rgba(0, 25, 60, 0.28);
+  /* The pointer can move into the tip, to read it or select its text, without it closing. */
+  pointer-events: auto;
+}
+.ov-tip[hidden] { display: none; }
+.ov-tip p { margin: 0; }
+.ov-tip p + p { margin-top: 0.2rem; color: var(--on-navy-2); }
+.ov-tip .fig { color: var(--on-navy); }
+.ov-tip .fig.ahead,
+.ov-tip .ahead { color: var(--on-navy-ahead); }
+.ov-tip .fig.behind,
+.ov-tip .behind { color: var(--on-navy-behind); }
+/* Over the navy decisions panel the tip turns to paper, so it stands clear of the panel behind it. */
+.ov-tip.on-navy { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); }
+.ov-tip.on-navy p + p { color: var(--ink-2); }
+.ov-tip.on-navy .fig { color: var(--ink); }
+.ov-tip.on-navy .fig.ahead,
+.ov-tip.on-navy .ahead { color: var(--ahead); }
+.ov-tip.on-navy .fig.behind,
+.ov-tip.on-navy .behind { color: var(--behind); }
+
+/* The page's one motion: a panel reached from the Overview flashes its outline once. */
+main [id] { scroll-margin-top: 0.75rem; }
+.flash {
+  outline: 2px solid transparent;
+  outline-offset: 6px;
+  animation: ov-flash 1.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes ov-flash {
+  0%, 35% { outline-color: var(--blue); }
+  100% { outline-color: transparent; }
+}
+
+/* The small charts the Overview draws. */
+.spark-line { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+.spark-line.gross { stroke: var(--ink-3); stroke-width: 1.1; }
+.spark-dot { fill: var(--ink); }
+.spark-dot.gross { fill: var(--ink-3); }
+.spark-ref { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 2; }
+.spark-wedge { fill: var(--hair-2); }
+.bullet-track { fill: var(--hair-2); }
+.bullet-ahead { fill: var(--ahead-bar); }
+.bullet-behind { fill: var(--behind-bar); }
+.bullet-even { fill: var(--even); }
+.bullet-target { stroke: var(--ink); stroke-width: 2; }
+.rg-track { stroke: var(--hair); stroke-width: 1; }
+.rg-band { fill: var(--mist); stroke: var(--ink-3); stroke-width: 1; }
+.rg-saa { stroke: var(--ink); stroke-width: 1.5; }
+.rg-move { stroke: var(--ink-2); stroke-width: 1.2; }
+.rg-head { fill: var(--ink-2); }
+.rg-dot { fill: var(--ink); }
+.rg-ring { fill: none; stroke: var(--watch); stroke-width: 1.5; }
+.rg-dot.rg-near { fill: var(--watch); }
+.rg-dot.rg-out { fill: var(--behind-bar); }
+.rb-track { stroke: rgba(255, 255, 255, 0.22); stroke-width: 1; }
+.rb-zero { stroke: rgba(255, 255, 255, 0.5); stroke-width: 1; }
+.rb-range { stroke: var(--sky); stroke-width: 2.5; }
+.rb-cap { stroke: var(--sky); stroke-width: 1.5; }
+.rb-mid { fill: var(--on-navy); }
+.legend .rg-band { fill: var(--mist); }
+
+/* A short wide window, such as a maximised browser on a 1080p screen: the same page, set tighter so it still fits
+   without scrolling. The roomier setting needs about 1040px, so it is kept for a full 1080px screen. */
+@media screen and (min-width: 1280px) and (max-height: 1079px) {
+  .masthead-text { padding-top: 0.45rem; padding-bottom: 0.5rem; }
+  .tabs [role="tab"] { min-height: 2.3rem; padding-bottom: 0.4rem; }
+  .context { padding-top: 0.3rem; }
+  .ov,
+  .ov-main,
+  .ov-tiles,
+  .ov-rail { gap: 0.55rem; }
+  .ov { margin-top: 0.4rem; }
+  .ov-card { padding: 0.5rem 0.75rem 0.55rem; }
+  .ov-head { margin-bottom: 0.3rem; }
+  .ov .data th,
+  .ov .data td { padding-top: 0.15rem; padding-bottom: 0.15rem; }
+  .ov :is(.bar-cell, .bullet-cell, .rg-cell) svg { height: 16px; }
+  .ov-hero-fig { font-size: 2.3rem; }
+  .ov .statement.ov-statement { margin-top: 0.4rem; padding-top: 0.35rem; }
+  a.ov-tile { padding: 0.4rem 0.7rem 0.45rem; }
+  .ov-tile-fig { font-size: 1.3rem; }
+  .ov-tile-spark { height: 26px; }
+  .ov .readout { min-height: 2.4em; }
+  .ov-decide { padding: 0.55rem 0.8rem 0.6rem; }
+  .ov-decisions li { padding: 0.3rem 0; }
+  .ov-watch-list li { padding: 0.2rem 0; }
+  :is(.ov-dec-worth, .ov-dec-meta, .ov-decide .ov-foot, .ov-watch-list li) { line-height: 1.35; }
+}
+
+/* Narrower windows: the rail moves under the panels, then the panels stack. None of this applies while the script
+   measures the page at the width it prints at (the ov-measure class), so the printed sheet keeps its desktop layout. */
+@media screen and (max-width: 1279px) {
+  :root:not(.ov-measure) .ov { grid-template-columns: minmax(0, 1fr); }
+  :root:not(.ov-measure) .ov-rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  :root:not(.ov-measure) .ov-sources { grid-column: 1 / -1; }
+}
+@media screen and (max-width: 1100px) {
+  :root:not(.ov-measure) .ov-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "perf" "alpha" "tiles" "attr" "classes";
+  }
+}
+@media screen and (max-width: 960px) {
+  :root:not(.ov-measure) .ov-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 720px) {
+  :root:not(.ov-measure) .ov-rail { grid-template-columns: minmax(0, 1fr); }
+  :root:not(.ov-measure) .ov-perf-body { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+  :root:not(.ov-measure) .ov-hero { padding: 0 0 0.6rem; border-right: 0; border-bottom: 1px solid var(--hair-2); }
+  :root:not(.ov-measure) :is(.ov-attr, .ov-classes, .ov-perf-body) { overflow-x: auto; }
+  :root:not(.ov-measure) .ov-attr-table .bar-cell { min-width: 5rem; }
+  :root:not(.ov-measure) .ov-class-table thead tr + tr th:first-child { position: static; }
+  :root:not(.ov-measure) .ov-tiles { grid-template-columns: minmax(0, 1fr); }
+}
+/* A phone: the figures stay and the drawings that repeat them give way, with their legend keys; the class names wrap
+   beside their swatches and the columns close up, so neither table scrolls sideways. */
+@media screen and (max-width: 480px) {
+  :root:not(.ov-measure) :is(.ov-score .bullet-cell, .ov-class-table .rg-cell, #ov-class-legend .key) { display: none; }
+  :root:not(.ov-measure) .ov-card { padding-inline: 0.65rem; }
+  :root:not(.ov-measure) .ov-class-table { --cell-gap: 0.45rem; }
+  :root:not(.ov-measure) .ov-class-table tbody th { position: relative; padding-left: 1.1em; white-space: normal; }
+  :root:not(.ov-measure) .ov-class-table tbody th .swatch { position: absolute; left: 0; top: calc(0.26rem + 0.3em); }
+}
+/* While measuring for print, the printed sizes that change a drawing's width or height. The class stays on through
+   printing, so these also set the printed sheet; its rail is fixed because vw means the paper's width in print. */
+:root.ov-measure { --gutter: 2rem; }
+:root.ov-measure .ov { grid-template-columns: minmax(0, 1fr) 24rem; }
+:root.ov-measure :is(.ov, .ov-main, .ov-tiles, .ov-rail) { gap: 0.5rem; }
+:root.ov-measure .ov-tile-go { display: none; }
+:root.ov-measure .ov-card { padding: 0.45rem 0.7rem 0.5rem; }
+:root.ov-measure a.ov-tile { padding: 0.4rem 0.65rem 0.45rem; }
+:root.ov-measure .ov-tile-fig { font-size: 1.45rem; }
+:root.ov-measure .ov-tile-spark { height: 26px; }
+:root.ov-measure .ov-hero-fig { font-size: 2.15rem; }
+:root.ov-measure .ov-decide { padding: 0.5rem 0.75rem 0.55rem; }
+/* The sheet is narrower than a desktop: the attribution takes a wider share so its title holds one line, the
+   headline figure keeps room for its caveats, and the in-table charts are as short as in a short window. */
+:root.ov-measure .ov-main { grid-template-columns: minmax(0, 9fr) minmax(0, 5fr) minmax(0, 5fr); }
+:root.ov-measure .ov-perf-body { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); }
+:root.ov-measure .ov :is(.bar-cell, .bullet-cell, .rg-cell) svg { height: 16px; }
+
 @media (max-width: 960px) {
   .hero, .pair { grid-template-columns: minmax(0, 1fr); }
 }
@@ -853,10 +1445,9 @@ table.data.scorecard { width: auto; min-width: min(100%, 44rem); }
   .finding { grid-template-columns: minmax(0, 1fr); }
   .insight-list li { grid-template-columns: minmax(0, 1fr); }
   /* Five tabs outgrow a phone's width; the strip scrolls sideways rather than wrapping under the rule. */
-  .tabs { gap: 1.5rem; overflow-x: auto; scrollbar-width: none; }
+  .tabs { gap: 1.25rem; overflow-x: auto; scrollbar-width: none; }
   .tabs [role="tab"] { flex: 0 0 auto; }
   .method { grid-template-columns: minmax(0, 1fr); }
-  .masthead { padding-top: 1.5rem; }
   section { margin-top: 2.75rem; }
   .data tbody th,
   .data tfoot th,
@@ -870,6 +1461,7 @@ table.data.scorecard { width: auto; min-width: min(100%, 44rem); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+  .flash { animation: none; }
 }
 
 @media print {
@@ -893,4 +1485,33 @@ table.data.scorecard { width: auto; min-width: min(100%, 44rem); }
   .scorecard .is-chosen, .heat { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #risk-tie-table thead { position: static; }
   a { text-decoration: none; }
+  /* The Overview prints as one A4 landscape sheet: the desktop layout at a laptop's width, set tight, on white.
+     The script draws its figures at the width they print at; OV_PRINT_ZOOM in app.js matches the zoom here. */
+  body[data-tab="overview"] { zoom: 0.72; background: #ffffff; }
+  /* Chrome keeps a box's bottom padding on the page with its content, so the sheet's padding would push the
+     whole Overview, which does not break, onto a second page. */
+  body[data-tab="overview"] main { padding-bottom: 0; }
+  body[data-tab="overview"] .masthead-text { padding: 0.3rem 0 0.25rem; }
+  body[data-tab="overview"] .context { flex-wrap: nowrap; padding-top: 0.35rem; }
+  body[data-tab="overview"] .asat { flex: 1 1 auto; line-height: 1.35; }
+  .ov-more, .ov-tip, .ov .readout { display: none !important; }
+  .ov .legend .ov-legend-text.print-only { display: block; }
+  .ov { margin-top: 0.45rem; }
+  .ov,
+  .ov-main,
+  .ov-tiles,
+  .ov-rail { gap: 0.5rem; }
+  .ov section { margin-top: 0; break-inside: avoid; }
+  .ov-card, a.ov-tile { break-inside: avoid; }
+  .ov-card { padding: 0.45rem 0.7rem 0.5rem; }
+  .ov-head { margin-bottom: 0.25rem; }
+  .ov .data th,
+  .ov .data td { padding-top: 0.12rem; padding-bottom: 0.12rem; }
+  .ov .statement.ov-statement { margin-top: 0.4rem; padding-top: 0.35rem; }
+  a.ov-tile { padding: 0.4rem 0.65rem 0.45rem; }
+  .ov-tile-spark { height: 26px; }
+  .ov-decide { padding: 0.5rem 0.75rem 0.55rem; }
+  .ov-decisions li { padding: 0.4rem 0; }
+  .ov-watch-list li { padding: 0.25rem 0; }
+  .ov svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

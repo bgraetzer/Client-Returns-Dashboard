@@ -1,399 +1,669 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T22:39:01.939Z",
+  "generatedAt": "2026-12-05T20:28:50.266Z",
   "title": "Design System: FCIM + VIF returns dashboard",
   "extensions": {
     "colorMeta": {
       "paper": {
         "role": "neutral",
-        "displayName": "Proof Paper",
-        "canonical": "#fcfcfa",
-        "oklch": "oklch(99.1% 0.003 106.4)",
+        "displayName": "Paper White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100% 0 0)",
         "tonalRamp": [
-          "#0b0b0a",
-          "#262625",
-          "#484846",
-          "#6c6c6a",
-          "#929290",
-          "#b7b7b5",
-          "#d7d7d6",
-          "#eeeeec"
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
         ],
         "contrastOnPaper": 1
       },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "canonical": "#f5f8fc",
+        "oklch": "oklch(97.8% 0.006 255.5)",
+        "tonalRamp": [
+          "#090b0e",
+          "#232528",
+          "#404245",
+          "#5f6165",
+          "#808286",
+          "#a2a5a9",
+          "#c6c9cd",
+          "#eceff3"
+        ],
+        "contrastOnPaper": 1.07
+      },
       "ink": {
         "role": "primary",
-        "displayName": "Press Ink",
-        "canonical": "#1b1b1b",
-        "oklch": "oklch(22.2% 0.000 89.9)",
+        "displayName": "VFMC Navy",
+        "canonical": "#003366",
+        "oklch": "oklch(32.3% 0.103 253.9)",
         "tonalRamp": [
-          "#0b0b0b",
-          "#262626",
-          "#484848",
-          "#6c6c6c",
-          "#929292",
-          "#b7b7b7",
-          "#d7d7d7",
-          "#eeeeee"
+          "#000b1e",
+          "#00254c",
+          "#124277",
+          "#34639a",
+          "#5585be",
+          "#77a8e4",
+          "#a4cdff",
+          "#e4f0ff"
         ],
-        "contrastOnPaper": 16.77
+        "contrastOnPaper": 12.61,
+        "contrastOnCanvas": 11.84
       },
       "ink-2": {
         "role": "neutral",
         "displayName": "Graphite",
-        "canonical": "#4f4f4c",
-        "oklch": "oklch(42.7% 0.005 106.6)",
+        "canonical": "#515254",
+        "oklch": "oklch(43.8% 0.004 264.5)",
         "tonalRamp": [
-          "#0b0b09",
-          "#272724",
-          "#484845",
-          "#6c6c69",
-          "#92928f",
-          "#b7b8b4",
-          "#d8d8d4",
-          "#efefeb"
+          "#0a0b0d",
+          "#242527",
+          "#414244",
+          "#606163",
+          "#818284",
+          "#a4a5a7",
+          "#c8c9cb",
+          "#edeef1"
         ],
-        "contrastOnPaper": 8
+        "contrastOnPaper": 7.82,
+        "contrastOnCanvas": 7.34
       },
       "ink-3": {
         "role": "neutral",
         "displayName": "Margin Grey",
-        "canonical": "#686864",
-        "oklch": "oklch(51.6% 0.006 106.6)",
+        "canonical": "#6d6e71",
+        "oklch": "oklch(53.8% 0.005 271.3)",
         "tonalRamp": [
-          "#0b0b08",
-          "#272723",
-          "#484844",
-          "#6c6c68",
-          "#92928e",
-          "#b8b8b3",
-          "#d8d8d3",
-          "#efefea"
+          "#0a0b0d",
+          "#242527",
+          "#414245",
+          "#606164",
+          "#818285",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#edeef2"
         ],
-        "contrastOnPaper": 5.45
+        "contrastOnPaper": 5.1,
+        "contrastOnCanvas": 4.79
       },
       "hair": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "#d6d6d0",
-        "oklch": "oklch(87.4% 0.008 106.6)",
+        "canonical": "#bfbfbf",
+        "oklch": "oklch(80.5% 0 0)",
         "tonalRamp": [
-          "#0b0b08",
-          "#272722",
-          "#484843",
-          "#6c6c67",
-          "#93938d",
-          "#b8b8b2",
-          "#d8d8d2",
-          "#efefe9"
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
         ],
-        "contrastOnPaper": 1.42
+        "contrastOnPaper": 1.84
       },
       "hair-2": {
         "role": "neutral",
         "displayName": "Faint Rule",
-        "canonical": "#ebebe6",
-        "oklch": "oklch(93.9% 0.007 106.5)",
+        "canonical": "#e5e5e5",
+        "oklch": "oklch(92.2% 0 0)",
         "tonalRamp": [
-          "#0b0b08",
-          "#272723",
-          "#484844",
-          "#6c6c68",
-          "#92928e",
-          "#b8b8b3",
-          "#d8d8d3",
-          "#efefea"
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
         ],
-        "contrastOnPaper": 1.16
+        "contrastOnPaper": 1.26
       },
       "field": {
         "role": "neutral",
         "displayName": "Field White",
         "canonical": "#ffffff",
-        "oklch": "oklch(100.0% 0.000 89.9)",
+        "oklch": "oklch(100% 0 0)",
         "tonalRamp": [
           "#0b0b0b",
-          "#262626",
-          "#484848",
-          "#6c6c6c",
-          "#929292",
-          "#b7b7b7",
-          "#d7d7d7",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
           "#eeeeee"
         ],
-        "contrastOnPaper": 1.03
+        "contrastOnPaper": 1
       },
       "field-line": {
         "role": "neutral",
         "displayName": "Field Edge",
-        "canonical": "#a9a9a2",
-        "oklch": "oklch(73.3% 0.010 106.6)",
+        "canonical": "#9a9b9e",
+        "oklch": "oklch(69% 0.005 271.3)",
         "tonalRamp": [
-          "#0c0b07",
-          "#272721",
-          "#484842",
-          "#6c6c66",
-          "#93938c",
-          "#b8b8b1",
-          "#d8d8d1",
-          "#efefe8"
+          "#0a0b0d",
+          "#242527",
+          "#414244",
+          "#606164",
+          "#818285",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#edeef2"
         ],
-        "contrastOnPaper": 2.3
+        "contrastOnPaper": 2.78
       },
       "hover": {
         "role": "neutral",
         "displayName": "Hover Wash",
-        "canonical": "#f0f0ea",
-        "oklch": "oklch(95.3% 0.008 106.5)",
+        "canonical": "#eef4fa",
+        "oklch": "oklch(96.4% 0.01 247.9)",
         "tonalRamp": [
-          "#0b0b08",
-          "#272722",
-          "#484843",
-          "#6c6c67",
-          "#93938d",
-          "#b8b8b2",
-          "#d8d8d2",
-          "#efefe9"
+          "#080c0f",
+          "#21262a",
+          "#3e4347",
+          "#5d6267",
+          "#7e8388",
+          "#a0a6ab",
+          "#c4cad0",
+          "#e9eff5"
         ],
         "contrastOnPaper": 1.11
+      },
+      "blue": {
+        "role": "secondary",
+        "displayName": "VFMC Blue",
+        "canonical": "#0098dd",
+        "oklch": "oklch(64.7% 0.146 239.3)",
+        "tonalRamp": [
+          "#000d18",
+          "#00283f",
+          "#00476a",
+          "#006899",
+          "#008bcb",
+          "#34b0f6",
+          "#90d2ff",
+          "#dff2ff"
+        ],
+        "contrastOnPaper": 3.21
+      },
+      "sky": {
+        "role": "tertiary",
+        "displayName": "VFMC Sky",
+        "canonical": "#53b7e8",
+        "oklch": "oklch(74% 0.117 232.7)",
+        "tonalRamp": [
+          "#000d16",
+          "#00293b",
+          "#004864",
+          "#006a91",
+          "#1f8dbc",
+          "#4db1e2",
+          "#84d5ff",
+          "#dcf2ff"
+        ],
+        "contrastOnPaper": 2.26,
+        "contrastOnNavy": 5.59
+      },
+      "mist": {
+        "role": "tertiary",
+        "displayName": "VFMC Mist",
+        "canonical": "#badaf3",
+        "oklch": "oklch(87.3% 0.049 241.7)",
+        "tonalRamp": [
+          "#000c19",
+          "#0c283a",
+          "#2a455a",
+          "#48657b",
+          "#69869d",
+          "#8ba9c1",
+          "#aecee7",
+          "#e0f1ff"
+        ],
+        "contrastOnPaper": 1.46
       },
       "ahead": {
         "role": "secondary",
         "displayName": "Ahead Blue",
-        "canonical": "#0a62a0",
-        "oklch": "oklch(48.3% 0.124 247.4)",
+        "canonical": "#0072bc",
+        "oklch": "oklch(53.8% 0.143 247.6)",
         "tonalRamp": [
-          "#000c1c",
-          "#002848",
-          "#094b7a",
-          "#2070af",
-          "#4c98da",
-          "#7bbefb",
-          "#b9dcfd",
-          "#ddf1ff"
+          "#000c1b",
+          "#002745",
+          "#004474",
+          "#0065a7",
+          "#2887d3",
+          "#51abfa",
+          "#9ccfff",
+          "#e2f1ff"
         ],
-        "contrastOnPaper": 6.26
+        "contrastOnPaper": 5.08
       },
       "behind": {
         "role": "secondary",
-        "displayName": "Behind Vermillion",
-        "canonical": "#ad4400",
-        "oklch": "oklch(52.2% 0.152 44.1)",
+        "displayName": "Behind Red",
+        "canonical": "#ac1f23",
+        "oklch": "oklch(48.4% 0.176 25.8)",
         "tonalRamp": [
-          "#1c0300",
-          "#451500",
-          "#762f07",
-          "#b04605",
-          "#dc6f3b",
-          "#f99d75",
-          "#fecbb5",
-          "#ffe6d8"
+          "#1f0001",
+          "#4d0005",
+          "#80000e",
+          "#af2326",
+          "#d74c47",
+          "#ff736a",
+          "#ffb3ab",
+          "#ffe9e6"
         ],
-        "contrastOnPaper": 5.67
+        "contrastOnPaper": 7.06
       },
-      "benchmark": {
-        "role": "neutral",
-        "displayName": "Benchmark Grey",
-        "canonical": "#84847d",
-        "oklch": "oklch(61.1% 0.010 106.7)",
+      "ahead-bar": {
+        "role": "secondary",
+        "displayName": "VFMC Blue, ahead marks",
+        "canonical": "#0098dd",
+        "oklch": "oklch(64.7% 0.146 239.3)",
         "tonalRamp": [
-          "#0c0b07",
-          "#272721",
-          "#484842",
-          "#6c6c65",
-          "#93938c",
-          "#b8b8b0",
-          "#d8d8d0",
-          "#efefe7"
+          "#000d18",
+          "#00283f",
+          "#00476a",
+          "#006899",
+          "#008bcb",
+          "#34b0f6",
+          "#90d2ff",
+          "#dff2ff"
         ],
-        "contrastOnPaper": 3.67
+        "contrastOnPaper": 3.21
       },
-      "even": {
-        "role": "neutral",
-        "displayName": "Level Grey",
-        "canonical": "#8a8a84",
-        "oklch": "oklch(63.2% 0.009 106.6)",
+      "behind-bar": {
+        "role": "secondary",
+        "displayName": "VFMC Red",
+        "canonical": "#d22627",
+        "oklch": "oklch(55.9% 0.206 26.9)",
         "tonalRamp": [
-          "#0b0b07",
-          "#272722",
-          "#484843",
-          "#6c6c66",
-          "#93938d",
-          "#b8b8b1",
-          "#d8d8d1",
-          "#efefe8"
+          "#1f0001",
+          "#4d0003",
+          "#810009",
+          "#b80013",
+          "#e33b36",
+          "#ff7368",
+          "#ffb3a9",
+          "#ffe9e6"
         ],
-        "contrastOnPaper": 3.38
-      },
-      "fam-equities": {
-        "role": "tertiary",
-        "displayName": "Equities Violet",
-        "canonical": "#6a4c93",
-        "oklch": "oklch(48.1% 0.114 301.8)",
-        "tonalRamp": [
-          "#130027",
-          "#321053",
-          "#54357a",
-          "#785aa2",
-          "#9f81cc",
-          "#c5a6f5",
-          "#dfcefd",
-          "#f2eaff"
-        ],
-        "contrastOnPaper": 6.66
-      },
-      "fam-real": {
-        "role": "tertiary",
-        "displayName": "Real Assets Green",
-        "canonical": "#3f7f4f",
-        "oklch": "oklch(54.1% 0.100 150.1)",
-        "tonalRamp": [
-          "#001002",
-          "#013012",
-          "#115629",
-          "#3c7c4c",
-          "#63a471",
-          "#88ca96",
-          "#a8ebb5",
-          "#c8ffd2"
-        ],
-        "contrastOnPaper": 4.69
-      },
-      "fam-alternatives": {
-        "role": "tertiary",
-        "displayName": "Alternatives Plum",
-        "canonical": "#8e3b6f",
-        "oklch": "oklch(48.1% 0.129 344.5)",
-        "tonalRamp": [
-          "#1d0012",
-          "#490033",
-          "#742358",
-          "#9e497d",
-          "#c970a5",
-          "#f195cb",
-          "#fdc4e3",
-          "#ffe5f4"
-        ],
-        "contrastOnPaper": 6.8
-      },
-      "fam-defensive": {
-        "role": "tertiary",
-        "displayName": "Defensive Olive",
-        "canonical": "#7a7a2e",
-        "oklch": "oklch(56.4% 0.098 109.2)",
-        "tonalRamp": [
-          "#0d0c00",
-          "#292801",
-          "#4b4b0d",
-          "#707023",
-          "#97974c",
-          "#bcbd71",
-          "#dcdd91",
-          "#f3f5a7"
-        ],
-        "contrastOnPaper": 4.4
-      },
-      "fam-vif": {
-        "role": "tertiary",
-        "displayName": "VIF Slate",
-        "canonical": "#55554f",
-        "oklch": "oklch(44.8% 0.010 106.8)",
-        "tonalRamp": [
-          "#0c0b07",
-          "#272721",
-          "#484842",
-          "#6c6c66",
-          "#93938c",
-          "#b8b8b1",
-          "#d8d8d1",
-          "#efefe8"
-        ],
-        "contrastOnPaper": 7.31
+        "contrastOnPaper": 5.19
       },
       "ahead-fill": {
         "role": "secondary",
         "displayName": "Ahead Wash",
-        "canonical": "rgba(10, 98, 160, 0.24)",
-        "oklch": "oklch(48.3% 0.124 247.4 / 0.24)",
-        "compositeOnPaper": "#c2d7e4",
+        "canonical": "rgba(0, 152, 221, 0.22)",
+        "oklch": "oklch(64.7% 0.146 239.3 / 0.22)",
         "tonalRamp": [
-          "#000c1c",
-          "#002848",
-          "#094b7a",
-          "#2070af",
-          "#4c98da",
-          "#7bbefb",
-          "#b9dcfd",
-          "#ddf1ff"
+          "#000d18",
+          "#00283f",
+          "#00476a",
+          "#006899",
+          "#008bcb",
+          "#34b0f6",
+          "#90d2ff",
+          "#dff2ff"
         ],
-        "contrastOnPaper": 1.45,
-        "contrastWithStatusText": 4.33,
-        "contrastWithInk": 11.59
+        "contrastOnPaper": 1.28,
+        "onPaper": "#c7e8f8"
       },
       "behind-fill": {
         "role": "secondary",
         "displayName": "Behind Wash",
-        "canonical": "rgba(173, 68, 0, 0.24)",
-        "oklch": "oklch(52.2% 0.152 44.1 / 0.24)",
-        "compositeOnPaper": "#e9d0be",
+        "canonical": "rgba(210, 38, 39, 0.18)",
+        "oklch": "oklch(55.9% 0.206 26.9 / 0.18)",
         "tonalRamp": [
-          "#1c0300",
-          "#451500",
-          "#762f07",
-          "#b04605",
-          "#dc6f3b",
-          "#f99d75",
-          "#fecbb5",
-          "#ffe6d8"
+          "#1f0001",
+          "#4d0003",
+          "#810009",
+          "#b80013",
+          "#e33b36",
+          "#ff7368",
+          "#ffb3a9",
+          "#ffe9e6"
         ],
-        "contrastOnPaper": 1.44,
-        "contrastWithStatusText": 3.95,
-        "contrastWithInk": 11.67
+        "contrastOnPaper": 1.33,
+        "onPaper": "#f7d8d8"
+      },
+      "watch": {
+        "role": "tertiary",
+        "displayName": "Watch Amber",
+        "canonical": "#a97c00",
+        "oklch": "oklch(61.4% 0.126 83)",
+        "tonalRamp": [
+          "#110a00",
+          "#322200",
+          "#563d00",
+          "#7d5b00",
+          "#a67a00",
+          "#cb9d39",
+          "#f1c161",
+          "#ffecc9"
+        ],
+        "contrastOnPaper": 3.77
+      },
+      "on-navy": {
+        "role": "tertiary",
+        "displayName": "On Navy White",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100% 0 0)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ],
+        "contrastOnPaper": 1,
+        "contrastOnNavy": 12.61
+      },
+      "on-navy-2": {
+        "role": "tertiary",
+        "displayName": "On Navy Secondary",
+        "canonical": "#c9d6e6",
+        "oklch": "oklch(87.1% 0.026 253.6)",
+        "tonalRamp": [
+          "#040c16",
+          "#1c2632",
+          "#384350",
+          "#576270",
+          "#788492",
+          "#9aa6b6",
+          "#becbda",
+          "#e4f0ff"
+        ],
+        "contrastOnPaper": 1.47,
+        "contrastOnNavy": 8.55
+      },
+      "on-navy-ahead": {
+        "role": "tertiary",
+        "displayName": "On Navy Ahead",
+        "canonical": "#53b7e8",
+        "oklch": "oklch(74% 0.117 232.7)",
+        "tonalRamp": [
+          "#000d16",
+          "#00293b",
+          "#004864",
+          "#006a91",
+          "#1f8dbc",
+          "#4db1e2",
+          "#84d5ff",
+          "#dcf2ff"
+        ],
+        "contrastOnPaper": 2.26,
+        "contrastOnNavy": 5.59
+      },
+      "on-navy-behind": {
+        "role": "tertiary",
+        "displayName": "On Navy Behind",
+        "canonical": "#ff9a9c",
+        "oklch": "oklch(79.1% 0.121 18.9)",
+        "tonalRamp": [
+          "#1e0003",
+          "#4c000f",
+          "#751d27",
+          "#9a4045",
+          "#c06265",
+          "#e78487",
+          "#ffb2b2",
+          "#ffe8e8"
+        ],
+        "contrastOnPaper": 2.03,
+        "contrastOnNavy": 6.22
+      },
+      "benchmark": {
+        "role": "neutral",
+        "displayName": "Benchmark Grey",
+        "canonical": "#6d6e71",
+        "oklch": "oklch(53.8% 0.005 271.3)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#242527",
+          "#414245",
+          "#606164",
+          "#818285",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#edeef2"
+        ],
+        "contrastOnPaper": 5.1
+      },
+      "even": {
+        "role": "neutral",
+        "displayName": "Level Grey",
+        "canonical": "#8c8d90",
+        "oklch": "oklch(64.4% 0.005 271.3)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#242527",
+          "#414244",
+          "#606164",
+          "#818285",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#edeef2"
+        ],
+        "contrastOnPaper": 3.32
+      },
+      "fam-equities": {
+        "role": "neutral",
+        "displayName": "Equities Teal",
+        "canonical": "#33829f",
+        "oklch": "oklch(57.1% 0.088 225.9)",
+        "tonalRamp": [
+          "#000d14",
+          "#002a38",
+          "#00495f",
+          "#156b87",
+          "#3f8daa",
+          "#64b1cf",
+          "#88d6f5",
+          "#d9f4ff"
+        ],
+        "contrastOnPaper": 4.34
+      },
+      "fam-real": {
+        "role": "neutral",
+        "displayName": "Real Assets Green",
+        "canonical": "#55995c",
+        "oklch": "oklch(62.2% 0.114 146.3)",
+        "tonalRamp": [
+          "#001002",
+          "#002f09",
+          "#015117",
+          "#2d7237",
+          "#519458",
+          "#73b879",
+          "#97dd9d",
+          "#c9ffcc"
+        ],
+        "contrastOnPaper": 3.44
+      },
+      "fam-alternatives": {
+        "role": "neutral",
+        "displayName": "Alternatives Plum",
+        "canonical": "#624d63",
+        "oklch": "oklch(45% 0.044 324.8)",
+        "tonalRamp": [
+          "#140515",
+          "#301d31",
+          "#4e3a4f",
+          "#6e596f",
+          "#907a91",
+          "#b49cb5",
+          "#d8c0d9",
+          "#fee5ff"
+        ],
+        "contrastOnPaper": 7.61
+      },
+      "fam-defensive": {
+        "role": "neutral",
+        "displayName": "Defensive Ochre",
+        "canonical": "#9e7c16",
+        "oklch": "oklch(60.3% 0.117 88.1)",
+        "tonalRamp": [
+          "#100a00",
+          "#302300",
+          "#533f00",
+          "#795d00",
+          "#9f7d18",
+          "#c3a045",
+          "#e9c56b",
+          "#ffedc2"
+        ],
+        "contrastOnPaper": 3.93
+      },
+      "fam-cash": {
+        "role": "neutral",
+        "displayName": "Cash Khaki",
+        "canonical": "#8a7c56",
+        "oklch": "oklch(58.9% 0.056 90.1)",
+        "tonalRamp": [
+          "#100a00",
+          "#2f2300",
+          "#4e411c",
+          "#6e603b",
+          "#8f815b",
+          "#b3a47d",
+          "#d7c8a0",
+          "#fdeec4"
+        ],
+        "contrastOnPaper": 4.12
+      },
+      "fam-overlay": {
+        "role": "neutral",
+        "displayName": "Overlay Deep Teal",
+        "canonical": "#083747",
+        "oklch": "oklch(31.5% 0.055 226.3)",
+        "tonalRamp": [
+          "#000d14",
+          "#002a38",
+          "#1d4859",
+          "#3d6879",
+          "#5e8a9c",
+          "#80adc0",
+          "#a4d1e5",
+          "#d9f3ff"
+        ],
+        "contrastOnPaper": 12.74
+      },
+      "fam-vif": {
+        "role": "neutral",
+        "displayName": "VIF Grey",
+        "canonical": "#6d6e71",
+        "oklch": "oklch(53.8% 0.005 271.3)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#242527",
+          "#414245",
+          "#606164",
+          "#818285",
+          "#a4a5a8",
+          "#c8c9cc",
+          "#edeef2"
+        ],
+        "contrastOnPaper": 5.1
       }
     },
     "typographyMeta": {
+      "hero-figure": {
+        "displayName": "Hero figure",
+        "spec": "display, 700, clamp 2.1–3rem, line 1",
+        "purpose": "The front page's financial-year net alpha. It is 2.3rem on short laptop screens and 2.15rem in print."
+      },
       "headline": {
         "displayName": "Headline",
-        "purpose": "The page title only, in the display face, balanced across lines."
+        "spec": "display, 700, 1.3125rem, line 1.15",
+        "purpose": "The title in the navy bar, beside the brand mark."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Section heads in the display face, each on a 2px ink rule."
+        "spec": "display, 600, 1.3rem, line 1.25",
+        "purpose": "Section heads on the other tabs, on a 2px navy rule, and a decision's expected worth."
+      },
+      "tile-figure": {
+        "displayName": "Tile figure",
+        "spec": "display, 700, 1.45rem, line 1.1",
+        "purpose": "Each front-page tile's figure; 1.3rem on short laptop screens."
+      },
+      "rank": {
+        "displayName": "Rank",
+        "spec": "display, 700, 1.35rem, in VFMC Sky",
+        "purpose": "The decision numbers on the navy rail."
+      },
+      "panel-title": {
+        "displayName": "Panel title",
+        "spec": "display, 700, 0.9375rem",
+        "purpose": "Each front-page panel's heading; the decisions rail's is 1.0625rem."
       },
       "statement-lead": {
         "displayName": "Statement lead",
-        "purpose": "The first sentence of the climate statement; its figures are in the display face at the sentence's size."
+        "spec": "body, 400, clamp 1.3–1.95rem, line 1.28, 40ch",
+        "purpose": "The first sentence of the statement on the Returns tab."
       },
       "statement": {
         "displayName": "Statement",
-        "purpose": "The follow-on sentences of the statement, in Graphite."
+        "spec": "body, 400, clamp 1.0625–1.25rem, line 1.45, 52ch",
+        "purpose": "Its other sentences, in Graphite."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Running text and section ledes, stopped at 75ch."
+        "spec": "15px, line 1.5",
+        "purpose": "Running text and ledes, stopped at 75ch."
       },
       "data": {
         "displayName": "Data",
-        "purpose": "Table figures, buttons and fields."
+        "spec": "14px",
+        "purpose": "Table figures, buttons and fields on the other tabs."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Column heads, in Graphite, closed by a 1px ink rule."
+        "spec": "13px, 600, Graphite",
+        "purpose": "Column heads, closed by a 1px navy rule."
       },
       "note": {
         "displayName": "Note",
-        "purpose": "Notes under tables and charts, chart readouts and the footer, stopped at 90ch."
+        "spec": "13px",
+        "purpose": "Notes, readouts, legends, the footer, and every table and tooltip on the front page."
       },
       "chart": {
         "displayName": "Chart",
-        "purpose": "All SVG text: axis numbers and labels. Direct labels are semibold."
+        "spec": "11px, Graphite",
+        "purpose": "All SVG text; direct labels are 600."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "spec": "mono, 0.9em",
+        "purpose": "Cascadia Mono at 0.9em, with Consolas fallbacks, for folder names and commands only."
       }
     },
     "shadows": [
       {
+        "name": "tooltip",
+        "value": "0 4px 14px rgba(0, 25, 60, 0.28)",
+        "purpose": "The navy tooltip, which floats over the panels."
+      },
+      {
+        "name": "masthead-bleed",
+        "value": "0 0 0 100vmax var(--ink)",
+        "with": "clip-path: inset(0 -100vmax)",
+        "purpose": "Runs the navy bar to the window's edges."
+      },
+      {
         "name": "selected-underline",
         "value": "inset 0 -2px 0 var(--ink)",
-        "purpose": "The selected segmented option. State inside a control, never elevation."
+        "purpose": "The selected segmented option."
       },
       {
         "name": "current-cell-outline",
@@ -401,199 +671,358 @@
         "purpose": "The current month in the heat grid."
       },
       {
-        "name": "hatched-swatch-outline",
-        "value": "inset 0 0 0 1px",
-        "purpose": "The legend swatch for the overlay and VIF, which are hatched."
+        "name": "hollow-swatch-outline",
+        "value": "inset 0 0 0 1.5px var(--sw)",
+        "purpose": "The hollow swatch for the overlay and VIF."
       }
     ],
     "motion": [
       {
-        "name": "settle",
-        "value": "opacity 200ms cubic-bezier(0.22, 1, 0.36, 1)",
-        "purpose": "The statement fades in when the chosen month changes. The only motion on the page."
+        "name": "flash",
+        "value": "ov-flash 1.6s cubic-bezier(0.16, 1, 0.3, 1)",
+        "keyframes": "0%, 35% { outline-color: var(--blue); } 100% { outline-color: transparent; }",
+        "outline": "2px solid transparent",
+        "outlineOffset": "6px",
+        "purpose": "A panel reached from the front page scrolls into view and its outline flashes VFMC Blue once. The only motion in the front page's content."
       },
       {
-        "name": "hover-fill",
+        "name": "settle",
+        "value": "opacity 200ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "from": ".statement.settle { opacity: 0.15; transition: none; }",
+        "purpose": "The Returns tab's statement fades back in when the chosen month changes."
+      },
+      {
+        "name": "control-hover",
         "value": "background-color 120ms ease-out",
-        "purpose": "Hover and press fills on buttons and segmented options."
+        "purpose": "Buttons ease their hover fill. Segmented options ease background-color and color together, each 120ms ease-out."
+      },
+      {
+        "name": "tab-hover",
+        "value": "color 120ms ease-out, border-color 120ms ease-out",
+        "purpose": "The tabs ease their colour and their rule on hover."
+      },
+      {
+        "name": "tile-hover",
+        "value": "border-color 120ms ease-out",
+        "purpose": "A front-page tile's edge darkens to Margin Grey on hover."
       },
       {
         "name": "reduced-motion",
-        "value": "transition: none",
-        "purpose": "Under prefers-reduced-motion: reduce, every transition is removed."
+        "value": "none",
+        "query": "(prefers-reduced-motion: reduce)",
+        "rule": "* { transition: none !important; } .flash { animation: none; }",
+        "purpose": "Reduced motion turns off the flash and every transition."
       }
     ],
     "breakpoints": [
       {
-        "name": "stack",
-        "value": "960px",
-        "query": "(max-width: 960px)",
-        "purpose": "The hero and the paired charts drop to one column."
+        "name": "bar-one-row",
+        "value": "1300px",
+        "query": "screen and (min-width: 1300px)",
+        "purpose": "The navy bar sets the title, the tabs and the actions on one row."
       },
       {
         "name": "compact",
+        "value": "1280px wide, under 1080px tall",
+        "query": "screen and (min-width: 1280px) and (max-height: 1079px)",
+        "purpose": "A desktop window shorter than a full 1080p screen, such as a maximised browser, sets the front page tighter, down to a 1.35 line height in the rail, so it still fits one screen; the roomier setting needs about 1040px."
+      },
+      {
+        "name": "rail-under",
+        "value": "1279px",
+        "query": "screen and (max-width: 1279px)",
+        "purpose": "The decisions rail moves under the panels, in two columns."
+      },
+      {
+        "name": "panels-stack",
+        "value": "1100px",
+        "query": "screen and (max-width: 1100px)",
+        "purpose": "The front page's panels stack."
+      },
+      {
+        "name": "tiles-two",
+        "value": "960px",
+        "query": "screen and (max-width: 960px)",
+        "purpose": "The front page's tiles go two across. On the other tabs, (max-width: 960px) drops paired charts to one column."
+      },
+      {
+        "name": "one-column",
         "value": "720px",
-        "query": "(max-width: 720px)",
-        "purpose": "Findings and method stack; sections close up; the first column of each table sticks; waterfall row heads hang and client sub-labels fold."
+        "query": "screen and (max-width: 720px)",
+        "purpose": "The front page is one column. On the other tabs, (max-width: 720px) closes the section gaps and pins each table's first column."
+      },
+      {
+        "name": "small",
+        "value": "480px",
+        "query": "screen and (max-width: 480px)",
+        "purpose": "The drawings that repeat a figure (the headline's bullets, the range glyphs and the class key) give way so no table scrolls sideways."
+      },
+      {
+        "name": "headline-narrow",
+        "value": "46rem",
+        "query": "@container ov-perf (max-width: 46rem)",
+        "purpose": "A narrow headline panel wraps its hero label and narrows its bullets before it loses a column."
+      },
+      {
+        "name": "attribution-narrow",
+        "value": "23rem",
+        "query": "@container ov-attr (max-width: 23rem)",
+        "purpose": "A narrow attribution panel wraps its names and narrows its bars."
       }
     ],
     "focus": {
       "token": "--focus",
-      "value": "var(--ink)",
+      "value": "var(--blue)",
       "outline": "2px solid var(--focus)",
       "outlineOffset": "2px",
       "chartOutlineOffset": "6px",
-      "purpose": "Every interactive element shows a 2px ink outline 2px out on :focus-visible; a focused chart's sits 6px out. Focus is an alias of the ink.",
-      "skipLink": "An ink box with paper text, parked above the page, that drops in at the gutter when focused."
+      "onNavy": "var(--on-navy)",
+      "tabOutlineOffset": "-2px",
+      "purpose": "Every interactive element shows a 2px VFMC Blue outline 2px out on :focus-visible; a focused chart's sits 6px out. On the navy bar and the decisions rail the outline is white, and a tab's sits 2px inside it.",
+      "skipLink": "A navy box with paper text, parked above the page, that drops to 0.5rem from the top when focused."
     },
     "print": {
       "page": "A4 landscape",
       "margin": "12mm",
       "bodySize": "10pt",
       "paper": "#ffffff",
+      "overview": {
+        "zoom": 0.72,
+        "zoomMatches": "OV_PRINT_ZOOM in app.js",
+        "rail": "24rem",
+        "mainPaddingBottom": "0",
+        "measuring": ":root.ov-measure lays the front page out at its printed width before printing: the rail is fixed at 24rem and no screen breakpoint applies under it."
+      },
       "hidden": [
-        "actions",
-        "skip link",
-        "segmented controls",
-        "month select",
-        "screen-only hints",
-        "fold summaries"
+        ".actions",
+        ".skip",
+        ".segmented",
+        ".control",
+        ".screen-only",
+        "details.print-skip",
+        "details.fold > summary",
+        ".flags-now",
+        ".tabs",
+        ".ov-more",
+        ".ov-tip",
+        ".ov .readout"
       ],
-      "pageBreaks": "The year, classes and rolling sections each start a new page; folds are opened by script.",
-      "behaviour": "Unverified on paper or in a PDF. The statement prints at 15pt (lead) and 11pt, with colours kept exact."
+      "shown": [
+        ".print-only",
+        ".ov .legend .ov-legend-text.print-only"
+      ],
+      "pageBreaks": [
+        "#year",
+        "#classes",
+        "#rolling",
+        "#risk-sources",
+        "#risk-classes",
+        "#risk-corr",
+        "#risk-drawdowns",
+        "#risk-scorecard",
+        "#insights-findings",
+        "#insights-scorecard",
+        "#fees-classes",
+        "#fees-bridge",
+        "#port-moves",
+        "#port-budget"
+      ],
+      "behaviour": "Verified as one A4 landscape page in a Chromium PDF; not yet checked on paper."
     }
   },
   "components": [
     {
+      "name": "Masthead and Tabs",
+      "kind": "nav",
+      "refersTo": "masthead",
+      "description": "The full-width VFMC navy bar: the brand mark of three rising bars, the title in Raleway, the six tabs and the page's actions. The chosen tab is bold white over a 3px VFMC Blue rule, a hidden bold copy reserves each label's width, and focus on navy is a white ring.",
+      "html": "<header class=\"ds-mast\"><div class=\"ds-mast-row\"><h1 class=\"ds-mast-title\"><svg class=\"ds-mast-mark\" viewBox=\"0 0 34 24\" width=\"34\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><rect class=\"ds-mast-sky\" x=\"0\" y=\"14\" width=\"8\" height=\"10\"/><rect class=\"ds-mast-blue\" x=\"13\" y=\"7\" width=\"8\" height=\"17\"/><rect class=\"ds-mast-white\" x=\"26\" y=\"0\" width=\"8\" height=\"24\"/></svg><span>FCIM + VIF returns</span></h1><div class=\"ds-mast-tabs\" role=\"tablist\" aria-label=\"Views\"><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"true\" data-text=\"Overview\">Overview</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Insights\">Insights</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Returns\">Returns</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Risk\">Risk</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Fees\">Fees</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Portfolio\">Portfolio</button></div><button type=\"button\" class=\"ds-mast-button\">Print / PDF</button></div></header>",
+      "css": ".ds-mast { padding: 0 1.25rem; background: var(--ink, #003366); color: var(--on-navy, #ffffff); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); } .ds-mast-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.25rem 2rem; } .ds-mast-title { display: flex; align-items: center; gap: 0.6rem; align-self: center; margin: 0; padding: 0.6rem 0; color: var(--on-navy, #ffffff); font-family: var(--display, Raleway, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-size: 1.3125rem; font-weight: 700; line-height: 1.15; } .ds-mast-mark { display: block; flex: none; } .ds-mast-sky { fill: var(--sky, #53b7e8); } .ds-mast-blue { fill: var(--blue, #0098dd); } .ds-mast-white { fill: var(--on-navy, #ffffff); } .ds-mast-tabs { display: flex; gap: 1.6rem; } .ds-mast-tab { display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 2.6rem; padding: 0.3rem 0 0.5rem; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--on-navy-2, #c9d6e6); font: inherit; font-size: var(--size-2, 0.9375rem); cursor: pointer; transition: color 120ms ease-out, border-color 120ms ease-out; } .ds-mast-tab::after { content: attr(data-text); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; pointer-events: none; user-select: none; } .ds-mast-tab:hover { color: var(--on-navy, #ffffff); border-bottom-color: rgba(255, 255, 255, 0.35); } .ds-mast-tab:active { color: var(--on-navy, #ffffff); } .ds-mast-tab[aria-selected=\"true\"] { color: var(--on-navy, #ffffff); font-weight: 700; border-bottom-color: var(--blue, #0098dd); } .ds-mast-tab:focus-visible { outline: 2px solid var(--on-navy, #ffffff); outline-offset: -2px; } .ds-mast-button { align-self: center; margin-left: auto; min-height: 2rem; padding: 0.25rem 0.7rem; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 2px; background: transparent; color: var(--on-navy, #ffffff); font: inherit; font-size: var(--size-0, 0.8125rem); cursor: pointer; transition: background-color 120ms ease-out; } .ds-mast-button:hover { background: rgba(255, 255, 255, 0.12); } .ds-mast-button:active { background: rgba(255, 255, 255, 0.2); } .ds-mast-button:focus-visible { outline: 2px solid var(--on-navy, #ffffff); outline-offset: 2px; }"
+    },
+    {
       "name": "Outlined Button",
       "kind": "button",
       "refersTo": "button",
-      "description": "The one button style: a 1px ink outline and a 2px corner, no fill. Hover adds Hover Wash; focus is a 2px ink outline.",
-      "html": "<div class=\"ds-actions\"><button type=\"button\" class=\"ds-button\">Print or save as PDF</button><button type=\"button\" class=\"ds-button\">Excel check file</button><button type=\"button\" class=\"ds-button\" disabled>Unavailable</button></div>",
-      "css": ".ds-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-button { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.35rem 0.8rem; border: 1px solid var(--ink, #1b1b1b); border-radius: 2px; background: transparent; color: var(--ink, #1b1b1b); font: inherit; font-size: var(--size-1, 0.875rem); line-height: 1.2; cursor: pointer; transition: background-color 120ms ease-out; } .ds-button:hover { background: var(--hover, #f0f0ea); } .ds-button:active { background: var(--hair-2, #ebebe6); } .ds-button:focus-visible { outline: 2px solid var(--focus, #1b1b1b); outline-offset: 2px; } .ds-button:disabled { color: var(--ink-3, #686864); border-color: var(--hair, #d6d6d0); cursor: not-allowed; } @media (prefers-reduced-motion: reduce) { .ds-button { transition: none; } }"
+      "description": "The one button style: a 1px navy outline, a 2px corner and no fill. Hover adds Hover Wash, pressing adds Faint Rule, disabled is Margin Grey on a Hairline border, and focus is a 2px VFMC Blue outline 2px out.",
+      "html": "<div class=\"ds-btns\"><button type=\"button\" class=\"ds-btn\">CSV data</button><a class=\"ds-btn\" href=\"#excel\">Excel check file</a><button type=\"button\" class=\"ds-btn\" disabled>Unavailable</button></div>",
+      "css": ".ds-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); } .ds-btn { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.35rem 0.8rem; border: 1px solid var(--ink, #003366); border-radius: 2px; background: transparent; color: var(--ink, #003366); font: inherit; font-size: var(--size-1, 0.875rem); line-height: 1.2; text-decoration: none; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn:hover { background: var(--hover, #eef4fa); } .ds-btn:active { background: var(--hair-2, #e5e5e5); } .ds-btn:focus-visible { outline: 2px solid var(--focus, var(--blue, #0098dd)); outline-offset: 2px; } .ds-btn:disabled { border-color: var(--hair, #bfbfbf); background: transparent; color: var(--ink-3, #6d6e71); cursor: not-allowed; }"
     },
     {
       "name": "Segmented Control",
       "kind": "button",
       "refersTo": "segmented-option",
-      "description": "Joined outlined options. The selected one is semibold with an inset 2px ink underline, never a fill; a hidden semibold copy reserves its width. Used for the franking switch.",
-      "html": "<div class=\"ds-segmented\" role=\"group\" aria-label=\"Franking credits\"><button type=\"button\" class=\"ds-segmented-option\" data-text=\"Included\" aria-pressed=\"true\">Included</button><button type=\"button\" class=\"ds-segmented-option\" data-text=\"Excluded\" aria-pressed=\"false\">Excluded</button></div>",
-      "css": ".ds-segmented { display: inline-flex; font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-segmented-option { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 2.25rem; padding: 0.3rem 0.8rem; border: 1px solid var(--ink, #1b1b1b); background: transparent; color: var(--ink, #1b1b1b); font: inherit; font-size: var(--size-1, 0.875rem); cursor: pointer; transition: background-color 120ms ease-out; } .ds-segmented-option + .ds-segmented-option { border-left: 0; } .ds-segmented-option:first-child { border-radius: 2px 0 0 2px; } .ds-segmented-option:last-child { border-radius: 0 2px 2px 0; } .ds-segmented-option:hover { background: var(--hover, #f0f0ea); } .ds-segmented-option:focus-visible { outline: 2px solid var(--focus, #1b1b1b); outline-offset: 2px; } .ds-segmented-option::after { content: attr(data-text); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; } .ds-segmented-option[aria-pressed=\"true\"] { font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink, #1b1b1b); } @media (prefers-reduced-motion: reduce) { .ds-segmented-option { transition: none; } }"
+      "description": "Joined outlined options. The pressed one is semibold over an inset 2px navy underline, never a fill, and a hidden semibold copy keeps its neighbours still. The first group is the front page's smaller size.",
+      "html": "<div class=\"ds-seg-demo\"><div class=\"ds-seg ds-seg-small\" role=\"group\" aria-label=\"Attribution period\"><button type=\"button\" class=\"ds-seg-opt\" aria-pressed=\"false\" data-text=\"Month\">Month</button><button type=\"button\" class=\"ds-seg-opt\" aria-pressed=\"true\" data-text=\"FY to date\">FY to date</button><button type=\"button\" class=\"ds-seg-opt\" aria-pressed=\"false\" data-text=\"1 year\">1 year</button></div><div class=\"ds-seg\" role=\"group\" aria-label=\"Risk window\"><button type=\"button\" class=\"ds-seg-opt\" aria-pressed=\"false\" data-text=\"1 year\">1 year</button><button type=\"button\" class=\"ds-seg-opt\" aria-pressed=\"true\" data-text=\"3 years\">3 years</button><button type=\"button\" class=\"ds-seg-opt\" aria-pressed=\"false\" data-text=\"5 years\">5 years</button><button type=\"button\" class=\"ds-seg-opt\" aria-pressed=\"false\" data-text=\"All\">All</button></div><div class=\"ds-seg\" role=\"group\" aria-label=\"Franking credits\"><button type=\"button\" class=\"ds-seg-opt\" aria-pressed=\"true\" data-text=\"Included\">Included</button><button type=\"button\" class=\"ds-seg-opt\" aria-pressed=\"false\" data-text=\"Excluded\">Excluded</button></div></div>",
+      "css": ".ds-seg-demo { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; color: var(--ink, #003366); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); } .ds-seg { display: inline-flex; } .ds-seg-opt { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 2.25rem; padding: 0.3rem 0.8rem; border: 1px solid var(--ink, #003366); border-radius: 0; background: transparent; color: var(--ink, #003366); font: inherit; font-size: var(--size-1, 0.875rem); line-height: 1.2; cursor: pointer; transition: background-color 120ms ease-out, color 120ms ease-out; } .ds-seg-opt + .ds-seg-opt { border-left: 0; } .ds-seg-opt:first-child { border-radius: 2px 0 0 2px; } .ds-seg-opt:last-child { border-radius: 0 2px 2px 0; } .ds-seg-opt::after { content: attr(data-text); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; pointer-events: none; user-select: none; } .ds-seg-opt:hover { background: var(--hover, #eef4fa); } .ds-seg-opt[aria-pressed=\"true\"] { font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink, #003366); } .ds-seg-opt:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--focus, var(--blue, #0098dd)); outline-offset: 2px; } .ds-seg-small .ds-seg-opt { min-height: 1.75rem; padding: 0.1rem 0.55rem; font-size: var(--size-0, 0.8125rem); }"
     },
     {
-      "name": "Month Select",
-      "kind": "input",
-      "refersTo": "select",
-      "description": "Field White with a 1px Field Edge border and a 2px corner; hover darkens the edge to Graphite. The chosen month drives the whole page.",
-      "html": "<label class=\"ds-control\">Month <select class=\"ds-select\"><option>Month 20XX</option><option>Month 20XX</option></select></label>",
-      "css": ".ds-control { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--size-1, 0.875rem); color: var(--ink-2, #4f4f4c); font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-select { font: inherit; font-size: var(--size-1, 0.875rem); color: var(--ink, #1b1b1b); background: var(--field, #ffffff); border: 1px solid var(--field-line, #a9a9a2); border-radius: 2px; min-height: 2.25rem; padding: 0.3rem 0.5rem; } .ds-select:hover { border-color: var(--ink-2, #4f4f4c); } .ds-select:focus-visible { outline: 2px solid var(--focus, #1b1b1b); outline-offset: 2px; }"
+      "name": "Trust Pill",
+      "kind": "chip",
+      "refersTo": "trust-pill",
+      "description": "A round-ended chip in the context strip that says whether the data checks passed and opens them: a navy dot when all pass, an amber dot when one needs a look, and the red act diamond while a provisional estimate stands out and needs confirming.",
+      "html": "<div class=\"ds-pills\"><a class=\"ds-pill\" href=\"#checks\">9 checks · none fail</a><a class=\"ds-pill ds-pill-warn\" href=\"#checks\">1 check needs a look</a><a class=\"ds-pill ds-pill-act\" href=\"#attribution\">9 checks · none fail · 1 estimate to confirm</a></div>",
+      "css": ".ds-pills { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.6rem; background: var(--canvas, #f5f8fc); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); } .ds-pill { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 1.9rem; padding: 0.1rem 0.7rem; border: 1px solid var(--hair, #bfbfbf); border-radius: 999px; background: var(--paper, #ffffff); color: var(--ink, #003366); font-size: var(--size-0, 0.8125rem); line-height: 1.3; text-decoration: none; white-space: nowrap; } .ds-pill::before { content: \"\"; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--ink, #003366); } .ds-pill-warn::before { background: var(--watch, #a97c00); } .ds-pill-act::before { border-radius: 0; background: var(--behind-bar, #d22627); transform: rotate(45deg) scale(0.85); } .ds-pill:hover { border-color: var(--ink-3, #6d6e71); background: var(--hover, #eef4fa); } .ds-pill:focus-visible { outline: 2px solid var(--focus, var(--blue, #0098dd)); outline-offset: 2px; }"
     },
     {
-      "name": "Section Head",
+      "name": "Headline Panel",
+      "kind": "card",
+      "refersTo": "hero-figure",
+      "description": "The front page's lead panel: the financial-year net alpha as the hero figure with its sign, in Ahead Blue when ahead and Behind Red when behind, then what it was measured against, its dollars in millions and, while the month is provisional, the official figure to the last month-end. A provisional month puts the hatched navy swatch and the word \"Provisional\" beside the label, and a red act diamond names any estimate that stands out from its record. The figures are illustrative, not the fund's.",
+      "html": "<div class=\"ds-hero-stage\"><section class=\"ds-hero\" aria-labelledby=\"ds-hero-title\"><div class=\"ds-hero-head\"><h2 class=\"ds-hero-title\" id=\"ds-hero-title\">Net alpha after fees</h2><a class=\"ds-hero-more\" href=\"#returns\">Returns</a></div><svg class=\"ds-hero-defs\" width=\"0\" height=\"0\" aria-hidden=\"true\" focusable=\"false\"><defs><pattern id=\"ds-hero-stripes\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect class=\"ds-hero-stripe\" width=\"1.6\" height=\"4\"/></pattern></defs></svg><p class=\"ds-hero-label\">Financial year to date <span class=\"ds-hero-prov\"><svg class=\"ds-hero-box\" width=\"14\" height=\"10\" aria-hidden=\"true\" focusable=\"false\"><rect class=\"ds-hero-swatch\" width=\"14\" height=\"10\"/><rect class=\"ds-hero-hatch\" width=\"14\" height=\"10\"/></svg>Provisional</span></p><p class=\"ds-hero-fig ds-hero-ahead\" tabindex=\"0\">+0.30<span class=\"ds-hero-unit\">pp</span></p><p class=\"ds-hero-sub\">2.40% against 2.10%, <span class=\"ds-hero-nowrap\">Jul – Nov</span><br><b>$1.2m</b> ahead of the benchmark after fees<br>Official to Oct: <b>+0.25pp</b></p><a class=\"ds-hero-flag\" href=\"#attribution\"><span class=\"ds-hero-act\" aria-hidden=\"true\"></span>Of which Private credit's Nov estimate <b>+0.05pp</b></a></section></div>",
+      "css": ".ds-hero-stage { padding: 0.75rem; background: var(--canvas, #f5f8fc); } .ds-hero { max-width: 24rem; padding: 0.7rem 0.9rem 0.75rem; border: 1px solid var(--hair-2, #e5e5e5); border-radius: 4px; background: var(--paper, #ffffff); color: var(--ink, #003366); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-variant-numeric: tabular-nums lining-nums; } .ds-hero p { margin: 0; } .ds-hero-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-bottom: 0.45rem; } .ds-hero-title { margin: 0; font-family: var(--display, Raleway, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-size: var(--size-2, 0.9375rem); font-weight: 700; line-height: 1.25; } .ds-hero-more { margin-left: auto; color: var(--ink-2, #515254); font-size: var(--size-0, 0.8125rem); text-decoration: none; white-space: nowrap; } .ds-hero-more::after { content: \"\\00a0\\2192\"; } .ds-hero-more:hover { color: var(--ink, #003366); text-decoration: underline; } .ds-hero-label { color: var(--ink-2, #515254); font-size: var(--size-0, 0.8125rem); font-weight: 600; } .ds-hero-defs { position: absolute; width: 0; height: 0; overflow: hidden; } .ds-hero-stripe { fill: var(--paper, #ffffff); } .ds-hero-prov { margin-right: 0.5em; color: var(--ink, #003366); font-family: var(--display, Raleway, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-weight: 600; white-space: nowrap; } .ds-hero-box { margin-right: 0.4em; vertical-align: -0.05em; } .ds-hero-swatch { fill: var(--ink, #003366); } .ds-hero-hatch { fill: url(#ds-hero-stripes); pointer-events: none; } .ds-hero .ds-hero-fig { margin: 0.2rem 0 0.25rem; color: var(--ink, #003366); font-family: var(--display, Raleway, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-size: clamp(2.1rem, 1.2rem + 1.5vw, 3rem); font-weight: 700; line-height: 1; white-space: nowrap; cursor: help; } .ds-hero .ds-hero-fig.ds-hero-ahead { color: var(--ahead, #0072bc); } .ds-hero .ds-hero-fig.ds-hero-behind { color: var(--behind, #ac1f23); } .ds-hero-unit { margin-left: 0.08em; font-size: 0.45em; } .ds-hero-sub { color: var(--ink-2, #515254); font-size: var(--size-0, 0.8125rem); line-height: 1.45; } .ds-hero-nowrap { white-space: nowrap; } .ds-hero-sub b, .ds-hero-flag b { color: var(--ink, #003366); font-family: var(--display, Raleway, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-weight: 700; } .ds-hero-flag { display: block; margin-top: 0.3rem; color: var(--ink-2, #515254); font-size: var(--size-0, 0.8125rem); line-height: 1.4; text-decoration: none; } .ds-hero-flag b { white-space: nowrap; } .ds-hero-flag:hover { color: var(--ink, #003366); text-decoration: underline; } .ds-hero-act { display: inline-block; width: 0.6rem; height: 0.6rem; margin: 0 0.4em 0 0.1em; background: var(--behind-bar, #d22627); vertical-align: middle; transform: rotate(45deg) scale(0.8); } .ds-hero-more:focus-visible, .ds-hero-flag:focus-visible, .ds-hero-fig:focus-visible { outline: 2px solid var(--focus, var(--blue, #0098dd)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Overview Tiles",
+      "kind": "card",
+      "refersTo": "overview-tile",
+      "description": "Linked tiles, each a label with the month its figure runs to (return tiles to the month shown, risk and fees to the last official month), a Raleway figure, a sparkline of the last three years and one line of context. Net alpha shades against zero in the ahead and behind washes with the IRMP target dashed, and a provisional month puts the hatched navy swatch beside the label and hatches the stretch of the line that ends in it. The lines that follow one figure end in a dot; the fees tile has two lines, alpha before fees in grey over net alpha in navy, with the fees shaded between them. The figures are illustrative, not the fund's.",
+      "html": "<div class=\"ds-tiles\"><svg class=\"ds-tile-defs\" width=\"0\" height=\"0\" aria-hidden=\"true\" focusable=\"false\"><defs><pattern id=\"ds-tile-hatch-stripes\" width=\"4\" height=\"4\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect class=\"ds-tile-hatch-stripe\" width=\"1.6\" height=\"4\"/></pattern><pattern id=\"ds-tile-zone-stripes\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect class=\"ds-tile-zone-stripe\" width=\"2\" height=\"6\"/></pattern></defs></svg><a class=\"ds-tile\" href=\"#returns\"><span class=\"ds-tile-label\"><span class=\"ds-tile-name\"><span>Net alpha, 3 years</span><span class=\"ds-tile-asof\"><svg class=\"ds-tile-box\" width=\"14\" height=\"10\" aria-hidden=\"true\" focusable=\"false\"><rect class=\"ds-tile-swatch\" width=\"14\" height=\"10\"/><rect class=\"ds-tile-hatch\" width=\"14\" height=\"10\"/></svg>to Nov, provisional</span></span><span class=\"ds-tile-go\" aria-hidden=\"true\">→</span></span><span class=\"ds-tile-fig ds-tile-ahead\">+0.60<small>pp a year</small></span><span class=\"ds-tile-spark\" aria-hidden=\"true\"><svg class=\"ds-tile-svg\" viewBox=\"0 0 120 34\" width=\"120\" height=\"34\" aria-hidden=\"true\" focusable=\"false\"><rect class=\"ds-tile-zone\" x=\"100.9\" y=\"0\" width=\"14.1\" height=\"34.0\"/><path class=\"ds-tile-band-behind\" d=\"M2.0 24.7L16.1 28.6L30.3 22.2L33.8 20.9L33.8 20.9L30.3 20.9L16.1 20.9L2.0 20.9Z\"/><path class=\"ds-tile-band-ahead\" d=\"M33.8 20.9L44.4 17.0L58.5 13.1L72.6 14.4L86.8 10.6L100.9 6.7L115.0 5.4L115.0 20.9L100.9 20.9L86.8 20.9L72.6 20.9L58.5 20.9L44.4 20.9L33.8 20.9Z\"/><line class=\"ds-tile-zero\" x1=\"2\" x2=\"115\" y1=\"20.9\" y2=\"20.9\"/><line class=\"ds-tile-ref\" x1=\"2\" x2=\"115\" y1=\"8.0\" y2=\"8.0\"/><path class=\"ds-tile-line\" d=\"M2.0 24.7L16.1 28.6L30.3 22.2L44.4 17.0L58.5 13.1L72.6 14.4L86.8 10.6L100.9 6.7L115.0 5.4\"/><circle class=\"ds-tile-dot\" cx=\"115.0\" cy=\"5.4\" r=\"2.6\"/></svg></span><span class=\"ds-tile-note\">Official to Oct: +0.55pp, meeting the IRMP target</span></a><a class=\"ds-tile\" href=\"#fees\"><span class=\"ds-tile-label\"><span class=\"ds-tile-name\"><span>Fees paid, 3 years</span><span class=\"ds-tile-asof\">to Oct, franking excluded</span></span><span class=\"ds-tile-go\" aria-hidden=\"true\">→</span></span><span class=\"ds-tile-fig\">$1.1m<small>a year</small></span><span class=\"ds-tile-spark\" aria-hidden=\"true\"><svg class=\"ds-tile-svg\" viewBox=\"0 0 120 34\" width=\"120\" height=\"34\" aria-hidden=\"true\" focusable=\"false\"><path class=\"ds-tile-wedge\" d=\"M2.0 28.6L16.1 27.5L30.3 26.8L44.4 24.8L58.5 23.0L72.6 21.4L86.8 19.1L100.9 16.2L115.0 13.2L115.0 5.4L100.9 9.3L86.8 13.3L72.6 16.5L58.5 19.1L44.4 21.9L30.3 24.9L16.1 26.5L2.0 28.6Z\"/><line class=\"ds-tile-zero\" x1=\"2\" x2=\"115\" y1=\"28.6\" y2=\"28.6\"/><path class=\"ds-tile-line ds-tile-gross\" d=\"M2.0 28.6L16.1 26.5L30.3 24.9L44.4 21.9L58.5 19.1L72.6 16.5L86.8 13.3L100.9 9.3L115.0 5.4\"/><path class=\"ds-tile-line\" d=\"M2.0 28.6L16.1 27.5L30.3 26.8L44.4 24.8L58.5 23.0L72.6 21.4L86.8 19.1L100.9 16.2L115.0 13.2\"/></svg></span><span class=\"ds-tile-note\">0.28pp of the fund, covered 3.0 times by alpha before fees</span></a></div>",
+      "css": ".ds-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; max-width: 38rem; padding: 0.75rem; background: var(--canvas, #f5f8fc); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); } .ds-tile-defs { position: absolute; width: 0; height: 0; overflow: hidden; } .ds-tile-hatch-stripe { fill: var(--paper, #ffffff); } .ds-tile-zone-stripe { fill: var(--hair, #bfbfbf); } .ds-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: \"label label\" \"fig spark\" \"note note\"; align-items: end; gap: 0.2rem 0.75rem; min-width: 0; padding: 0.55rem 0.8rem 0.6rem; border: 1px solid var(--hair-2, #e5e5e5); border-radius: 4px; background: var(--paper, #ffffff); color: var(--ink, #003366); text-decoration: none; transition: border-color 120ms ease-out; } .ds-tile:hover { border-color: var(--ink-3, #6d6e71); } .ds-tile:focus-visible { outline: 2px solid var(--focus, var(--blue, #0098dd)); outline-offset: 2px; } .ds-tile-label { grid-area: label; display: flex; align-items: baseline; gap: 0.5rem; color: var(--ink-2, #515254); font-size: var(--size-0, 0.8125rem); font-weight: 600; } .ds-tile-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; min-width: 0; } .ds-tile-asof { color: var(--ink-3, #6d6e71); font-weight: 400; } .ds-tile-box { margin: 0 0.3em 0 0; vertical-align: middle; } .ds-tile-swatch { fill: var(--ink, #003366); } .ds-tile-hatch { fill: url(#ds-tile-hatch-stripes); pointer-events: none; } .ds-tile-go { flex: none; margin-left: auto; color: var(--ink-3, #6d6e71); font-weight: 400; } .ds-tile:hover .ds-tile-go { color: var(--ink, #003366); } .ds-tile-fig { grid-area: fig; font-family: var(--display, Raleway, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; line-height: 1.1; white-space: nowrap; } .ds-tile-fig small { margin-left: 0.15em; font-size: 0.55em; } .ds-tile-ahead { color: var(--ahead, #0072bc); } .ds-tile-behind { color: var(--behind, #ac1f23); } .ds-tile-spark { grid-area: spark; min-width: 0; height: 34px; } .ds-tile-svg { display: block; width: 100%; height: 100%; overflow: visible; } .ds-tile-note { grid-area: note; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; color: var(--ink-2, #515254); font-size: var(--size-0, 0.8125rem); line-height: 1.35; } .ds-tile-zone { fill: url(#ds-tile-zone-stripes); } .ds-tile-line { fill: none; stroke: var(--ink, #003366); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; } .ds-tile-line.ds-tile-gross { stroke: var(--ink-3, #6d6e71); stroke-width: 1.1; } .ds-tile-dot { fill: var(--ink, #003366); } .ds-tile-ref { stroke: var(--ink-3, #6d6e71); stroke-width: 1; stroke-dasharray: 3 2; } .ds-tile-wedge { fill: var(--hair-2, #e5e5e5); } .ds-tile-zero { stroke: var(--hair, #bfbfbf); stroke-width: 1; } .ds-tile-band-ahead { fill: var(--ahead-fill, rgba(0, 152, 221, 0.22)); } .ds-tile-band-behind { fill: var(--behind-fill, rgba(210, 38, 39, 0.18)); }"
+    },
+    {
+      "name": "Decisions Rail",
       "kind": "custom",
-      "refersTo": "section-heading",
-      "description": "Every section opens on a 2px ink rule with a display-face heading 0.6rem below it, then a Graphite lede stopped at 75ch.",
-      "html": "<div class=\"ds-section\"><h2 class=\"ds-section-title\">How the year is going</h2><p class=\"ds-lede\">A short lede in Graphite says what the section shows and how to read it.</p></div>",
-      "css": ".ds-section { font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; font-size: var(--size-2, 0.9375rem); } .ds-section-title { margin: 0; border-top: 2px solid var(--ink, #1b1b1b); padding-top: 0.6rem; font-family: var(--display, Bahnschrift, \"DIN Alternate\", \"Segoe UI\", system-ui, sans-serif); font-size: 1.3rem; line-height: 1.25; font-weight: 600; text-wrap: balance; } .ds-lede { margin: 0.6rem 0 1.1rem; max-width: 75ch; color: var(--ink-2, #4f4f4c); }"
+      "refersTo": "decisions-rail",
+      "description": "Up to three decisions on VFMC navy, ranked in VFMC Sky. Each gives the dollars a year it is expected to add, a range bar on the scale the decisions share (low to high case, middle case as a white dot, a tick at zero), then how likely the model thinks it is to add value, the strength of the record and how soon it can be made. A hold reads \"No change\" and says why, with no bar or meta line. While the month is provisional, the heading says the decisions rest on the official figures. The figures are illustrative, not the fund's.",
+      "html": "<aside class=\"ds-rail\" aria-labelledby=\"ds-rail-title\"><div class=\"ds-rail-head\"><h2 class=\"ds-rail-title\" id=\"ds-rail-title\">Three decisions<span class=\"ds-rail-asof\"> · official to Oct</span></h2><a class=\"ds-rail-more\" href=\"#insights\">Evidence</a></div><ol class=\"ds-rail-list\"><li class=\"ds-rail-item\"><span class=\"ds-rail-rank\">1</span><p class=\"ds-rail-name\"><a href=\"#insights\">Move active risk from Australian bonds to Australian equities</a></p><p class=\"ds-rail-worth\"><b>+$1.2m</b> a year expected&nbsp;· <span class=\"ds-rail-nowrap\">80% range $0.3m to $2.0m</span></p><div class=\"ds-rail-bar\" aria-hidden=\"true\"><svg class=\"ds-rail-svg\" viewBox=\"0 0 350 16\" width=\"350\" height=\"16\" aria-hidden=\"true\" focusable=\"false\"><line class=\"ds-rail-track\" x1=\"5\" x2=\"345\" y1=\"8.0\" y2=\"8.0\"/><line class=\"ds-rail-zero\" x1=\"61.7\" x2=\"61.7\" y1=\"3.0\" y2=\"13.0\"/><line class=\"ds-rail-range\" x1=\"95.7\" x2=\"288.3\" y1=\"8.0\" y2=\"8.0\"/><line class=\"ds-rail-cap\" x1=\"95.7\" x2=\"95.7\" y1=\"4.5\" y2=\"11.5\"/><line class=\"ds-rail-cap\" x1=\"288.3\" x2=\"288.3\" y1=\"4.5\" y2=\"11.5\"/><circle class=\"ds-rail-mid\" cx=\"197.7\" cy=\"8.0\" r=\"3.6\"/></svg></div><p class=\"ds-rail-meta\"><span class=\"ds-rail-nowrap\">Model: 65% likely to add value</span>&nbsp;· <span class=\"ds-rail-nowrap\">record: moderate evidence</span>&nbsp;· <span class=\"ds-rail-nowrap\">as managers' capacity allows</span></p></li><li class=\"ds-rail-item\"><span class=\"ds-rail-rank\">2</span><p class=\"ds-rail-name\"><a href=\"#insights\">Tilt towards Hedge funds, away from Private credit</a></p><p class=\"ds-rail-worth\"><b>+$0.6m</b> a year expected&nbsp;· <span class=\"ds-rail-nowrap\">80% range $0.1m to $1.1m</span></p><div class=\"ds-rail-bar\" aria-hidden=\"true\"><svg class=\"ds-rail-svg\" viewBox=\"0 0 350 16\" width=\"350\" height=\"16\" aria-hidden=\"true\" focusable=\"false\"><line class=\"ds-rail-track\" x1=\"5\" x2=\"345\" y1=\"8.0\" y2=\"8.0\"/><line class=\"ds-rail-zero\" x1=\"61.7\" x2=\"61.7\" y1=\"3.0\" y2=\"13.0\"/><line class=\"ds-rail-range\" x1=\"73.0\" x2=\"186.3\" y1=\"8.0\" y2=\"8.0\"/><line class=\"ds-rail-cap\" x1=\"73.0\" x2=\"73.0\" y1=\"4.5\" y2=\"11.5\"/><line class=\"ds-rail-cap\" x1=\"186.3\" x2=\"186.3\" y1=\"4.5\" y2=\"11.5\"/><circle class=\"ds-rail-mid\" cx=\"129.7\" cy=\"8.0\" r=\"3.6\"/></svg></div><p class=\"ds-rail-meta\"><span class=\"ds-rail-nowrap\">Model: 78% likely to add value</span>&nbsp;· <span class=\"ds-rail-nowrap\">record: moderate evidence</span>&nbsp;· <span class=\"ds-rail-nowrap\">over several years</span></p></li><li class=\"ds-rail-item\"><span class=\"ds-rail-rank\">3</span><p class=\"ds-rail-name\"><a href=\"#insights\">Index or replace the active managers in International equities</a></p><p class=\"ds-rail-worth\"><b>+$0.4m</b> a year expected if indexed&nbsp;· <span class=\"ds-rail-nowrap\">80% range −$0.2m to $0.9m</span></p><div class=\"ds-rail-bar\" aria-hidden=\"true\"><svg class=\"ds-rail-svg\" viewBox=\"0 0 350 16\" width=\"350\" height=\"16\" aria-hidden=\"true\" focusable=\"false\"><line class=\"ds-rail-track\" x1=\"5\" x2=\"345\" y1=\"8.0\" y2=\"8.0\"/><line class=\"ds-rail-zero\" x1=\"61.7\" x2=\"61.7\" y1=\"3.0\" y2=\"13.0\"/><line class=\"ds-rail-range\" x1=\"39.0\" x2=\"163.7\" y1=\"8.0\" y2=\"8.0\"/><line class=\"ds-rail-cap\" x1=\"39.0\" x2=\"39.0\" y1=\"4.5\" y2=\"11.5\"/><line class=\"ds-rail-cap\" x1=\"163.7\" x2=\"163.7\" y1=\"4.5\" y2=\"11.5\"/><circle class=\"ds-rail-mid\" cx=\"107.0\" cy=\"8.0\" r=\"3.6\"/></svg></div><p class=\"ds-rail-meta\"><span class=\"ds-rail-nowrap\">Model: 55% likely to add value</span>&nbsp;· <span class=\"ds-rail-nowrap\">record: weak evidence</span>&nbsp;· <span class=\"ds-rail-nowrap\">within weeks</span></p></li></ol><p class=\"ds-rail-foot\">For the CIO to decide. Estimates before transition costs and tax.</p></aside>",
+      "css": ".ds-rail { max-width: 25.5rem; padding: 0.75rem 0.95rem 0.8rem; border-radius: 4px; background: var(--ink, #003366); color: var(--on-navy, #ffffff); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-variant-numeric: tabular-nums lining-nums; } .ds-rail p { margin: 0; } .ds-rail-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-bottom: 0.45rem; } .ds-rail-title { margin: 0; color: var(--on-navy, #ffffff); font-family: var(--display, Raleway, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-size: var(--size-3, 1.0625rem); font-weight: 700; line-height: 1.25; } .ds-rail-asof { color: var(--on-navy-2, #c9d6e6); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-size: var(--size-0, 0.8125rem); font-weight: 400; } .ds-rail-more { margin-left: auto; color: var(--on-navy-2, #c9d6e6); font-size: var(--size-0, 0.8125rem); text-decoration: none; white-space: nowrap; } .ds-rail-more::after { content: \"\\00a0\\2192\"; } .ds-rail-more:hover { color: var(--on-navy, #ffffff); text-decoration: underline; } .ds-rail a:focus-visible { outline: 2px solid var(--on-navy, #ffffff); outline-offset: 2px; } .ds-rail-list { margin: 0; padding: 0; list-style: none; } .ds-rail-item { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); column-gap: 0.35rem; padding: 0.55rem 0; border-top: 1px solid rgba(255, 255, 255, 0.18); } .ds-rail-rank { grid-row: span 4; color: var(--sky, #53b7e8); font-family: var(--display, Raleway, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-size: 1.35rem; font-variant-numeric: lining-nums; font-weight: 700; line-height: 1.1; } .ds-rail-name { color: var(--on-navy, #ffffff); font-size: var(--size-1, 0.875rem); font-weight: 600; line-height: 1.35; } .ds-rail-name a { color: inherit; text-decoration: none; } .ds-rail-name a:hover { text-decoration: underline; } .ds-rail .ds-rail-worth { margin: 0.2rem 0 0; color: var(--on-navy-2, #c9d6e6); font-size: var(--size-0, 0.8125rem); line-height: 1.4; } .ds-rail-worth b { color: var(--on-navy-ahead, #53b7e8); font-family: var(--display, Raleway, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-weight: 700; } .ds-rail-worth b.ds-rail-behind { color: var(--on-navy-behind, #ff9a9c); } .ds-rail-nowrap { white-space: nowrap; } .ds-rail-bar { margin-top: 0.3rem; } .ds-rail-svg { display: block; width: 100%; height: 16px; overflow: visible; } .ds-rail-track { stroke: rgba(255, 255, 255, 0.22); stroke-width: 1; } .ds-rail-zero { stroke: rgba(255, 255, 255, 0.5); stroke-width: 1; } .ds-rail-range { stroke: var(--sky, #53b7e8); stroke-width: 2.5; } .ds-rail-cap { stroke: var(--sky, #53b7e8); stroke-width: 1.5; } .ds-rail-mid { fill: var(--on-navy, #ffffff); } .ds-rail .ds-rail-meta { margin: 0.15rem 0 0; color: var(--on-navy-2, #c9d6e6); font-size: var(--size-0, 0.8125rem); line-height: 1.4; } .ds-rail .ds-rail-foot { margin: 0.4rem 0 0; color: var(--on-navy-2, #c9d6e6); font-size: var(--size-0, 0.8125rem); line-height: 1.4; }"
     },
     {
-      "name": "Month Statement",
+      "name": "Watch List",
       "kind": "custom",
-      "refersTo": "statement-lead",
-      "description": "The climate statement: a lead sentence and plain follow-ons. A figure and its word form one unit in the display face, in blue or vermillion for net alpha. Placeholder figures only.",
-      "html": "<div class=\"ds-statement\"><p class=\"ds-lead\">The month finished <span class=\"ds-fig ds-ahead\">ahead by 0.30pp</span> of its benchmark.</p><p class=\"ds-next\">Over the financial year to date, net alpha is <span class=\"ds-fig ds-behind\">behind by 0.20pp</span>.</p></div>",
-      "css": ".ds-statement { font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-lead { margin: 0 0 0.6rem; max-width: 40ch; font-size: clamp(1.3rem, 1.05rem + 1.1vw, 1.95rem); line-height: 1.28; } .ds-next { margin: 0; max-width: 52ch; color: var(--ink-2, #4f4f4c); font-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem); line-height: 1.45; } .ds-fig { font-family: var(--display, Bahnschrift, \"DIN Alternate\", \"Segoe UI\", system-ui, sans-serif); font-weight: 600; white-space: nowrap; } .ds-ahead { color: var(--ahead, #0a62a0); } .ds-behind { color: var(--behind, #ad4400); }"
+      "refersTo": "overview-card",
+      "description": "A front-page panel of short lines, most pressing first, each led by its shape mark (a red diamond to act, an amber ring to watch, a grey square to note, a blue dot for information) with the word hidden for screen readers, and each linked to the tab that explains it. A key beside the heading names the marks on the list. While the month is provisional, a figure that stands out from its record is named and flagged to confirm. When nothing needs action, the panel says so in one plain line with a blue dot, no link and no key. The figures are illustrative, not the fund's.",
+      "html": "<div class=\"ds-watch-stage\"><section class=\"ds-watch\" aria-label=\"Watch list\"><div class=\"ds-watch-head\"><h2 class=\"ds-watch-title\">Watch list</h2><span class=\"ds-watch-key\" aria-hidden=\"true\"><span><span class=\"ds-watch-mark ds-watch-act\"></span>Act</span><span><span class=\"ds-watch-mark ds-watch-watch\"></span>Watch</span></span></div><ul class=\"ds-watch-list\"><li><span class=\"ds-watch-mark ds-watch-act\" aria-hidden=\"true\"></span><span><span class=\"ds-watch-vh\">Act: </span><a href=\"#attribution\">Private credit <span class=\"ds-watch-fig ds-watch-ahead\">+0.90%</span> in November against <span class=\"ds-watch-fig\">+0.48%</span> for its benchmark: 3.4 standard deviations from its average month. Unlisted, so a daily estimate: confirm before quoting.</a></span></li><li><span class=\"ds-watch-mark ds-watch-act\" aria-hidden=\"true\"></span><span><span class=\"ds-watch-vh\">Act: </span><a href=\"#portfolio\">Private credit is at <span class=\"ds-watch-fig ds-watch-behind\">12.0%</span>, above its IRMP range.</a></span></li><li><span class=\"ds-watch-mark ds-watch-watch\" aria-hidden=\"true\"></span><span><span class=\"ds-watch-vh\">Watch: </span><a href=\"#returns\">Infrastructure: <span class=\"ds-watch-fig ds-watch-behind\">−0.30pp a year</span> over 3 years against a benchmark partly of inflation or cash plus a margin, so some of the gap is the market: one for the asset class review.</a></span></li><li><span class=\"ds-watch-mark ds-watch-watch\" aria-hidden=\"true\"></span><span><span class=\"ds-watch-vh\">Watch: </span><a href=\"#portfolio\">Property is at <span class=\"ds-watch-fig\">8.5%</span>, near the ceiling of its IRMP range.</a></span></li></ul></section><section class=\"ds-watch\" aria-label=\"Watch list, a clear month\"><div class=\"ds-watch-head\"><h2 class=\"ds-watch-title\">Watch list, a clear month</h2></div><ul class=\"ds-watch-list\"><li><span class=\"ds-watch-mark ds-watch-info\" aria-hidden=\"true\"></span><span><span class=\"ds-watch-vh\">For information: </span>Nothing needs action this month: every asset class is inside its IRMP range and net alpha over 3 years meets the IRMP's target.</span></li></ul></section></div>",
+      "css": ".ds-watch-stage { display: grid; gap: 0.75rem; padding: 0.75rem; background: var(--canvas, #f5f8fc); } .ds-watch { max-width: 25.5rem; padding: 0.7rem 0.9rem 0.75rem; border: 1px solid var(--hair-2, #e5e5e5); border-radius: 4px; background: var(--paper, #ffffff); color: var(--ink, #003366); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-variant-numeric: tabular-nums lining-nums; } .ds-watch-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; margin-bottom: 0.35rem; } .ds-watch-title { margin: 0; font-family: var(--display, Raleway, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-size: var(--size-2, 0.9375rem); font-weight: 700; line-height: 1.25; } .ds-watch-key { display: flex; gap: 0.6rem; margin-left: auto; color: var(--ink-3, #6d6e71); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-size: var(--size-0, 0.8125rem); font-weight: 400; } .ds-watch-key .ds-watch-mark { display: inline-block; margin: 0 0.3em 0 0; vertical-align: middle; } .ds-watch-list { margin: 0; padding: 0; list-style: none; } .ds-watch-list li { display: grid; grid-template-columns: 0.75rem minmax(0, 1fr); column-gap: 0.45rem; padding: 0.4rem 0; border-top: 1px solid var(--hair-2, #e5e5e5); color: var(--ink-2, #515254); font-size: var(--size-0, 0.8125rem); line-height: 1.4; } .ds-watch-list li:first-child { padding-top: 0.1rem; border-top: 0; } .ds-watch-list a { color: inherit; text-decoration: none; } .ds-watch-list a:hover { color: var(--ink, #003366); text-decoration: underline; } .ds-watch-list a:focus-visible { outline: 2px solid var(--focus, var(--blue, #0098dd)); outline-offset: 2px; } .ds-watch-fig { color: var(--ink, #003366); font-weight: 600; white-space: nowrap; } .ds-watch-ahead { color: var(--ahead, #0072bc); } .ds-watch-behind { color: var(--behind, #ac1f23); } .ds-watch-mark { display: block; box-sizing: border-box; width: 0.6rem; height: 0.6rem; margin-top: 0.3em; } .ds-watch-act { background: var(--behind-bar, #d22627); transform: rotate(45deg) scale(0.8); } .ds-watch-watch { border: 2px solid var(--watch, #a97c00); border-radius: 50%; } .ds-watch-note { background: var(--even, #8c8d90); transform: scale(0.75); } .ds-watch-info { border-radius: 50%; background: var(--blue, #0098dd); transform: scale(0.7); } .ds-watch-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }"
     },
     {
-      "name": "Periods Table",
+      "name": "Tooltip",
+      "kind": "custom",
+      "refersTo": "tooltip",
+      "description": "One navy tooltip for the page, up to 22rem wide with a 3px corner and the page's only drop shadow: the figure and its basis first, then a line in the pale blue-grey that explains it. Over the navy rail it turns white with a navy edge. The figures are illustrative, not the fund's.",
+      "html": "<div class=\"ds-tip-demo\"><p class=\"ds-tip-host\">Net alpha, 3 years: <span class=\"ds-tip-trigger\" tabindex=\"0\" aria-describedby=\"ds-tip-1\">+0.60pp a year</span></p><div class=\"ds-tip\" role=\"tooltip\" id=\"ds-tip-1\"><p>Net alpha, 3 years, to Nov, provisional: +0.60pp a year. Official to Oct: +0.55pp, meeting the IRMP target.</p><p>The line is net alpha over 3 years, a year, at each month of the last three years; the dashes are the IRMP's target.</p></div><div class=\"ds-tip-stage\"><div class=\"ds-tip ds-tip-on-navy\" role=\"tooltip\"><p>Let the managers in Australian equities take up to 1.3 times their active risk, and run Australian bonds closer to the index, so the fund's active risk stays about the same.</p><p>What would change the call: if the alpha in Australian equities does not grow with more risk, because of managers' capacity or because it is market exposure rather than skill. Model estimate, before transition costs and tax.</p></div></div></div>",
+      "css": ".ds-tip-demo { display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; color: var(--ink, #003366); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-size: var(--size-0, 0.8125rem); font-variant-numeric: tabular-nums lining-nums; } .ds-tip-host { margin: 0; } .ds-tip-trigger { text-decoration: underline dotted var(--ink-3, #6d6e71); text-underline-offset: 3px; cursor: help; } .ds-tip-trigger:hover { text-decoration-color: var(--ink, #003366); } .ds-tip-trigger:focus-visible { outline: 2px solid var(--focus, var(--blue, #0098dd)); outline-offset: 2px; } .ds-tip { max-width: 22rem; padding: 0.45rem 0.6rem; border-radius: 3px; background: var(--ink, #003366); color: var(--on-navy, #ffffff); font-size: var(--size-0, 0.8125rem); line-height: 1.4; box-shadow: 0 4px 14px rgba(0, 25, 60, 0.28); } .ds-tip p { margin: 0; } .ds-tip p + p { margin-top: 0.2rem; color: var(--on-navy-2, #c9d6e6); } .ds-tip-stage { padding: 1rem; border-radius: 4px; background: var(--ink, #003366); } .ds-tip-on-navy { border: 1px solid var(--ink, #003366); background: var(--paper, #ffffff); color: var(--ink, #003366); } .ds-tip-on-navy p + p { color: var(--ink-2, #515254); }"
+    },
+    {
+      "name": "Asset Classes Table",
       "kind": "custom",
       "refersTo": "table-cell",
-      "description": "The ruled table of return, benchmark and net alpha for the month, year to date, one year and three years. Status carries a sign and a word; a hanging mark flags a figure not published directly.",
-      "html": "<table class=\"ds-table\"><thead><tr><th scope=\"col\" class=\"ds-text\">Period</th><th scope=\"col\">Return<span class=\"ds-sub\">%</span></th><th scope=\"col\">Benchmark<span class=\"ds-sub\">%</span></th><th scope=\"col\">Net alpha<span class=\"ds-sub\">percentage points</span></th></tr></thead><tbody><tr><th scope=\"row\">Month</th><td>0.00</td><td>0.00</td><td><span class=\"ds-ahead\">+0.30&nbsp;<span class=\"ds-word\">ahead</span></span></td></tr><tr><th scope=\"row\">Financial year to date</th><td>0.00</td><td>0.00</td><td><span class=\"ds-behind\">&minus;0.20&nbsp;<span class=\"ds-word\">behind</span></span></td></tr></tbody></table>",
-      "css": ".ds-table { font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-table { border-collapse: collapse; width: 100%; font-size: var(--size-1, 0.875rem); } .ds-table th, .ds-table td { padding: 0.45rem 0.75rem 0.45rem 0; text-align: right; vertical-align: baseline; border-bottom: 1px solid var(--hair-2, #ebebe6); white-space: nowrap; } .ds-table th:last-child, .ds-table td:last-child { padding-right: 0; } .ds-table thead th { font-size: var(--size-0, 0.8125rem); font-weight: 600; color: var(--ink-2, #4f4f4c); border-bottom: 1px solid var(--ink, #1b1b1b); vertical-align: bottom; white-space: normal; line-height: 1.3; } .ds-table .ds-text, .ds-table tbody th { text-align: left; } .ds-table tbody th { font-weight: 600; } .ds-table tfoot th, .ds-table tfoot td { border-top: 1px solid var(--ink, #1b1b1b); border-bottom: 0; font-weight: 600; } .ds-table tfoot th { text-align: left; } .ds-sub { display: block; font-weight: 400; font-size: var(--size-0, 0.8125rem); white-space: normal; } .ds-ahead { color: var(--ahead, #0a62a0); } .ds-behind { color: var(--behind, #ad4400); } .ds-word { font-size: var(--size-0, 0.8125rem); } .ds-mark { font-size: 0.72em; line-height: 0; margin-left: 0.15em; font-weight: 600; color: var(--ink-2, #4f4f4c); }"
-    },
-    {
-      "name": "Net Alpha Bars",
-      "kind": "custom",
-      "refersTo": "status-ahead",
-      "description": "Monthly net alpha as bars about a zero line with a trailing mean line. The chosen month is outlined and carries a marker above the bar. Synthetic data.",
-      "html": "<svg class=\"ds-bars\" viewBox=\"0 0 240 90\" width=\"240\" height=\"90\" role=\"img\" aria-label=\"Sample net alpha bars\"><line class=\"ds-zero\" x1=\"30\" x2=\"236\" y1=\"45\" y2=\"45\"/><rect class=\"ds-bar-ahead\" x=\"40\" y=\"25\" width=\"10\" height=\"20\"/><rect class=\"ds-bar-behind\" x=\"60\" y=\"45\" width=\"10\" height=\"14\"/><rect class=\"ds-bar-ahead\" x=\"80\" y=\"33\" width=\"10\" height=\"12\"/><rect class=\"ds-bar-behind\" x=\"100\" y=\"45\" width=\"10\" height=\"24\"/><rect class=\"ds-bar-ahead ds-current\" x=\"120\" y=\"29\" width=\"10\" height=\"16\"/><path class=\"ds-marker\" d=\"M125 22 l-4.5 -7 h9 z\"/><line class=\"ds-mean\" x1=\"30\" x2=\"236\" y1=\"44\" y2=\"44\"/><text x=\"26\" y=\"48\" text-anchor=\"end\">0</text></svg>",
-      "css": ".ds-bars { display: block; font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; } .ds-bars text { font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); font-size: 11px; fill: var(--ink-2, #4f4f4c); } .ds-zero { stroke: var(--ink-2, #4f4f4c); stroke-width: 1; } .ds-bar-ahead { fill: var(--ahead, #0a62a0); } .ds-bar-behind { fill: var(--behind, #ad4400); } .ds-current { stroke: var(--ink, #1b1b1b); stroke-width: 1.5; } .ds-marker { fill: var(--ink, #1b1b1b); } .ds-mean { stroke: var(--ink, #1b1b1b); stroke-width: 1.5; stroke-dasharray: 3 2; }"
-    },
-    {
-      "name": "Attribution Rows",
-      "kind": "custom",
-      "refersTo": "table-cell",
-      "description": "Waterfall rows: each part's contribution to net alpha as an ahead, behind or level bar, with a ringed total. Synthetic data.",
-      "html": "<div class=\"ds-wf\"><div class=\"ds-wf-row\"><span class=\"ds-wf-name\">Equities</span><svg width=\"140\" height=\"20\" aria-hidden=\"true\"><rect class=\"ds-wf-ahead\" x=\"70\" y=\"3\" width=\"30\" height=\"14\"/></svg><span class=\"ds-wf-val ds-ahead\">+0.30</span></div><div class=\"ds-wf-row\"><span class=\"ds-wf-name\">Defensive</span><svg width=\"140\" height=\"20\" aria-hidden=\"true\"><rect class=\"ds-wf-behind\" x=\"50\" y=\"3\" width=\"20\" height=\"14\"/></svg><span class=\"ds-wf-val ds-behind\">&minus;0.20</span></div><div class=\"ds-wf-row ds-wf-total\"><span class=\"ds-wf-name\">Net alpha</span><svg width=\"140\" height=\"20\" aria-hidden=\"true\"><rect class=\"ds-wf-ahead ds-ring\" x=\"70\" y=\"3\" width=\"10\" height=\"14\"/></svg><span class=\"ds-wf-val ds-ahead\">+0.10</span></div></div>",
-      "css": ".ds-wf { font-family: var(--font, \"Segoe UI\", system-ui, -apple-system, \"Helvetica Neue\", Arial, sans-serif); color: var(--ink, #1b1b1b); line-height: 1.5; font-variant-numeric: tabular-nums lining-nums; font-kerning: normal; font-size: var(--size-1, 0.875rem); } .ds-wf-row { display: grid; grid-template-columns: 8rem 140px 4rem; align-items: center; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid var(--hair-2, #ebebe6); } .ds-wf-total { border-top: 1px solid var(--ink, #1b1b1b); border-bottom: 0; font-weight: 600; } .ds-wf-val { text-align: right; } .ds-wf-ahead { fill: var(--ahead, #0a62a0); } .ds-wf-behind { fill: var(--behind, #ad4400); } .ds-ring { stroke: var(--ink, #1b1b1b); stroke-width: 1.5; } .ds-ahead { color: var(--ahead, #0a62a0); } .ds-behind { color: var(--behind, #ad4400); }"
+      "description": "The front page's compact ruled table: 13px tabular figures, a semibold Graphite head closed by a 1px navy rule, and a range glyph per class (a Mist band, a navy tick for the strategic weight, and the weight as a navy dot, an amber dot in an amber ring near an edge, or a red triangle outside, with an arrow to a suggested weight). The figures are illustrative, not the fund's.",
+      "html": "<div class=\"ds-rt-wrap\"><table class=\"ds-rt\"><caption class=\"ds-rt-vh\">Asset classes at Oct</caption><thead><tr><th rowspan=\"2\" scope=\"col\" class=\"ds-rt-left\">Asset class</th><th rowspan=\"2\" scope=\"col\">Weight<span class=\"ds-rt-sub\">%</span></th><th rowspan=\"2\" scope=\"col\" class=\"ds-rt-glyph ds-rt-left\">Weight in IRMP range</th><th colspan=\"2\" scope=\"colgroup\" class=\"ds-rt-group\">Net alpha pp</th><th rowspan=\"2\" scope=\"col\" class=\"ds-rt-left\">Fees<span class=\"ds-rt-sub\">alpha vs fee</span></th><th rowspan=\"2\" scope=\"col\">Risk<span class=\"ds-rt-sub\">TE share</span></th></tr><tr><th scope=\"col\">FYTD</th><th scope=\"col\">3&nbsp;years<span class=\"ds-rt-sub\">a year</span></th></tr></thead><tbody><tr><th scope=\"row\" class=\"ds-rt-left\"><span class=\"ds-rt-sw ds-rt-eq\" aria-hidden=\"true\"></span><a href=\"#classes\">Australian equities</a></th><td>20.0<span class=\"ds-rt-vh\">, inside its range</span></td><td class=\"ds-rt-glyph\"><svg class=\"ds-rt-svg\" viewBox=\"0 0 120 20\" width=\"120\" height=\"20\" aria-hidden=\"true\" focusable=\"false\"><line class=\"ds-rt-track\" x1=\"6\" x2=\"114\" y1=\"10.0\" y2=\"10.0\"/><rect class=\"ds-rt-band\" x=\"24.0\" y=\"6.0\" width=\"72.0\" height=\"8\" rx=\"1\"/><line class=\"ds-rt-saa\" x1=\"57.6\" x2=\"57.6\" y1=\"3.0\" y2=\"17.0\"/><circle class=\"ds-rt-dot\" cx=\"48.0\" cy=\"10.0\" r=\"4\"/></svg></td><td class=\"ds-rt-ahead\">+0.30</td><td class=\"ds-rt-ahead\">+0.40</td><td class=\"ds-rt-left ds-rt-ahead\">Earning</td><td>30%</td></tr><tr><th scope=\"row\" class=\"ds-rt-left\"><span class=\"ds-rt-sw ds-rt-real\" aria-hidden=\"true\"></span><a href=\"#classes\">Property</a></th><td>8.5<span class=\"ds-rt-vh\">, near the top of its range</span></td><td class=\"ds-rt-glyph\"><svg class=\"ds-rt-svg\" viewBox=\"0 0 120 20\" width=\"120\" height=\"20\" aria-hidden=\"true\" focusable=\"false\"><line class=\"ds-rt-track\" x1=\"6\" x2=\"114\" y1=\"10.0\" y2=\"10.0\"/><rect class=\"ds-rt-band\" x=\"24.0\" y=\"6.0\" width=\"72.0\" height=\"8\" rx=\"1\"/><line class=\"ds-rt-saa\" x1=\"67.2\" x2=\"67.2\" y1=\"3.0\" y2=\"17.0\"/><circle class=\"ds-rt-ring\" cx=\"88.8\" cy=\"10.0\" r=\"6.5\"/><circle class=\"ds-rt-dot ds-rt-near\" cx=\"88.8\" cy=\"10.0\" r=\"4\"/></svg></td><td>+0.05</td><td class=\"ds-rt-behind\">−0.10</td><td class=\"ds-rt-left\">Too early</td><td>10%</td></tr><tr><th scope=\"row\" class=\"ds-rt-left\"><span class=\"ds-rt-sw ds-rt-alt\" aria-hidden=\"true\"></span><a href=\"#classes\">Private credit</a></th><td>12.0<span class=\"ds-rt-vh\">, outside its range; the suggested mix moves it back inside</span></td><td class=\"ds-rt-glyph\"><svg class=\"ds-rt-svg\" viewBox=\"0 0 120 20\" width=\"120\" height=\"20\" aria-hidden=\"true\" focusable=\"false\"><line class=\"ds-rt-track\" x1=\"6\" x2=\"114\" y1=\"10.0\" y2=\"10.0\"/><rect class=\"ds-rt-band\" x=\"22.2\" y=\"6.0\" width=\"64.8\" height=\"8\" rx=\"1\"/><line class=\"ds-rt-saa\" x1=\"54.6\" x2=\"54.6\" y1=\"3.0\" y2=\"17.0\"/><line class=\"ds-rt-move\" x1=\"97.8\" x2=\"85.6\" y1=\"10.0\" y2=\"10.0\"/><path class=\"ds-rt-head\" d=\"M81.6 10.0l5 -3.5v7z\"/><path class=\"ds-rt-dot ds-rt-out\" d=\"M97.8 5.0l5 9h-10z\"/></svg></td><td class=\"ds-rt-behind\">−0.30</td><td class=\"ds-rt-behind\">−0.20</td><td class=\"ds-rt-left ds-rt-behind\">Below fee</td><td>25%</td></tr></tbody></table><p class=\"ds-rt-key\">Fees in <span class=\"ds-rt-ahead\">blue</span> or <span class=\"ds-rt-behind\">red</span>: alpha before fees covered, or fell short of, the fee, on moderate or strong evidence.</p></div>",
+      "css": ".ds-rt-wrap { max-width: 46rem; color: var(--ink, #003366); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); } .ds-rt { width: 100%; border-collapse: collapse; font-size: var(--size-0, 0.8125rem); font-variant-numeric: tabular-nums lining-nums; } .ds-rt th, .ds-rt td { padding: 0.26rem 0.6rem 0.26rem 0; border-bottom: 1px solid var(--hair-2, #e5e5e5); line-height: 1.3; text-align: right; vertical-align: baseline; white-space: nowrap; } .ds-rt th:last-child, .ds-rt td:last-child { padding-right: 0; } .ds-rt thead th { padding-top: 0; padding-bottom: 0.3rem; border-bottom: 1px solid var(--ink, #003366); color: var(--ink-2, #515254); font-weight: 600; vertical-align: bottom; white-space: normal; } .ds-rt thead th.ds-rt-group { border-bottom-color: var(--hair, #bfbfbf); text-align: center; } .ds-rt tbody th { font-weight: 400; } .ds-rt .ds-rt-left { text-align: left; } .ds-rt tbody tr:hover { background: var(--canvas, #f5f8fc); } .ds-rt a { color: inherit; text-decoration: none; } .ds-rt a:hover { text-decoration: underline; } .ds-rt a:focus-visible { outline: 2px solid var(--focus, var(--blue, #0098dd)); outline-offset: 2px; } .ds-rt-sub { display: block; color: var(--ink-2, #515254); font-weight: 400; } .ds-rt .ds-rt-glyph { width: 24%; min-width: 6.5rem; vertical-align: middle; } .ds-rt-svg { display: block; width: 100%; height: 18px; overflow: visible; } .ds-rt-sw { display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.4em; background: var(--sw, var(--ink-3, #6d6e71)); } .ds-rt-eq { --sw: var(--fam-equities, #33829f); } .ds-rt-real { --sw: var(--fam-real, #55995c); } .ds-rt-alt { --sw: var(--fam-alternatives, #624d63); } .ds-rt-ahead { color: var(--ahead, #0072bc); } .ds-rt-behind { color: var(--behind, #ac1f23); } .ds-rt-track { stroke: var(--hair, #bfbfbf); stroke-width: 1; } .ds-rt-band { fill: var(--mist, #badaf3); stroke: var(--ink-3, #6d6e71); stroke-width: 1; } .ds-rt-saa { stroke: var(--ink, #003366); stroke-width: 1.5; } .ds-rt-move { stroke: var(--ink-2, #515254); stroke-width: 1.2; } .ds-rt-head { fill: var(--ink-2, #515254); } .ds-rt-dot { fill: var(--ink, #003366); } .ds-rt-ring { fill: none; stroke: var(--watch, #a97c00); stroke-width: 1.5; } .ds-rt-dot.ds-rt-near { fill: var(--watch, #a97c00); } .ds-rt-dot.ds-rt-out { fill: var(--behind-bar, #d22627); } .ds-rt-key { margin: 0.4rem 0 0; color: var(--ink-2, #515254); font-size: var(--size-0, 0.8125rem); line-height: 1.4; } .ds-rt-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }"
     }
   ],
   "narrative": {
-    "northStar": "The Climate Statement",
-    "overview": "The page reads the way a weather service reads a month: one plain-language statement of how the month went against its normal, then the evidence. Net alpha is the anomaly and the benchmark is the normal. A paper ground, near-black ink and hairline rules carry the structure. Blue and vermillion appear only where net alpha is ahead of or behind the benchmark, and every use of them also carries a sign or a word, so the page survives black-and-white print.\n\nThe density is that of a working report. Tables are compact, sections are 3.5rem apart under a 2px ink rule, and charts are hand-built SVG with direct labels. One chosen month drives the whole page, so the statement, the periods table, the attribution and the highlighted bar always agree. There is one motion, a short fade when the month changes.\n\nThis is an unconfirmed builder direction. It was chosen autonomously during the build, not with the user, and he has not confirmed it. Everything below records what the build does, not what was planned.",
+    "northStar": "The Committee Front Sheet",
+    "overview": "The dashboard opens on one landscape page that an investment committee can read in a minute. It says how far ahead of its benchmark the fund is after fees, where that came from, what it cost in fees and risk, where each asset class sits in its IRMP range, and the three decisions worth making. Exceptions come first: the big figure, the red and blue marks and the watch list point at what needs a decision, and everything that is on track stays quiet. Every figure ties to the Vault, and every panel opens the tab that holds its detail.\n\nThe page wears VFMC's colours. A full-width navy bar carries the title, the tabs and the page's actions. On the front page, white panels sit on a pale blue-grey canvas with hairlines inside them; the three decisions sit on navy in a rail down the right. VFMC blue means net alpha ahead of the benchmark and VFMC red means behind, and each always comes with a sign or a word. The other five tabs keep the working-report form of earlier versions: white paper, navy ink, section rules and compact tables, now in the same VFMC colours. Charts are hand-built SVG with direct labels. The only motion is a short flash on a panel reached from the front page.\n\nThis is an unconfirmed builder direction. Ben asked for VFMC colours and styles; the specific choices below were made during the build without him, and he has not confirmed them. Everything below records what the build does.",
     "keyCharacteristics": [
-      "A written statement leads; figures inside it are set in the display face at the size of the sentence, never larger.",
-      "Ink and its greys carry the page. Blue and vermillion mean ahead and behind, and nothing else.",
-      "Structure comes from rules, alignment and type. There are no cards and no boxes around content.",
-      "One chosen month drives every figure, chart mark and sentence on the page.",
-      "Hand-built SVG charts on shared scales, with direct labels and no chart library.",
-      "Built to print: A4 landscape, legible in black and white."
+      "One screen at 1920 by 1080, full screen or in a maximised browser, and one A4 landscape sheet in print, for the whole front page.",
+      "VFMC navy carries the frame: the app bar, the decisions rail, the tooltips and the ink. VFMC blue and red carry net alpha, and nothing else carries them.",
+      "Exceptions first. A red diamond, an amber ring or a red bar marks what needs attention; in-line figures stay grey or navy.",
+      "Every figure has a tooltip with its source and basis, and every panel drills through to the tab that explains it.",
+      "Panels are white cards on the canvas on the front page only. The other tabs divide with rules, not boxes.",
+      "One chosen month drives every figure, chart mark and sentence. Fees, the asset mix and the decisions rest on the last official month at or before it, never on a provisional estimate.",
+      "Hand-built SVG charts on shared scales, with direct labels and no chart library, web font or script from the web."
     ],
     "rules": [
       {
         "name": "The Net-Alpha-Owns-the-Pair Rule",
-        "body": "Ahead Blue and Behind Vermillion mark net alpha and its parts only: never links, headings, buttons, selection, focus or decoration.",
+        "body": "Blue and red mark net alpha and its parts, and a class outside its range: never links, headings, buttons or decoration. VFMC Blue also draws the chosen tab's rule, the focus ring and the drill flash, which are brand marks, not figures.",
         "section": "colors"
       },
       {
         "name": "The Sign-and-Word Rule",
-        "body": "The pair is almost indistinguishable to some eyes (about 1.1:1 between the two), so colour never travels alone. Every coloured figure carries its sign (+, or a true minus −) or a word such as \"ahead\", \"behind\" or \"in line\".",
+        "body": "Ahead Blue and Behind Red are only about 1.4:1 apart, so colour never travels alone. Every coloured figure carries its sign (+, or a true minus −) or a word such as \"ahead\", \"behind\" or \"in line\".",
+        "section": "colors"
+      },
+      {
+        "name": "The Shape-Too Rule",
+        "body": "A mark that says how urgent something is has a shape as well as a colour: act is a red diamond, watch an amber ring, note a grey square and information a blue dot. A class's weight is a navy dot inside its range, an amber dot in an amber ring near an edge and a red triangle outside it, with words in its tooltip.",
         "section": "colors"
       },
       {
         "name": "The Families-Step-Aside Rule",
-        "body": "Asset-class hues keep clear of blue and vermillion. The overlay and VIF, which are not tilts, are drawn hollow or hatched so they read as a different kind of thing.",
+        "body": "Asset-class hues keep clear of the blue and red. The overlay and VIF, which are not tilts, are drawn hollow, in outline, so they read as a different kind of thing; hatching is kept for provisional figures.",
         "section": "colors"
       },
       {
         "name": "The Two-Voices Rule",
-        "body": "The display face is for headings and for the figures inside the statement only. Tables, notes, controls and charts stay in the body face.",
+        "body": "Raleway is for headings, the hero and tile figures, the decision ranks and worths, the figures inside a statement and the \"Provisional\" label. Tables, notes, controls, tooltips and charts stay in Arial.",
         "section": "typography"
       },
       {
         "name": "The Tabular Figures Rule",
-        "body": "Every figure uses tabular lining numerals, right-aligned in its column, with a true minus (−) for negatives and an explicit + on a positive net alpha.",
+        "body": "Every figure uses tabular lining numerals, right-aligned in its column, with a true minus (−) for negatives and an explicit + on a positive net alpha or a dollar figure coloured by its sign.",
         "section": "typography"
       },
       {
+        "name": "The One-Sheet Rule",
+        "body": "The front page prints on one A4 landscape sheet at 72% scale, laid out as it is on a desktop with the rail fixed at 24rem. On paper the attribution takes a wider share of its row (the panels split 9:5:5) so its title holds one line, the headline figure keeps 12rem for its caveats, and the in-table charts are as short as in a short window. The script draws its charts at the printed width before printing, so nothing is squeezed, and the drill links, tooltips and readouts are left off the paper. Paper has no tooltips, so a printed line under the asset classes table says what share of the fund and of its tracking error the rows cover. The sheet drops the page's bottom padding, which Chrome would otherwise keep with the panels, pushing them all onto a second sheet.",
+        "section": "layout"
+      },
+      {
+        "name": "The Exceptions-First Rule",
+        "body": "What needs a decision is marked and ranked; what is on track is quiet. A front-page panel earns its place by answering a committee question, not by showing data.",
+        "section": "layout"
+      },
+      {
         "name": "The Statement-First Rule",
-        "body": "The sentence that says how the month went comes before any chart or table, and it is built from the same figures the periods table shows.",
+        "body": "On the Returns tab, the sentence that says how the month went comes before any chart or table, and it is built from the same figures the periods table shows.",
         "section": "layout"
       },
       {
-        "name": "The Single Column Rule",
-        "body": "Nothing is centred within the column and nothing breaks out of it.",
-        "section": "layout"
-      },
-      {
-        "name": "The Flat Page Rule",
-        "body": "Inset marks that show state are the only box-shadows. No drop shadows, glows or elevation.",
+        "name": "The Flat-Panels Rule",
+        "body": "Panels never cast shadows. Inset marks that show state, the bar's bleed and the tooltip are the only box-shadows.",
         "section": "elevation"
       },
       {
-        "name": "The Rules-Not-Boxes Rule",
-        "body": "Divide with a horizontal rule: 2px ink for sections, 1px ink inside a table, 1px Hairline between peers. Tints are for data (bands, heat cells) and state (hover, the current row), never for panels.",
+        "name": "The Four-Corners Rule",
+        "body": "Controls take a 2px corner, the tooltip 3px, front-page panels, tiles and the decisions rail 4px, and the trust pill is fully round. Bars, tables and plots stay square.",
         "section": "shapes"
       },
       {
-        "name": "The Square Page Rule",
-        "body": "Only controls take a corner radius, 2px. Bars, tables, plots and blocks stay square.",
+        "name": "The Rules-Inside Rule",
+        "body": "Inside a panel, and everywhere on the other tabs, divide with rules: 2px navy for sections, 1px navy under a table head, 1px Hairline or Faint Rule between peers. Tints are for data (bands, heat cells, the range band) and state (hover, the current row), never for decoration.",
         "section": "shapes"
+      },
+      {
+        "name": "The Drill-Through Rule",
+        "body": "Every front-page panel, tile, decision and watch item opens the tab that holds its detail, scrolled to the right section, which flashes once. Nothing on the front page is a dead end.",
+        "section": "components"
+      },
+      {
+        "name": "The Tooltip-Says-Where Rule",
+        "body": "A tooltip gives the figure, how it was measured and where it came from. It never holds the only copy of a figure the page needs; it explains one that is already there.",
+        "section": "components"
+      },
+      {
+        "name": "The Provisional-Is-Hatched Rule",
+        "body": "A provisional figure is never told apart by colour or tint alone. It is hatched in a chart and marked \"p\" in a table, and the note says so in words.",
+        "section": "components"
       },
       {
         "name": "The One-Chosen-Month Rule",
         "body": "One month drives the page. The chosen month is marked on every chart by an outline, a ▼ or a current-row wash, never by colour alone.",
+        "section": "components"
+      },
+      {
+        "name": "The One-Chosen-Window Rule",
+        "body": "On the Risk and Fees tabs the chosen window joins the chosen month. It is marked by a heavier line in the rolling chart, the current-row wash in the windows tables and a shaded scorecard column, never by colour alone.",
+        "section": "components"
+      },
+      {
+        "name": "The Edge-Is-Marked Rule",
+        "body": "A point drawn at a chart's edge to keep the others readable is faded, dashed and named in the legend. Its own figures are never changed.",
+        "section": "components"
+      },
+      {
+        "name": "The Label-Placement Rule",
+        "body": "A name sits beside its dot, clear of every other dot, every name already placed, the lines and the plot's edges. It tries the right, the left, small nudges, above, below and the four diagonals in turn. A name that fits nowhere is left off; the legend, the readout and the table still name it.",
+        "section": "components"
+      },
+      {
+        "name": "The Official-Month Rule",
+        "body": "Fees, the asset mix and the decisions rest on the last official month at or before the chosen one. A provisional month moves the returns and the statement, never a recommendation.",
         "section": "components"
       },
       {
@@ -603,44 +1032,47 @@
       },
       {
         "name": "The Halo Rule",
-        "body": "Words that sit over a band or a line carry a 3px paper halo, so they stay legible. Without it the band words fall to about 4:1.",
+        "body": "Words that sit over a band or a line carry a 3px white halo, so they stay legible.",
         "section": "components"
       },
       {
         "name": "The One-Motion Rule",
-        "body": "The only motion is a 200ms fade of the statement when the month changes. Reduced motion turns it off.",
+        "body": "The only motion in the content is the drill flash on the front page and a 200ms fade of the statement when the month changes on the Returns tab. Controls, the tabs among them, ease their colour over 120ms on hover; nothing else moves. Reduced motion turns all of it off.",
         "section": "components"
       }
     ],
     "dos": [
-      "**Do** pair Ahead Blue and Behind Vermillion with a sign or a word every time.",
+      "**Do** pair Ahead Blue and Behind Red with a sign or a word every time.",
+      "**Do** give every urgency mark a shape as well as a colour.",
       "**Do** set every figure in tabular lining numerals, right-aligned, with a true minus.",
-      "**Do** open each section on a 2px ink rule and divide inside it with 1px rules.",
-      "**Do** mark selection with semibold text and the inset ink underline.",
-      "**Do** keep focus a 2px ink outline offset 2px (6px around a chart).",
-      "**Do** draw charts as hand-built SVG, with direct labels.",
-      "**Do** keep a figure at the size of its sentence."
+      "**Do** keep the front page to one 1920 by 1080 screen, a maximised browser on that screen and one A4 landscape sheet; check all three after any change to it.",
+      "**Do** link every front-page panel to the tab behind it, and give every figure there a tooltip with its source.",
+      "**Do** keep focus a 2px VFMC Blue outline offset 2px (6px around a chart), and white on navy.",
+      "**Do** draw charts as hand-built SVG, with direct labels."
     ],
     "donts": [
-      "**Don't** use drop or elevation shadows, glows, or gradients as decoration. The hatched swatch is the one gradient, and it carries meaning.",
-      "**Don't** put content in cards or tinted panels.",
-      "**Don't** use blue or vermillion for links, headings, buttons, selection or focus.",
-      "**Don't** round corners past 2px or use pills.",
-      "**Don't** add a chart library, a font download or a script from the web.",
-      "**Don't** put real figures in the code, docs or design files; official figures stay in the git-ignored `data` folder."
+      "**Don't** use drop or elevation shadows on panels, glows, or gradients as decoration. Hatching, which marks a provisional figure, is the one patterned fill, and it always carries meaning.",
+      "**Don't** put content in cards on any tab but the front page.",
+      "**Don't** use the blue or red for links, headings or buttons, or set small text in VFMC Blue, Watch Amber or Level Grey.",
+      "**Don't** round corners past 4px, except the trust pill.",
+      "**Don't** add a chart library, a font download or a script from the web, or ship the VFMC logo or font files in the repository.",
+      "**Don't** put real figures or IRMP text in the code, docs or design files; official figures and the IRMP's limits stay in the git-ignored `data` folder."
     ],
     "openItems": [
-      "The direction is unconfirmed with the user.",
-      "Print has not been verified on paper or in a PDF.",
-      "On a phone, the sub-label in the clients table total row wraps to three lines.",
-      "Attribution stops at one year."
+      "The direction is unconfirmed with Ben: the colours, fonts and chart rules follow VFMC's Corporate Style Guide (March 2026) and its dashboard theme, and Raleway shows only where it is installed.",
+      "On a laptop the front page needs Ctrl and minus to fit one screen; it scrolls rather than shrinking its type.",
+      "The rail's height depends on each month's wording. In a maximised browser on a 1080p screen it has only a few pixels to spare, so a month with longer decisions or watch lines may scroll.",
+      "In print the attribution and range bars have a 7rem minimum width, so long class names wrap.",
+      "A provisional month can show a large outlier for an unlisted class, such as private credit, until the official figure arrives; the front page names it on the headline, the watch list and the trust pill, and asks for it to be confirmed before the month is quoted.",
+      "Attribution stops at one year.",
+      "These choices on the Fees, Portfolio and Insights tabs were made without Ben and await confirmation: the 3 year default fee window; the IRMP's assumptions as the default source of expected returns; 36 months of record before a verdict, a move or a decision; 70% of resamples agreeing before a move is called sure; 0.05pp a year as the cost of indexing a listed class; and 0.005pp of the fund a year as the least a decision must be worth."
     ],
     "notedWhileDocumenting": [
-      "Field Edge is about 2.3:1 against the field, below the 3:1 guideline for a control boundary.",
-      "Without the halo, band words on the washes measure about 4.3:1 (ahead) and 4.0:1 (behind).",
-      "The 1.625rem size token is defined but unused, and the 1.0625rem token is used once, on the method sub-head.",
-      "The benchmark line and its dot stroke use two hard-coded greys that are not tokens.",
-      "A `.finding .flag` rule is never applied."
+      "Field Edge is about 2.8:1 against the field, below the 3:1 guideline for a control boundary.",
+      "VFMC Blue is about 3.2:1 on white and Watch Amber about 3.8:1, so both are kept to marks, bars and rules.",
+      "The 1.625rem size token is defined but unused.",
+      "A `.finding .flag` rule is never applied.",
+      "The folded tables on the Returns tab keep collapsed borders, so their sticky heads lose the 1px navy rule as they scroll. Only the risk tie-out uses separate borders."
     ],
     "directionStatus": "Unconfirmed builder direction: chosen autonomously during the build and not confirmed by the user."
   }

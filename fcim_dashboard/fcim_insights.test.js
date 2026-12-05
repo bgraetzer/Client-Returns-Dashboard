@@ -227,6 +227,9 @@ test("active risk moves from a listed class without skill to one with it, no cla
   // Neither the plus-benchmark class nor cash takes part, whatever their figures.
   assert.ok(!card.classes.includes("IN") && !card.classes.includes("CH"));
   card.why.forEach((p) => clean(words(p)));
+  // Nor does a class another decision already covers.
+  const rest = I.riskCard(inp, ev, data.policy, data.bases["505"].total.bmv[e], ["AE"]);
+  assert.ok(!rest || !rest.classes.includes("AE"));
 });
 
 test("a tilt needs sure moves, good odds and a gain; otherwise holding the mix is the decision", () => {
@@ -281,6 +284,10 @@ test("the page keeps one decision a theme, at most three, each worth at least th
   assert.equal(new Set(page.decisions.map((c) => c.theme)).size, page.decisions.length);
   page.decisions.forEach((c) => assert.ok(c.theme === "hold" || c.dollars.mid >= material));
   assert.ok(page.decisions.some((c) => c.theme === "tilt"));
+  // No class is in two decisions: one a manager decision covers stays out of the risk decision.
+  const covered = page.decisions.filter((c) => c.theme.startsWith("managers")).flatMap((c) => c.classes);
+  assert.ok(covered.length > 0);
+  page.decisions.filter((c) => c.theme === "risk").forEach((c) => assert.ok(!c.classes.some((k) => covered.includes(k)), c.classes));
   // A tilt worth less than the material amount gives way to holding the mix, which says so.
   const small = I.build(data, "505", i, { plans: { irmp: plan({ gain: { ...plan().gain, dollars: material / 2 } }) } });
   const hold = small.decisions.find((c) => c.theme === "hold");

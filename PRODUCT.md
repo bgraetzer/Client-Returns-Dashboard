@@ -16,8 +16,9 @@ Three dashboards live in this repository:
 
 - **Existing dashboard** (`dashboard.html`): the established tool, fed by manually maintained files (`client_data.json`, `Client Returns.xlsx`). It must not be changed by work on the Vault dashboards.
 - **Vault dashboard** (`vault_dashboard/`): a separate dashboard built on official monthly returns and objectives from VFMC's BNY Data Vault, read through the VFMC Data Layer Python package. It checks the existing dashboard's history against the Vault for each client, updates to the latest official month, and projects rolling returns and required returns using inflation forecasts from Bloomberg.
-- **FCIM + VIF dashboard** (`fcim_dashboard/`): a separate dashboard for FCIM + VIF clients in aggregate, in five tabs.
-  - **Insights**, the front page, draws the top findings from every tab and ranks up to three decisions by expected value, the chance of adding value and how feasible they are.
+- **FCIM + VIF dashboard** (`fcim_dashboard/`): a separate dashboard for FCIM + VIF clients in aggregate, in six tabs.
+  - **Overview**, the front page, puts the whole fund on one screen and one printed A4 page in VFMC's colours: net alpha by period, where it came from, each asset class against its IRMP range, the top three decisions and what needs a look, with a tooltip on every figure and a link from every panel to its detail.
+  - **Insights** draws the top findings from every tab and ranks up to three decisions by expected value, the chance of adding value and how feasible they are.
   - **Returns** shows the official monthly, financial year to date, 1 year and 3 year returns against benchmark after fees, the net alpha, and an asset-class attribution that closes exactly to the official net alpha, all from the Data Vault. A month not yet published is estimated from State Street's daily figures and marked provisional.
   - **Risk** shows ex-post tracking error, where it comes from, how the asset classes move together and how far returns and net alpha have fallen.
   - **Fees** weighs each asset class's alpha before fees against the fees paid for it.

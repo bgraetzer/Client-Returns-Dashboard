@@ -9,7 +9,7 @@ related_targets: []
 
 ## Scope and mode
 
-The single page in this folder: `index.html` with `styles.css`, `app.js`, `fcim_calc.js`, `fcim_charts.js`, `fcim_risk.js`, `fcim_fees.js`, `fcim_portfolio.js` and `fcim_insights.js`, in five tabs: Insights, Returns, Risk, Fees and Portfolio. Operate mode. The team reviews the pool's returns each month and takes decisions from them, so scanability, consistency and print fidelity come before expression.
+The single page in this folder: `index.html` with `styles.css`, `app.js`, `fcim_calc.js`, `fcim_charts.js`, `fcim_risk.js`, `fcim_fees.js`, `fcim_portfolio.js`, `fcim_insights.js` and `fcim_overview.js`, in six tabs: Overview, Insights, Returns, Risk, Fees and Portfolio. Operate mode. The team reviews the pool's returns each month and takes decisions from them, so scanability, consistency and print fidelity come before expression.
 
 ## Audience and job
 
@@ -22,11 +22,21 @@ Their job:
 - see whether each asset class earns its fees, and where fees are worth paying;
 - see how the asset mix could earn more for the same risk within the IRMP's limits and the pace unlisted assets can move;
 - leave with up to three decisions worth taking, how sure the record is, who decides and what would change the call;
+- take the whole picture into the committee on one screen or one printed page;
 - trust the figures because the page shows how they tie to the Vault.
 
 ## Task flow and content
 
-The Insights tab opens the page:
+The Overview tab opens the page, on one screen at 1920 by 1080 (full screen or in a maximised browser) and one A4 landscape sheet in print:
+1. **Net alpha after fees.** The financial year to date as the hero figure in pp and dollars, beside the month, financial year, one year and three years as bullets on one scale, with the IRMP target on the three-year row, and one or two sentences on the month.
+2. **Net alpha each month.** The last three years of the Returns tab's bar record, with the 12-month average; a click moves the month.
+3. **Four tiles.** Net alpha over three years, the dollars a year it added, tracking error with the information ratio, and fees paid, each with a three-year sparkline.
+4. **Where net alpha came from.** A compact waterfall for the month, the year to date or one year, closing to the official figure.
+5. **Asset classes.** Weight in the IRMP range as a glyph, net alpha for the year to date and three years, the fee verdict and the share of tracking error.
+6. **The decisions rail.** The top three decisions on navy, each with dollars a year, an 80% range bar, evidence and timing, with who decides named once beneath when it is the same for all; then the watch list, most pressing first; then the sources line.
+Every figure has a tooltip with its basis, and every panel, row and tile links to the tab with the detail, which flashes once on arrival.
+
+The Insights tab sets out the decisions and findings in full:
 1. **Where we stand.** A statement of net alpha and of what active management added or cost after fees, beside a short table of measures, each linked to the tab that explains it.
 2. **Decisions to weigh.** Up to three decisions, ranked by expected dollars a year, the chance of adding value and how feasible the change is. Each gives its 80% range, its evidence, the constraint, how it would be done, who decides, what would change the call and a link to its evidence.
 3. **What the numbers say.** Up to two findings from each tab.
@@ -65,8 +75,8 @@ The Portfolio tab works from the last official month:
 Below every tab: the data checks that tie the figures to the Vault, and the method and sources.
 
 Actions:
-- switch tabs; Insights opens without a hash, and `#returns`, `#risk`, `#fees` and `#portfolio` open the others;
-- follow a finding, a measure or a decision to the tab that holds its evidence;
+- switch tabs; the Overview opens without a hash, and `#insights`, `#returns`, `#risk`, `#fees` and `#portfolio` open the others;
+- follow a figure, row, tile, finding, measure or decision to the tab that holds its evidence;
 - choose the month, which every tab shares;
 - switch ESS franking credits on or off (the default includes them);
 - choose the risk window: 1 year, 3 years (the default), 5 years or All;
@@ -82,21 +92,23 @@ Actions:
 - **The IRMP stays private.** Its limits are read from a git-ignored file in `data`, filled in from a committed template. No IRMP text or figure is committed.
 - **Feasible moves only.** A move keeps to the IRMP ranges, a step at each review, the pace unlisted assets can move at and the liquid reserve. A class needs 36 months of record before it is moved or judged.
 - **Fees as the Vault sees them.** A fee is the gap between the gross and Net of fees 2 returns. Fees taken inside a unit price do not show.
-- **Print.** A4 landscape, legible in black and white, so status always carries a sign or word. Print is unverified.
+- **Print.** A4 landscape, legible in black and white, so status always carries a sign or word. The Overview prints on one sheet at 72% scale, checked as a PDF from headless Chrome; the other tabs' print is unverified.
+- **One screen.** The Overview fits 1920 by 1080 without scrolling, full screen or in a maximised browser; on a smaller laptop it scrolls, or fits with the browser zoomed out.
 - **Phones.** The page is usable at 390px wide; the tab strip scrolls sideways and decisions stack.
 - **Self-contained.** No external scripts, fonts or chart libraries.
 - **Keyboard.** Arrow keys move the chosen month, Shift moves a year, Home and End jump to the first and last month, and Escape clears hover. The arrow keys, Home and End move between the tabs. On the Risk, Fees and Portfolio tabs' charts they read months, points or cells without changing the chosen month.
 
 ## Direction and memorable moment
 
-The direction is a "climate statement": net alpha as the anomaly against a normal, in paper, ink and hairlines. It is an **unconfirmed builder direction**, chosen autonomously and not yet confirmed with the user.
+The direction is "the committee front sheet": VFMC's own navy, blue, sky and greys, Raleway headings over Arial figures, white panels on a pale canvas, and the one-page summary a committee pack opens with. It replaced the earlier "climate statement" direction when the user asked for VFMC colours and styles. The specific choices are an **unconfirmed builder direction**, made autonomously and not yet confirmed with the user.
 
-The memorable moment is the statement itself, a plain-language sentence whose figures are set at the size of the sentence, with the periods table beside it. On the front page it is joined by the decisions, each leading with what it is expected to be worth a year.
+The memorable moment is the front sheet itself: the financial year's net alpha as one large figure, and beside it on navy the three decisions, each leading with what it is expected to be worth a year. On the Returns tab, the plain-language statement still comes before any chart.
 
 ## Unresolved decisions
 
-- The direction has not been confirmed with the user.
-- Print has not been checked on paper or as a PDF, on any tab.
+- The direction has not been confirmed with the user. The colours, fonts and chart rules follow VFMC's Corporate Style Guide (March 2026) and its dashboard theme; Raleway figures are kept to the few designed ones (the hero figure, the tiles and the decision ranks), as the guide allows.
+- Print has been checked only as a PDF, only for the Overview, and not on paper.
+- The Overview's choices were the builder's: the financial year as the headline, the four tiles, three years in the record and the sparklines, the watch list's order and limits (near a range edge within 1 point, 40% of tracking error as a concentration, six items at most), and flagging a provisional class more than three standard deviations from its record or carrying more than half the month's net alpha.
 - The Risk tab's choices were the builder's: the 3-year default window, the 12-month minimum for a class, and drawing an outlier more than three interquartile ranges out at the scatter's edge.
 - The Fees, Portfolio and Insights tabs' choices were the builder's: the 3-year default fee window, the IRMP's assumptions as the default source of expected returns, 36 months of record, 70% of resamples agreeing, 0.05pp a year as the cost of indexing, and the least a decision must be worth.
 - Fee figures reach back only as far as the last refresh fetched them.

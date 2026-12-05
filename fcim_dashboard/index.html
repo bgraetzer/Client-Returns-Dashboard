@@ -1,18 +1,21 @@
 <!doctype html>
 <!--
-THESIS: Net alpha is an anomaly against a normal, so the page reads like a climate statement: the month in plain
-sentences, figures set apart, then the record. Refuses KPI-card grids and quiet ink-only reports.
-OWN-WORLD: Paper, ink, hairlines, no cards. Blue ahead and vermillion behind belong to net alpha and its parts,
-always with a sign or word; asset-class hues avoid both. Bahnschrift headings and statement figures; Segoe UI,
-tabular figures. Hand-made SVG.
-STORY: The month, FYTD, 1 year and 3 years against benchmark; which asset classes earned or cost alpha; trust
-through ties to the Vault.
-FIRST VIEWPORT: Statement sentence and periods table, then monthly net alpha, the chosen month marked and
-keyboard-steerable; month, franking and print at the top.
-FORM: climate statement, #7 of 7, seed 27eff202, degraded roll. One motion: the statement settles when its
-figures change, off under reduced motion.
-TABS: Insights (the front page: where we stand, three decisions, what the numbers say), Returns, Risk, Fees (is
-each asset class earning its fee) and Portfolio (the asset mix the record supports, within the IRMP's limits).
+THESIS: One landscape page an investment committee can read in a minute: how far ahead of benchmark the fund is
+after fees, where that came from, what it cost in fees and risk, where each asset class sits in its IRMP range, and
+the three decisions worth making. Exceptions first; every figure ties to the Vault and opens the tab behind it.
+OWN-WORLD: VFMC navy app bar and decisions rail, white panels on a pale blue-grey canvas, hairlines inside. VFMC
+blue ahead and VFMC red behind belong to net alpha and its parts, always with a sign or word; asset-class hues
+avoid both. Raleway (where installed) for headline figures, Arial for labels and tables, tabular figures.
+Hand-made SVG.
+STORY: Overview (net alpha by period with dollars, the monthly record, 3-year alpha against target, value added,
+tracking error, fees, attribution, asset classes in their ranges, decisions, watch list), then Insights, Returns,
+Risk, Fees and Portfolio for the detail.
+FIRST VIEWPORT: The whole Overview on one 1920 by 1080 screen, full screen or in a maximised browser, and on one A4 landscape page in print; laptops scroll
+for attribution and asset classes rather than shrink type. Month, franking and print at the top.
+FORM: exceptions-first investment front sheet. One motion: a panel reached by a drill-through flashes once, off
+under reduced motion; the statement elsewhere settles when its figures change.
+TABS: Overview (front page), Insights (where we stand, three decisions, what the numbers say), Returns, Risk, Fees
+(is each asset class earning its fee) and Portfolio (the asset mix the record supports, within the IRMP's limits).
 Data: official figures load from data/fcim_data.js, generated locally and never committed.
 -->
 <html lang="en-AU">
@@ -23,7 +26,7 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
 <title>FCIM + VIF returns against benchmark · Data Vault</title>
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body data-tab="overview">
 <a class="skip" href="#main">Skip to content</a>
 <svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
   <defs>
@@ -34,22 +37,38 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
 
 <header class="masthead">
   <div class="masthead-text">
-    <h1>FCIM + VIF returns against benchmark</h1>
-    <p class="asat" id="asat-line">Official monthly figures from the BNY Data Vault, after fees.</p>
+    <h1><svg class="brand-mark" viewBox="0 0 34 24" aria-hidden="true" focusable="false"><rect class="bm-a" x="0" y="14" width="8" height="10"/><rect class="bm-b" x="13" y="7" width="8" height="17"/><rect class="bm-c" x="26" y="0" width="8" height="24"/></svg><span>FCIM + VIF returns<span class="print-only" id="print-title">&nbsp;against benchmark</span></span></h1>
   </div>
   <div class="actions" id="actions" hidden>
-    <button type="button" class="button" id="print-button">Print or save as PDF</button>
+    <button type="button" class="button" id="print-button">Print / PDF</button>
     <a class="button" id="excel-link" href="data/FCIM%20VIF%20returns%20check.xlsx" download>Excel check file</a>
-    <button type="button" class="button" id="csv-button">Monthly data (CSV)</button>
+    <button type="button" class="button" id="csv-button">CSV data</button>
   </div>
   <div class="tabs" id="tabs" role="tablist" aria-label="Views" hidden>
-    <button type="button" role="tab" id="tab-insights" aria-controls="panel-insights" aria-selected="true" data-text="Insights">Insights</button>
+    <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-text="Overview">Overview</button>
+    <button type="button" role="tab" id="tab-insights" aria-controls="panel-insights" aria-selected="false" tabindex="-1" data-text="Insights">Insights</button>
     <button type="button" role="tab" id="tab-returns" aria-controls="panel-returns" aria-selected="false" tabindex="-1" data-text="Returns">Returns</button>
     <button type="button" role="tab" id="tab-risk" aria-controls="panel-risk" aria-selected="false" tabindex="-1" data-text="Risk">Risk</button>
     <button type="button" role="tab" id="tab-fees" aria-controls="panel-fees" aria-selected="false" tabindex="-1" data-text="Fees">Fees</button>
     <button type="button" role="tab" id="tab-portfolio" aria-controls="panel-portfolio" aria-selected="false" tabindex="-1" data-text="Portfolio">Portfolio</button>
   </div>
 </header>
+<div class="context">
+  <p class="asat" id="asat-line">Official monthly figures from the BNY Data Vault, after fees.</p>
+  <div class="ov-controls" id="ov-controls" hidden>
+    <label class="control" for="ov-month-select">Month
+      <select id="ov-month-select"></select>
+    </label>
+    <div class="control" id="ov-franking" role="group" aria-labelledby="ov-franking-label">
+      <span id="ov-franking-label">ESS franking</span>
+      <span class="segmented">
+        <button type="button" data-franking="509" data-text="Included" aria-pressed="true">Included</button>
+        <button type="button" data-franking="505" data-text="Excluded" aria-pressed="false">Excluded</button>
+      </span>
+    </div>
+    <a class="ov-trust" id="ov-trust" href="#returns" data-drill="returns:checks"></a>
+  </div>
+</div>
 
 <main id="main">
   <section class="empty" id="empty" hidden aria-labelledby="empty-heading">
@@ -60,7 +79,76 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
   </section>
 
   <div id="content" hidden>
-    <div class="panel" id="panel-insights" role="tabpanel" aria-labelledby="tab-insights">
+    <div class="panel ov" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <h2 class="visually-hidden">Overview<span id="ov-when"></span></h2>
+      <div class="ov-main">
+        <section class="ov-card ov-perf" id="ov-perf" aria-labelledby="ov-perf-heading">
+          <div class="ov-head">
+            <h3 class="ov-title" id="ov-perf-heading">Net alpha after fees</h3>
+            <a class="ov-more" href="#returns" data-drill="returns:statement">Returns</a>
+          </div>
+          <div class="ov-perf-body">
+            <div class="ov-hero" id="ov-hero"></div>
+            <table class="data ov-score" id="ov-score"></table>
+          </div>
+          <p class="statement ov-statement" id="ov-statement"></p>
+        </section>
+
+        <figure class="chart ov-card ov-alpha" id="ov-alpha-chart" tabindex="0" aria-labelledby="ov-alpha-title" aria-describedby="chart-help ov-alpha-desc">
+          <div class="chart-head">
+            <h3 id="ov-alpha-title">Net alpha each month, pp</h3>
+            <a class="ov-more" href="#returns" data-drill="returns:record-chart">Record</a>
+          </div>
+          <p class="readout" id="ov-alpha-readout" aria-hidden="true"></p>
+          <div class="plot" id="ov-alpha-plot"></div>
+          <p class="legend" id="ov-alpha-legend"></p>
+          <p class="visually-hidden" id="ov-alpha-desc">Bars show net alpha after fees each month over the last three years, above zero when the fund beat its benchmark. The line is the 12-month average.</p>
+        </figure>
+
+        <div class="ov-tiles" id="ov-tiles"></div>
+
+        <section class="ov-card ov-attr" id="ov-attr" aria-labelledby="ov-attr-heading">
+          <div class="ov-head">
+            <h3 class="ov-title" id="ov-attr-heading">Where net alpha came from<span class="ov-asof" id="ov-attr-prov"></span><span class="print-only" id="ov-attr-when"></span></h3>
+            <span class="segmented" id="ov-period" role="group" aria-label="Attribution period">
+              <button type="button" data-ovperiod="month" data-text="Month" aria-pressed="false">Month</button>
+              <button type="button" data-ovperiod="fytd" data-text="FY to date" aria-pressed="true">FY to date</button>
+              <button type="button" data-ovperiod="1y" data-text="1 year" aria-pressed="false">1 year</button>
+            </span>
+          </div>
+          <table class="data ov-attr-table" id="ov-attr-table"></table>
+          <p class="ov-foot" id="ov-attr-foot"></p>
+        </section>
+
+        <section class="ov-card ov-classes" id="ov-classes" aria-labelledby="ov-classes-heading">
+          <div class="ov-head">
+            <h3 class="ov-title" id="ov-classes-heading">Asset classes</h3>
+            <a class="ov-more" href="#insights" data-drill="insights:insights-scorecard">Scorecard</a>
+          </div>
+          <table class="data ov-class-table" id="ov-class-table"></table>
+          <p class="legend ov-foot" id="ov-class-legend"></p>
+        </section>
+      </div>
+
+      <aside class="ov-rail" aria-label="Decisions and watch list">
+        <section class="ov-decide" id="ov-decide" aria-labelledby="ov-decide-heading">
+          <div class="ov-head">
+            <h3 class="ov-title" id="ov-decide-heading">Three decisions</h3>
+            <a class="ov-more" href="#insights" data-drill="insights:insights-decisions">Evidence</a>
+          </div>
+          <ol class="ov-decisions" id="ov-decisions"></ol>
+          <p class="ov-foot" id="ov-decide-note"></p>
+        </section>
+        <section class="ov-card ov-watch" id="ov-watch" aria-labelledby="ov-watch-heading">
+          <div class="ov-head"><h3 class="ov-title" id="ov-watch-heading">Watch list</h3><span class="ov-watch-key" id="ov-watch-key" aria-hidden="true"></span></div>
+          <ul class="ov-watch-list" id="ov-watch-list"></ul>
+        </section>
+        <p class="ov-sources" id="ov-sources"></p>
+      </aside>
+      <div class="ov-tip" id="ov-tip" role="tooltip" hidden></div>
+    </div>
+
+    <div class="panel" id="panel-insights" role="tabpanel" aria-labelledby="tab-insights" hidden>
     <section id="insights-brief" aria-labelledby="insights-brief-heading">
       <div class="section-head">
         <h2 id="insights-brief-heading">Where we stand<span class="print-only" id="insights-brief-when"></span></h2>
@@ -575,6 +663,7 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
 <script src="fcim_fees.js"></script>
 <script src="fcim_portfolio.js"></script>
 <script src="fcim_insights.js"></script>
+<script src="fcim_overview.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
