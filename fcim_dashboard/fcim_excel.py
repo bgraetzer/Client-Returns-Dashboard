@@ -32,18 +32,32 @@ def _sub(a, b):
     return None if a is None or b is None else round(a - b, 6)
 
 
-def write(path: Path, data: dict) -> None:
+def write(path: Path, data: dict, risk: dict | None = None, fees: dict | None = None) -> None:
+    """`risk` holds the Risk tie-out's rows (fcim_risk.tieout), if the Vault's risk figures were pulled; `fees`
+    the fee engine's output (fcim_fees.fees), whose holdings the Fees sheets list."""
     months, wb = data["months"], Workbook()
     ws = wb.active
     ws.title = "Read me"
+    prov = [f"{p['month']} (State Street's daily figures to {p['asof']}"
+            + ("" if p["complete"] else ", part month") + ")" for p in data.get("provisional", [])]
     lines = [
         ("FCIM + VIF returns check", True),
-        (f"Latest month {data['latestMonth']}; loaded {data['asat']}; built {data['generatedAt']}.", False),
+        (f"Latest official month {data['latestMonth']}; loaded {data['asat']}; built {data['generatedAt']}.", False),
+        *(((f"Provisional months, until the official figures are loaded: {'; '.join(prov)}.", False),)
+          if prov else ()),
         ("Official figures from the VFMC Data Layer. Internal use only.", False),
         ("Returns and benchmarks in per cent; net alpha and attribution in percentage points.", False),
+        ("Risk: tracking error and volatility in per cent a year, over the 1, 3 or 5 years to each month; "
+         "information ratios are annualised net alpha over tracking error. 'Risk tie-out' sets the Vault's own "
+         "risk figures for each holding beside the page's method on the Vault's monthly figures and on the "
+         "dashboard's official ones; 'Risk inputs' lists the months where those monthly figures differ.", False),
+        ("Fees: each month's fee is the gross of fees return less the Net of fees 2 return, in percentage points, "
+         "for each asset class weighted by opening value ('Fees') and for each holding ('Fees by holding'). The "
+         "allowance is the same gap between gross and Net of fees 2 benchmarks.", False),
         ("Source codes: o official; x official but more than 0.10pp from its own monthly figures compounded "
          "(shown as published); f filled between month and FYTD; c chain-linked; d derived benchmark; "
-         "5 Net of fees 2 standing in for Net of fees 4; - not available.", False),
+         "5 Net of fees 2 standing in for Net of fees 4; p provisional, from State Street's daily figures; "
+         "- not available.", False),
         ("", False), ("Assumptions", True), *((a, False) for a in data["assumptions"]),
     ]
     for text, bold in lines:
@@ -97,18 +111,18 @@ def write(path: Path, data: dict) -> None:
                 "Benchmark mix and timing", "Rounding", "Compounding", "Difference to official",
                 "Check (should be 0)"], rows, {c: PCT for c in range(3, 12)}, [9, 8] + [13] * 9)
 
-        j = len(months) - 1
-        rows = [[c["name"], c["w"][j], c["saa"][j], c["r"][j], c["b"][j], _sub(c["r"][j], c["b"][j]), c["c"][j],
-                 c["a"][j], c["al"][j], c["rFytd"][j], c["bFytd"][j], c["aFytd"][j], c["alFytd"][j],
-                 c["r1y"][j], c["b1y"][j], c["r3y"][j], c["b3y"][j], c["bmv"][j], c["marks"][j],
-                 c.get("benchmark") or ""] for c in cls]
-        _sheet(wb, f"Classes {months[j]} ({name})",
-               ["Asset class", "Weight %", "SAA %", "Return", "Benchmark", "Relative", "Contribution",
-                "Selection", "Allocation", "FYTD return", "FYTD benchmark", "FYTD selection", "FYTD allocation",
-                "1y return", "1y benchmark", "3y return pa", "3y benchmark pa", "Opening value $", "Marks",
-                "Benchmark (State Street description)"], rows,
-               {**{c: PCT for c in range(2, 18)}, 2: "0.00", 3: "0.00", 18: DOLLARS},
-               [24] + [11] * 16 + [16, 7, 70])
+        for j in sorted({months.index(data["latestMonth"]), months.index(data.get("focusMonth") or months[-1])}):
+            rows = [[c["name"], c["w"][j], c["saa"][j], c["r"][j], c["b"][j], _sub(c["r"][j], c["b"][j]),
+                     c["c"][j], c["a"][j], c["al"][j], c["rFytd"][j], c["bFytd"][j], c["aFytd"][j],
+                     c["alFytd"][j], c["r1y"][j], c["b1y"][j], c["r3y"][j], c["b3y"][j], c["bmv"][j],
+                     c["marks"][j], c.get("benchmark") or ""] for c in cls]
+            _sheet(wb, f"Classes {months[j]} ({name})",
+                   ["Asset class", "Weight %", "SAA %", "Return", "Benchmark", "Relative", "Contribution",
+                    "Selection", "Allocation", "FYTD return", "FYTD benchmark", "FYTD selection",
+                    "FYTD allocation", "1y return", "1y benchmark", "3y return pa", "3y benchmark pa",
+                    "Opening value $", "Marks", "Benchmark (State Street description)"], rows,
+                   {**{c: PCT for c in range(2, 18)}, 2: "0.00", 3: "0.00", 18: DOLLARS},
+                   [24] + [11] * 16 + [16, 7, 70])
 
         rows = []
         for c in b["clients"]:
@@ -122,6 +136,55 @@ def write(path: Path, data: dict) -> None:
                ["Client", "Month", "Return", "Benchmark", "FYTD return", "FYTD benchmark", "1y return",
                 "1y benchmark", "3y return pa", "3y benchmark pa", "Sources", "Opening value $"], rows,
                {**{c: PCT for c in range(3, 11)}, 12: DOLLARS}, [8, 9] + [11] * 8 + [10, 18])
+
+        rk = (data.get("risk") or {}).get("total", {}).get(basis)
+        if rk:
+            rf = data["risk"].get("riskFree") or [None] * len(months)
+            stats = [(k, y) for k in ("te", "vol", "ir") for y in (1, 3, 5)]
+            rows = [[m, t["r"][i], t["b"][i], _sub(t["r"][i], t["b"][i]), rf[i],
+                     *(rk[f"{k}{y}"][i] for k, y in stats)] for i, m in enumerate(months)]
+            words = {"te": "Tracking error", "vol": "Volatility", "ir": "Information ratio"}
+            _sheet(wb, f"Risk ({name})",
+                   ["Month", "Return", "Benchmark", "Net alpha", "Bank bill return",
+                    *(f"{words[k]} {y}y" for k, y in stats)], rows,
+                   {c: PCT for c in range(2, 6 + len(stats))}, [9] + [11] * (4 + len(stats)))
+
+    if risk:
+        _sheet(wb, "Risk tie-out",
+               ["Holding", "Asset class", "Part", "Month", "Measure", "Years", "Vault",
+                "Method on the Vault's monthly figures", "Page on the dashboard's monthly figures", "Note"],
+               risk["figures"], {7: PCT, 8: PCT, 9: PCT}, [10, 22, 6, 9, 17, 6, 11, 15, 15, 60])
+        _sheet(wb, "Risk inputs",
+               ["Holding", "Asset class", "Part", "Month", "Vault return", "Dashboard return", "Vault benchmark",
+                "Dashboard benchmark"], risk["inputs"], {c: PCT for c in range(5, 9)}, [10, 22, 6, 9] + [12] * 4)
+
+    f = data.get("fees")
+    if f:
+        rows = []
+        for i, m in enumerate(months):
+            if f["total"]["fee"][i] is None:
+                continue
+            for c in [{"name": "FCIM + VIF total", **f["total"], "cover": [None] * len(months)}, *f["classes"]]:
+                if c["fee"][i] is None and c["bmv"][i] is None:
+                    continue
+                rows.append([m, c["name"], c["fee"][i], c["allow"][i], c["cover"][i], c["bmv"][i], c["dollars"][i]])
+        _sheet(wb, "Fees",
+               ["Month", "Asset class", "Fee (gross less Net of fees 2 return)", "Benchmark fee allowance",
+                "Coverage (share of opening value)", "Opening value $", "Fee $"], rows,
+               {3: PCT, 4: PCT, 5: "0.0%", 6: DOLLARS, 7: DOLLARS}, [9, 24, 14, 14, 12, 18, 14])
+    if fees:
+        rows = []
+        for h in fees["holdings"]:
+            for i, m in enumerate(months):
+                if h["bmv"][i] != h["bmv"][i]:
+                    continue
+                cell = lambda v: None if v != v else round(float(v), 6)  # noqa: E731
+                rows.append([m, h["entity"], h["name"], h["key"], h["part"], cell(h["fee"][i]), cell(h["allow"][i]),
+                             cell(h["bmv"][i]), cell(h["dollars"][i])])
+        _sheet(wb, "Fees by holding",
+               ["Month", "Holding", "Name", "Asset class", "Part", "Fee (gross less Net of fees 2 return)",
+                "Benchmark fee allowance", "Opening value $", "Fee $"], rows,
+               {6: PCT, 7: PCT, 8: DOLLARS, 9: DOLLARS}, [9, 11, 30, 8, 6, 14, 14, 18, 14])
 
     _sheet(wb, "Checks", ["Status", "Check", "Detail"],
            [[c["status"], c["title"], c["detail"]] for c in data["checks"]], widths=[8, 44, 140])

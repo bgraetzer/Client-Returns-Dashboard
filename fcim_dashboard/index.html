@@ -11,6 +11,8 @@ FIRST VIEWPORT: Statement sentence and periods table, then monthly net alpha, th
 keyboard-steerable; month, franking and print at the top.
 FORM: climate statement, #7 of 7, seed 27eff202, degraded roll. One motion: the statement settles when its
 figures change, off under reduced motion.
+TABS: Insights (the front page: where we stand, three decisions, what the numbers say), Returns, Risk, Fees (is
+each asset class earning its fee) and Portfolio (the asset mix the record supports, within the IRMP's limits).
 Data: official figures load from data/fcim_data.js, generated locally and never committed.
 -->
 <html lang="en-AU">
@@ -23,6 +25,12 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <defs>
+    <pattern id="prov-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-stripe" width="1.6" height="4"/></pattern>
+    <pattern id="prov-zone" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="zone-stripe" width="2" height="6"/></pattern>
+  </defs>
+</svg>
 
 <header class="masthead">
   <div class="masthead-text">
@@ -33,6 +41,13 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
     <button type="button" class="button" id="print-button">Print or save as PDF</button>
     <a class="button" id="excel-link" href="data/FCIM%20VIF%20returns%20check.xlsx" download>Excel check file</a>
     <button type="button" class="button" id="csv-button">Monthly data (CSV)</button>
+  </div>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Views" hidden>
+    <button type="button" role="tab" id="tab-insights" aria-controls="panel-insights" aria-selected="true" data-text="Insights">Insights</button>
+    <button type="button" role="tab" id="tab-returns" aria-controls="panel-returns" aria-selected="false" tabindex="-1" data-text="Returns">Returns</button>
+    <button type="button" role="tab" id="tab-risk" aria-controls="panel-risk" aria-selected="false" tabindex="-1" data-text="Risk">Risk</button>
+    <button type="button" role="tab" id="tab-fees" aria-controls="panel-fees" aria-selected="false" tabindex="-1" data-text="Fees">Fees</button>
+    <button type="button" role="tab" id="tab-portfolio" aria-controls="panel-portfolio" aria-selected="false" tabindex="-1" data-text="Portfolio">Portfolio</button>
   </div>
 </header>
 
@@ -45,6 +60,52 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
   </section>
 
   <div id="content" hidden>
+    <div class="panel" id="panel-insights" role="tabpanel" aria-labelledby="tab-insights">
+    <section id="insights-brief" aria-labelledby="insights-brief-heading">
+      <div class="section-head">
+        <h2 id="insights-brief-heading">Where we stand<span class="print-only" id="insights-brief-when"></span></h2>
+        <div class="section-controls">
+          <label class="control" for="insights-month-select">Month
+            <select id="insights-month-select"></select>
+          </label>
+        </div>
+      </div>
+      <div class="provisional" id="insights-provisional-note" hidden></div>
+      <div class="hero">
+        <div class="statement" id="insights-statement"></div>
+        <div class="hero-side">
+          <div class="table-wrap">
+            <table class="data periods" id="insights-kpis"></table>
+          </div>
+          <p class="basis-line" id="insights-basis-line"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="insights-decisions" aria-labelledby="decisions-heading">
+      <h2 id="decisions-heading"><span id="decisions-count">Three decisions</span> to weigh<span class="print-only" id="decisions-when"></span></h2>
+      <p class="lede" id="decisions-lede"></p>
+      <div class="findings decisions" id="decisions-list" aria-live="polite"></div>
+      <div class="notes" id="decisions-notes"></div>
+    </section>
+
+    <section id="insights-findings" aria-labelledby="insights-findings-heading">
+      <h2 id="insights-findings-heading">What the numbers say<span class="print-only" id="insights-findings-when"></span></h2>
+      <p class="lede" id="insights-findings-lede"></p>
+      <ol class="insight-list" id="insights-list"></ol>
+    </section>
+
+    <section id="insights-scorecard" aria-labelledby="insights-score-heading">
+      <h2 id="insights-score-heading">Each asset class on one line<span class="print-only" id="insights-score-when"></span></h2>
+      <p class="lede" id="insights-score-lede"></p>
+      <div class="table-wrap">
+        <table class="data scorecard" id="insights-score-table"></table>
+      </div>
+      <div class="notes" id="insights-score-notes"></div>
+    </section>
+    </div>
+
+    <div class="panel" id="panel-returns" role="tabpanel" aria-labelledby="tab-returns" hidden>
     <section id="statement" aria-labelledby="statement-heading">
       <div class="section-head">
         <h2 id="statement-heading">The month in brief<span class="print-only" id="statement-when"></span></h2>
@@ -61,6 +122,7 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
           </div>
         </div>
       </div>
+      <div class="provisional" id="provisional-note" hidden></div>
       <div class="hero">
         <div class="statement" id="statement-text"></div>
         <div class="hero-side">
@@ -184,7 +246,7 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
     </section>
 
     <section id="clients" aria-labelledby="clients-heading">
-      <h2 id="clients-heading">Each client's official figures<span class="print-only" id="clients-when"></span></h2>
+      <h2 id="clients-heading">Each client's <span id="clients-official">official </span>figures<span class="print-only" id="clients-when"></span></h2>
       <p class="lede" id="clients-lede"></p>
       <div class="table-wrap">
         <table class="data" id="clients-table"></table>
@@ -200,6 +262,276 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
       </div>
       <p class="tie" id="ss-overlay"></p>
     </section>
+    </div>
+
+    <div class="panel" id="panel-risk" role="tabpanel" aria-labelledby="tab-risk" hidden>
+    <section id="risk-brief" aria-labelledby="risk-brief-heading">
+      <div class="section-head">
+        <h2 id="risk-brief-heading">Risk in brief<span class="print-only" id="risk-brief-when"></span></h2>
+        <div class="section-controls">
+          <label class="control" for="risk-month-select">Month
+            <select id="risk-month-select"></select>
+          </label>
+          <div class="control" id="risk-franking-control" role="group" aria-labelledby="risk-franking-label">
+            <span id="risk-franking-label">ESS franking credits</span>
+            <span class="segmented">
+              <button type="button" data-franking="509" data-text="Included" aria-pressed="true">Included</button>
+              <button type="button" data-franking="505" data-text="Excluded" aria-pressed="false">Excluded</button>
+            </span>
+          </div>
+          <div class="control" role="group" aria-labelledby="risk-window-label">
+            <span id="risk-window-label">Window</span>
+            <span class="segmented" id="risk-window">
+              <button type="button" data-win="1y" data-text="1 year" aria-pressed="false">1 year</button>
+              <button type="button" data-win="3y" data-text="3 years" aria-pressed="true">3 years</button>
+              <button type="button" data-win="5y" data-text="5 years" aria-pressed="false">5 years</button>
+              <button type="button" data-win="all" data-text="All" aria-pressed="false">All</button>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="provisional" id="risk-provisional-note" hidden></div>
+      <div class="hero">
+        <div class="statement" id="risk-statement"></div>
+        <div class="hero-side">
+          <div class="table-wrap">
+            <table class="data periods" id="risk-windows-table"></table>
+          </div>
+          <p class="basis-line" id="risk-basis-line"></p>
+        </div>
+      </div>
+      <figure class="chart record" id="risk-roll-chart" tabindex="0" aria-labelledby="risk-roll-title" aria-describedby="chart-help risk-roll-desc">
+        <div class="chart-head">
+          <h3 id="risk-roll-title">Rolling tracking error, % a year</h3>
+          <span class="segmented" role="group" aria-label="Measure shown" id="risk-measure">
+            <button type="button" data-measure="te" data-text="Tracking error" aria-pressed="true">Tracking error</button>
+            <button type="button" data-measure="ir" data-text="Information ratio" aria-pressed="false">Information ratio</button>
+            <button type="button" data-measure="vol" data-text="Volatility" aria-pressed="false">Volatility</button>
+          </span>
+        </div>
+        <p class="readout" id="risk-roll-readout" aria-hidden="true"></p>
+        <div class="plot" id="risk-roll-plot"></div>
+        <p class="visually-hidden" id="risk-roll-desc">The total's tracking error, information ratio or volatility over the 1, 3 and 5 years to each month end. Choosing a month chooses it for the whole page.</p>
+      </figure>
+      <p class="legend" id="risk-roll-legend"></p>
+      <div class="notes" id="risk-brief-notes"></div>
+    </section>
+
+    <section id="risk-sources" aria-labelledby="risk-sources-heading">
+      <h2 id="risk-sources-heading">Where tracking error comes from<span class="print-only" id="risk-sources-when"></span></h2>
+      <p class="lede" id="risk-sources-lede"></p>
+      <p class="legend" id="risk-sources-legend"></p>
+      <div class="table-wrap">
+        <table class="data te-split" id="risk-sources-table"></table>
+      </div>
+      <p class="tie" id="risk-sources-tie"></p>
+      <div class="notes" id="risk-sources-notes"></div>
+    </section>
+
+    <section id="risk-classes" aria-labelledby="risk-classes-heading">
+      <h2 id="risk-classes-heading">Asset classes' risk and return<span class="print-only" id="risk-classes-when"></span></h2>
+      <p class="lede" id="risk-classes-lede"></p>
+      <figure class="chart map" id="risk-map-chart" tabindex="0" aria-labelledby="risk-map-title" aria-describedby="pick-help risk-map-desc">
+        <div class="chart-head"><h3 id="risk-map-title">Net alpha against tracking error, each a year</h3></div>
+        <p class="readout" id="risk-map-readout" aria-hidden="true"></p>
+        <div class="plot" id="risk-map-plot"></div>
+        <p class="visually-hidden" id="risk-map-desc">Each asset class as a point: its tracking error across, its net alpha up. The lines from zero mark information ratios.</p>
+      </figure>
+      <p class="legend" id="risk-classes-legend"></p>
+      <div class="table-wrap">
+        <table class="data" id="risk-classes-table"></table>
+      </div>
+      <div class="notes" id="risk-classes-notes"></div>
+    </section>
+
+    <section id="risk-corr" aria-labelledby="risk-corr-heading">
+      <h2 id="risk-corr-heading">How the asset classes move together<span class="print-only" id="risk-corr-when"></span></h2>
+      <p class="lede" id="risk-corr-lede"></p>
+      <div class="pair">
+        <figure class="chart matrix" id="corr-alpha-chart" tabindex="0" aria-labelledby="corr-alpha-title" aria-describedby="pick-help corr-alpha-desc">
+          <div class="chart-head"><h3 id="corr-alpha-title">Net alpha: each against its benchmark</h3></div>
+          <p class="readout" id="corr-alpha-readout" aria-hidden="true"></p>
+          <div class="plot" id="corr-alpha-plot"></div>
+          <p class="visually-hidden" id="corr-alpha-desc">How closely each pair of asset classes' monthly net alpha moved together. The tables below list every figure.</p>
+        </figure>
+        <figure class="chart matrix" id="corr-return-chart" tabindex="0" aria-labelledby="corr-return-title" aria-describedby="pick-help corr-return-desc">
+          <div class="chart-head"><h3 id="corr-return-title">Returns: what each class made</h3></div>
+          <p class="readout" id="corr-return-readout" aria-hidden="true"></p>
+          <div class="plot" id="corr-return-plot"></div>
+          <p class="visually-hidden" id="corr-return-desc">How closely each pair of asset classes' monthly returns moved together. The tables below list every figure.</p>
+        </figure>
+      </div>
+      <p class="legend" id="risk-corr-legend"></p>
+      <details class="fold" id="corr-fold"><summary>Show the correlations as tables</summary>
+        <div class="table-wrap"><table class="data corr" id="corr-alpha-table"></table></div>
+        <div class="table-wrap"><table class="data corr" id="corr-return-table"></table></div>
+      </details>
+      <div class="notes" id="risk-corr-notes"></div>
+    </section>
+
+    <section id="risk-drawdowns" aria-labelledby="risk-dd-heading">
+      <h2 id="risk-dd-heading">Drawdowns<span class="print-only" id="risk-dd-when"></span></h2>
+      <p class="lede" id="risk-dd-lede"></p>
+      <div class="pair">
+        <figure class="chart" id="dd-fund-chart" tabindex="0" aria-labelledby="dd-fund-title" aria-describedby="read-help dd-fund-desc">
+          <div class="chart-head"><h3 id="dd-fund-title">Return and benchmark, % below their high</h3></div>
+          <p class="readout" id="dd-fund-readout" aria-hidden="true"></p>
+          <div class="plot" id="dd-fund-plot"></div>
+          <p class="visually-hidden" id="dd-fund-desc">How far the total and its benchmark stood below their highest point so far at each month end.</p>
+        </figure>
+        <figure class="chart" id="dd-alpha-chart" tabindex="0" aria-labelledby="dd-alpha-title" aria-describedby="read-help dd-alpha-desc">
+          <div class="chart-head"><h3 id="dd-alpha-title">Net alpha, % below its high</h3></div>
+          <p class="readout" id="dd-alpha-readout" aria-hidden="true"></p>
+          <div class="plot" id="dd-alpha-plot"></div>
+          <p class="visually-hidden" id="dd-alpha-desc">How far the total's growth relative to its benchmark stood below its highest point so far at each month end.</p>
+        </figure>
+      </div>
+      <p class="legend" id="risk-dd-legend"></p>
+      <div class="table-wrap">
+        <table class="data" id="risk-dd-table"></table>
+      </div>
+      <div class="notes" id="risk-dd-notes"></div>
+    </section>
+
+    <section id="risk-scorecard" aria-labelledby="risk-score-heading">
+      <h2 id="risk-score-heading">Scorecard<span class="print-only" id="risk-score-when"></span></h2>
+      <p class="lede" id="risk-score-lede"></p>
+      <div class="table-wrap">
+        <table class="data scorecard" id="risk-score-table"></table>
+      </div>
+      <div class="notes" id="risk-score-notes"></div>
+    </section>
+
+    <section id="risk-tieout" aria-labelledby="risk-tie-heading">
+      <h2 id="risk-tie-heading">Ties to the Vault's own risk figures</h2>
+      <p class="lede" id="risk-tie-lede"></p>
+      <details class="fold"><summary>Show each holding's tie</summary>
+        <div class="table-wrap"><table class="data" id="risk-tie-table"></table></div>
+      </details>
+      <div class="notes" id="risk-tie-notes"></div>
+    </section>
+    </div>
+
+    <div class="panel" id="panel-fees" role="tabpanel" aria-labelledby="tab-fees" hidden>
+    <section id="fees-brief" aria-labelledby="fees-brief-heading">
+      <div class="section-head">
+        <h2 id="fees-brief-heading">Fees in brief<span class="print-only" id="fees-brief-when"></span></h2>
+        <div class="section-controls">
+          <label class="control" for="fees-month-select">Month
+            <select id="fees-month-select"></select>
+          </label>
+          <div class="control" role="group" aria-labelledby="fee-window-label">
+            <span id="fee-window-label">Window</span>
+            <span class="segmented" id="fee-window">
+              <button type="button" data-win="fytd" data-text="FYTD" aria-pressed="false">FYTD</button>
+              <button type="button" data-win="1y" data-text="1 year" aria-pressed="false">1 year</button>
+              <button type="button" data-win="3y" data-text="3 years" aria-pressed="true">3 years</button>
+              <button type="button" data-win="all" data-text="All" aria-pressed="false">All</button>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="provisional" id="fees-provisional-note" hidden></div>
+      <div class="hero">
+        <div class="statement" id="fees-statement"></div>
+        <div class="hero-side">
+          <div class="table-wrap">
+            <table class="data periods" id="fees-windows-table"></table>
+          </div>
+          <p class="basis-line" id="fees-basis-line"></p>
+        </div>
+      </div>
+      <figure class="chart record" id="fee-cum-chart" tabindex="0" aria-labelledby="fee-cum-title" aria-describedby="read-help fee-cum-desc">
+        <div class="chart-head"><h3 id="fee-cum-title">Alpha and fees added up over the window, $m</h3></div>
+        <p class="readout" id="fee-cum-readout" aria-hidden="true"></p>
+        <div class="plot" id="fee-cum-plot"></div>
+        <p class="visually-hidden" id="fee-cum-desc">The running total in dollars of alpha before fees, of the fees paid and of net alpha, from the start of the window to each month end.</p>
+      </figure>
+      <p class="legend" id="fee-cum-legend"></p>
+      <div class="notes" id="fees-brief-notes"></div>
+    </section>
+
+    <section id="fees-classes" aria-labelledby="fees-classes-heading">
+      <h2 id="fees-classes-heading">Is each asset class earning its fee?<span class="print-only" id="fees-classes-when"></span></h2>
+      <p class="lede" id="fees-classes-lede"></p>
+      <figure class="chart map" id="fee-map-chart" tabindex="0" aria-labelledby="fee-map-title" aria-describedby="pick-help fee-map-desc">
+        <div class="chart-head"><h3 id="fee-map-title">Alpha before fees against the fee, each % a year</h3></div>
+        <p class="readout" id="fee-map-readout" aria-hidden="true"></p>
+        <div class="plot" id="fee-map-plot"></div>
+        <p class="visually-hidden" id="fee-map-desc">Each asset class as a point: its fee across, its alpha before fees up, with a bar one standard error either side. Above the diagonal, alpha before fees has more than paid the fee.</p>
+      </figure>
+      <p class="legend" id="fees-classes-legend"></p>
+      <div class="table-wrap">
+        <table class="data" id="fees-classes-table"></table>
+      </div>
+      <div class="notes" id="fees-classes-notes"></div>
+    </section>
+
+    <section id="fees-bridge" aria-labelledby="fees-bridge-heading">
+      <h2 id="fees-bridge-heading">From alpha before fees to net alpha<span class="print-only" id="fees-bridge-when"></span></h2>
+      <p class="lede" id="fees-bridge-lede"></p>
+      <div class="table-wrap">
+        <table class="data waterfall" id="fees-bridge-table"></table>
+      </div>
+      <div class="notes" id="fees-bridge-notes"></div>
+    </section>
+    </div>
+
+    <div class="panel" id="panel-portfolio" role="tabpanel" aria-labelledby="tab-portfolio" hidden>
+    <section id="port-brief" aria-labelledby="port-brief-heading">
+      <div class="section-head">
+        <h2 id="port-brief-heading">The asset mix in brief<span class="print-only" id="port-brief-when"></span></h2>
+        <div class="section-controls">
+          <label class="control" for="port-month-select">Month
+            <select id="port-month-select"></select>
+          </label>
+          <div class="control" id="port-lens-control" role="group" aria-labelledby="port-lens-label" hidden>
+            <span id="port-lens-label">Expected returns from</span>
+            <span class="segmented" id="port-lens">
+              <button type="button" data-lens="irmp" data-text="Long-term assumptions" aria-pressed="true">Long-term assumptions</button>
+              <button type="button" data-lens="record" data-text="Our record" aria-pressed="false">Our record</button>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="provisional" id="port-provisional-note" hidden></div>
+      <div class="hero">
+        <div class="statement" id="port-statement" aria-live="polite"></div>
+        <div class="hero-side">
+          <div class="table-wrap">
+            <table class="data periods" id="port-gain-table"></table>
+          </div>
+          <p class="basis-line" id="port-basis-line"></p>
+        </div>
+      </div>
+      <figure class="chart map" id="port-frontier-chart" tabindex="0" aria-labelledby="port-frontier-title" aria-describedby="pick-help port-frontier-desc">
+        <div class="chart-head"><h3 id="port-frontier-title">Expected return against volatility, each % a year</h3></div>
+        <p class="readout" id="port-frontier-readout" aria-hidden="true"></p>
+        <div class="plot" id="port-frontier-plot"></div>
+        <p class="visually-hidden" id="port-frontier-desc">The most return each level of volatility could expect, within this review's limits and anywhere in the ranges, with today's mix, the suggested mix and the strategic mix as points.</p>
+      </figure>
+      <p class="legend" id="port-frontier-legend"></p>
+      <div class="notes" id="port-brief-notes"></div>
+    </section>
+
+    <section id="port-moves" aria-labelledby="port-moves-heading">
+      <h2 id="port-moves-heading">Moves the record supports<span class="print-only" id="port-moves-when"></span></h2>
+      <p class="lede" id="port-moves-lede"></p>
+      <div class="table-wrap">
+        <table class="data" id="port-moves-table"></table>
+      </div>
+      <div class="notes" id="port-moves-notes"></div>
+    </section>
+
+    <section id="port-budget" aria-labelledby="port-budget-heading">
+      <h2 id="port-budget-heading">Where to spend active risk<span class="print-only" id="port-budget-when"></span></h2>
+      <p class="lede" id="port-budget-lede"></p>
+      <div class="table-wrap">
+        <table class="data" id="port-budget-table"></table>
+      </div>
+      <div class="notes" id="port-budget-notes"></div>
+    </section>
+    </div>
 
     <section id="checks" aria-labelledby="checks-heading">
       <h2 id="checks-heading">Data checks</h2>
@@ -226,6 +558,8 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
     </section>
 
     <p class="visually-hidden" id="chart-help">Use the left and right arrow keys to choose a month, with Shift to move a year at a time and Home or End to jump to either end.</p>
+    <p class="visually-hidden" id="pick-help">Use the arrow keys to move from one point to the next, and Escape to clear.</p>
+    <p class="visually-hidden" id="read-help">Use the left and right arrow keys to read one month at a time, with Shift to move a year, Home or End to jump to either end, and Escape to clear.</p>
     <div class="visually-hidden" id="chart-live" aria-live="polite"></div>
   </div>
 </main>
@@ -237,6 +571,10 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
 <script src="data/fcim_data.js"></script>
 <script src="fcim_calc.js"></script>
 <script src="fcim_charts.js"></script>
+<script src="fcim_risk.js"></script>
+<script src="fcim_fees.js"></script>
+<script src="fcim_portfolio.js"></script>
+<script src="fcim_insights.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

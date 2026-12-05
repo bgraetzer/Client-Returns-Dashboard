@@ -35,6 +35,19 @@ PERF_PULLS = [
 ]
 ATTR_TREES = ("129089", "145578")
 ATTR_FILE = "attr.csv"
+# Gross of fees (501) monthly figures over the same history as the Net of fees 2 pulls: the Fees tab's fees are
+# gross less Net of fees 2 (fcim_fees.py), and provisional months (fcim_daily.py) learn each holding's usual gap
+# between net and gross from the last 12 of them. Provisional months also need State Street's daily rows since
+# the start of the back-test months.
+GROSS_PULLS = [(t, s) for t, rt, s, _ in PERF_PULLS if rt == "505"]
+GROSS_TREES = tuple(t for t, _ in GROSS_PULLS)
+BACKTEST_MONTHS = 3
+DAILY_FILE = "daily.csv"
+DAILY_SOURCE = "SSC_501_AUD"  # the gross AUD daily series; a few rows in other currencies or types also come
+DAILY_COLUMNS = ["entityId", "entityName", "endDate", "ASAT", "updateTimestamp", "statusFlag", "sourceName",
+                 "ONE_DAY_ROR", "ONE_MONTH_ROR", "Return - 1 Day", "BMV_WITH_ACCRUALS", "EMV_WITH_ACCRUALS"]
+DAILY_WINDOW = 15  # days per daily query: about 1,700 rows a day, and longer windows can drop the connection
+DAILY_TRIES = 3
 # Each build stops at the latest month all of these have: the total, FCIM and VIF.
 REQUIRED = {
     ("147482", "505"): ("DTFCIM2", "DTCAA", "FFTLTCA"),
@@ -53,6 +66,17 @@ def perf_sql(tree: str, rt: str, start: str, end: str) -> str:
     cols = ", ".join(f'"{c}"' for c in PERF_COLUMNS)
     return (f"SELECT {cols} FROM SSC_PERFORMANCE_VDM(fromeffectivedate='{start}', toeffectivedate='{end}', "
             f"FUND_TREE_ID=['{tree}'], perfFreqCode='M', RETURN_TYPE_CODE='{rt}')")
+
+
+def gross_file(tree: str) -> str:
+    return perf_file(tree, "501")
+
+
+def daily_sql(start: str, end: str) -> str:
+    """Daily rows have no fund tree, so they are filtered by date only and the entities picked out after."""
+    cols = ", ".join(f'"{c}"' for c in DAILY_COLUMNS)
+    return (f"SELECT {cols} FROM SSC_PERFORMANCE_VDM(fromeffectivedate='{start}', toeffectivedate='{end}', "
+            "perfFreqCode='D')")
 
 
 def attr_sql(start: str, end: str) -> str:
@@ -125,10 +149,83 @@ def pull(raw: Path, to_month: str) -> dict:
                   "use": "State Street's attribution of FCIM and VIF, gross of fees (a cross-check only)",
                   "sql": sql, "rows": len(df), "seconds": round(secs, 1), "lastMonth": last})
     print(f"  State Street attribution: {len(df):>6} rows" + (f" to {label(last)}" if last else ""))
+    # The Vault's own risk figures tie out the Risk tab; without them the page still works out its own.
+    import fcim_risk  # here, not at the top: fcim_risk imports this module
+    try:
+        pulls.append(fcim_risk.pull(vault, raw, to_month))
+    except (OSError, RuntimeError, ValueError, KeyError) as exc:
+        (raw / fcim_risk.RISK_FILE).unlink(missing_ok=True)
+        print(f"  The Vault's risk figures could not be pulled ({str(exc)[:200]}), so the Risk tab is not tied out.")
+    # The Fees tab and provisional months need the gross figures; if they fail the refresh carries on without both.
+    gross = []
+    try:
+        for tree, start in GROSS_PULLS:
+            df, sql, secs = _run(vault, lambda end, t=tree, s=start: perf_sql(t, "501", s, end), to_month)
+            df.to_csv(raw / gross_file(tree), index=False)
+            last = month_ends(df["endDate"]).max() if not df.empty else None
+            gross.append({"file": gross_file(tree), "tree": tree, "returnType": "501 (gross)",
+                          "use": "gross of fees: the Fees tab's fees (gross less Net of fees 2), and each holding's "
+                                 "usual gap between net and gross returns in provisional months", "sql": sql,
+                          "rows": len(df), "seconds": round(secs, 1), "lastMonth": last})
+            print(f"  fund tree {tree}, type 501: {len(df):>6} rows" + (f" to {label(last)}" if last else ""))
+        pulls.extend(gross)
+    except (OSError, RuntimeError, ValueError, KeyError) as exc:
+        for tree in GROSS_TREES:
+            (raw / gross_file(tree)).unlink(missing_ok=True)
+        print(f"  Gross figures could not be pulled ({str(exc)[:200]}), so there are no fees or provisional months.")
+    # Provisional months are a guide only, so if these pulls fail the refresh carries on without them.
+    try:
+        if len(gross) < len(GROSS_PULLS):
+            raise RuntimeError("no gross figures")
+        # Daily rows run to today unless an earlier month was asked for, when they stop at that month.
+        today = dt.date.today()
+        current = to_month >= str(today.replace(day=1) - dt.timedelta(days=1))
+        end = today if current else dt.date.fromisoformat(to_month)
+        pulls.append(pull_daily(vault, raw, latest_common(raw)[0], end))
+    except (OSError, RuntimeError, ValueError, KeyError) as exc:
+        (raw / DAILY_FILE).unlink(missing_ok=True)
+        print(f"  Daily figures could not be pulled ({str(exc)[:200]}), so there are no provisional months.")
     manifest = {"pulledAt": dt.datetime.now().isoformat(timespec="seconds"), "requestedTo": to_month,
                 "signIn": vault.auth_mode, "pulls": pulls}
     (raw / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return manifest
+
+
+def pull_daily(vault: Vault, raw: Path, latest: str, today: dt.date) -> dict:
+    """State Street's daily rows from the start of the back-test months to today, for every holding the
+    monthly pulls have in the latest official month, in short date windows."""
+    entities = set()
+    for tree, rt, _, _ in PERF_PULLS:
+        df = pd.read_csv(raw / perf_file(tree, rt), usecols=["entityId", "endDate"], low_memory=False)
+        entities |= set(df.loc[month_ends(df["endDate"]).str[:7].to_numpy() == latest[:7], "entityId"])
+    start = (pd.Timestamp(add_months(latest, -BACKTEST_MONTHS)) + pd.Timedelta(days=1)).date()
+    parts, secs, s = [], 0.0, start
+    while s <= today:
+        e = min(s + dt.timedelta(days=DAILY_WINDOW - 1), today)
+        for attempt in range(DAILY_TRIES):
+            t0 = time.monotonic()
+            try:
+                df = vault.query(daily_sql(s.isoformat(), e.isoformat()))
+                break
+            except (OSError, RuntimeError):
+                if attempt == DAILY_TRIES - 1:
+                    raise
+                time.sleep(5 * (attempt + 1))
+        secs += time.monotonic() - t0
+        if not df.empty:
+            keep = df["entityId"].isin(entities) & (df["sourceName"] == DAILY_SOURCE)
+            parts.append(df.loc[keep, [c for c in DAILY_COLUMNS if c in df.columns]])
+        s = e + dt.timedelta(days=1)
+    df = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=DAILY_COLUMNS)
+    df.to_csv(raw / DAILY_FILE, index=False)
+    last = str(pd.to_datetime(df["endDate"]).max().date()) if len(df) else None
+    print(f"  daily rows: {len(df):>6} rows for {df['entityId'].nunique()} holdings"
+          + (f" to {last}" if last else "") + f" ({secs:.0f} s)")
+    return {"file": DAILY_FILE, "tree": "none (daily rows have no fund tree)", "returnType": "501 (gross, daily)",
+            "use": "State Street's daily figures, for provisional months until the official month is loaded "
+                   f"(queried {DAILY_WINDOW} days at a time; entities picked out after)",
+            "sql": daily_sql(start.isoformat(), today.isoformat()), "rows": len(df), "seconds": round(secs, 1),
+            "lastMonth": last}
 
 
 def read_manifest(raw: Path) -> dict:
