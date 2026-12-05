@@ -8,6 +8,9 @@
   const G = window.FcimCharts;
   const R = window.FcimRisk;
   const DATA = window.FCIM_DATA;
+  const FEES = window.FcimFees;
+  const PORT = window.FcimPortfolio;
+  const INS = window.FcimInsights;
 
   if (!C || !G || !R || !DATA ||  !DATA.bases || !Array.isArray(DATA.months) || !DATA.months.length) {
     $("empty").hidden = false;
@@ -76,6 +79,29 @@
     return lo === null ? null : [lo - 1, hi];
   }
 
+  /* The tabs. Insights opens first. A tab whose engine or data did not load is taken off the page. */
+  const OFFERED = {
+    insights: !!(INS && FEES && PORT),
+    returns: true,
+    risk: true,
+    fees: !!(FEES && DATA.fees && DATA.fees.total && DATA.bases[FEES.KEY]),
+    portfolio: !!PORT,
+  };
+  Object.keys(OFFERED).forEach((t) => {
+    if (OFFERED[t]) return;
+    ["tab-", "panel-"].forEach((p) => {
+      const el = document.getElementById(p + t);
+      if (el) el.remove();
+    });
+  });
+  const TABS = ["insights", "returns", "risk", "fees", "portfolio"].filter((t) => OFFERED[t]);
+  function hashTab() {
+    const h = location.hash.slice(1);
+    return TABS.includes(h) ? h : TABS[0];
+  }
+  const MONTH_SELECTS = ["insights-month-select", "month-select", "risk-month-select", "fees-month-select", "port-month-select"];
+  const STATEMENTS = ["insights-statement", "statement-text", "risk-statement", "fees-statement", "port-statement"];
+
   const state = {
     key: DATA.bases["509"] ? "509" : Object.keys(DATA.bases)[0],
     i: FOCUS,
@@ -84,9 +110,11 @@
     range: "60",
     rollRange: "120",
     recEnd: L,
-    tab: location.hash === "#risk" ? "risk" : "returns",
+    tab: hashTab(),
     win: "3y",
     measure: "te",
+    feeWin: "3y",
+    lens: PORT ? PORT.lenses(DATA)[0] : "record",
   };
 
   const basis = () => DATA.bases[state.key];
@@ -229,9 +257,10 @@
       const p = provOf(i);
       out += `<option value="${i}">${C.longMonth(months[i])}${p ? (p.complete ? " · provisional" : " · part month") : ""}</option>`;
     }
-    // The Returns and Risk tabs each have a month list; both choose the one month for the page.
-    ["month-select", "risk-month-select"].forEach((id) => {
+    // Each tab has a month list; all choose the one month for the page.
+    MONTH_SELECTS.forEach((id) => {
       const sel = $(id);
+      if (!sel) return;
       sel.innerHTML = `${out}</optgroup>`;
       sel.value = String(state.i);
       sel.addEventListener("change", () => select(Number(sel.value)));
@@ -395,16 +424,19 @@
     if (!Number.isFinite(next)) return;
     const changed = next !== state.i;
     state.i = next;
-    $("month-select").value = String(next);
-    $("risk-month-select").value = String(next);
+    MONTH_SELECTS.forEach((id) => {
+      const s = $(id);
+      if (s) s.value = String(next);
+    });
     renderAll();
     if (changed) settle();
   }
 
   // The page's one motion moment: the statement fades back in when its figures change.
   function settle() {
-    ["statement-text", "risk-statement"].forEach((id) => {
+    STATEMENTS.forEach((id) => {
       const s = $(id);
+      if (!s) return;
       s.classList.add("settle");
       void s.offsetWidth;
       s.classList.remove("settle");
@@ -451,6 +483,20 @@
       press($("risk-measure"), "data-measure", v);
       renderCharts();
     });
+    if ($("fee-window"))
+      segmented($("fee-window"), "data-win", (v) => {
+        if (v === state.feeWin) return;
+        state.feeWin = v;
+        renderAll();
+        settle();
+      });
+    if ($("port-lens"))
+      segmented($("port-lens"), "data-lens", (v) => {
+        if (v === state.lens) return;
+        state.lens = v;
+        renderAll();
+        settle();
+      });
     $("print-button").addEventListener("click", () => window.print());
     $("csv-button").addEventListener("click", downloadCsv);
   }
@@ -460,9 +506,17 @@
     press($("risk-franking-control"), "data-franking", state.key);
     press($("risk-window"), "data-win", state.win);
     press($("risk-measure"), "data-measure", state.measure);
-    // Only the tab on show is drawn; the other catches up when it is opened.
-    if (state.tab === "risk") {
+    if ($("fee-window")) press($("fee-window"), "data-win", state.feeWin);
+    if ($("port-lens")) press($("port-lens"), "data-lens", state.lens);
+    // Only the tab on show is drawn; the others catch up when they are opened.
+    if (state.tab === "insights") {
+      renderInsights();
+    } else if (state.tab === "risk") {
       renderRisk();
+    } else if (state.tab === "fees") {
+      renderFees();
+    } else if (state.tab === "portfolio") {
+      renderPortfolio();
     } else {
       renderStatement();
       renderYear();
@@ -488,7 +542,12 @@
     if (state.tab === "risk") {
       fillRiskBars();
       renderRiskLegends();
-    } else {
+    } else if (state.tab === "fees") {
+      fillFeeBridge();
+      renderFeeLegends();
+    } else if (state.tab === "portfolio") {
+      renderPortLegend();
+    } else if (state.tab === "returns") {
       fillWaterfall();
       fillClassBars();
       renderLegends();
@@ -2647,8 +2706,951 @@
     );
   }
 
-  /* The Returns and Risk tabs. The address carries #risk, so a link or a reload opens the same tab. */
-  const TABS = ["returns", "risk"];
+  /* ---------- Insights, fees and the asset mix ---------- */
+
+  // The last month to i with official figures. Fees, the asset mix and the decisions rest on these, not on estimates.
+  function officialAt(i) {
+    let e = Math.min(i, L);
+    while (e > 0 && isProv(e)) e--;
+    return e;
+  }
+  // Over a provisional month, a note that this part of the page stays on the latest official month.
+  function officialNote(id, e, what) {
+    const on = !!provOf(state.i) && e !== state.i;
+    $(id).hidden = !on;
+    put(
+      id,
+      on
+        ? `<p><span class="prov-label">${hatchBox("bar-return")}Provisional</span>${C.esc(
+            `${C.longMonth(months[state.i])} has only estimated figures so far, so ${what} ${C.longMonth(months[e])}, the latest month with official figures.`
+          )}</p>`
+        : ""
+    );
+  }
+  const TAB_NAME = { insights: "Insights", returns: "Returns", risk: "Risk", fees: "Fees", portfolio: "Portfolio" };
+  const tabLink = (tab, html) => (TABS.includes(tab) && tab !== state.tab ? `<a href="#${tab}">${html}</a>` : html);
+  const unitOf = (unit) => (!unit ? "" : /^(pp|%)/.test(unit) ? unit : ` ${unit}`);
+  // Engine text comes as a string or as parts, whose figures are drawn as figures.
+  const say = (x) => (Array.isArray(x) ? INS.html(x) : C.esc(String(x == null ? "" : x)));
+  const signedCell = (v, dp = 1, tone = "") =>
+    C.isNum(v) ? `<td${tone ? ` class="${tone}"` : ""} title="${C.signed(v, 3)}">${C.signed(v, dp)}</td>` : `<td>${NA}</td>`;
+  const moneyCell = (v, tone = "", fmt = C.money) => (C.isNum(v) ? `<td${tone ? ` class="${tone}"` : ""}>${C.esc(fmt(v))}</td>` : `<td>${NA}</td>`);
+  // Dollars in millions down a column, so a small figure reads $0.8m beside $12.4m rather than $812,345.
+  const millions = (v) => (C.isNum(v) && v !== 0 && Math.abs(v) < 1e6 ? `${v < 0 ? C.MINUS : ""}$${C.fmt(Math.abs(v) / 1e6, 1)}m` : C.money(v));
+  // Dollars toned by their own sign carry it, as net alpha in points does.
+  const signedMoney = (v, fmt = C.money) => (C.isNum(v) && v > 0 ? "+" : "") + fmt(v);
+  const share0 = (v) => (C.isNum(v) ? `${C.fmt(v * 100, 0)}%` : "n/a");
+  const signTone = (v) => (!C.isNum(v) ? "" : v > 0 ? "ahead" : v < 0 ? "behind" : "");
+
+  // The optimiser's plans, one for each basis, official month and lens. Each takes a moment, so it is worked out after
+  // the page has drawn, and the page draws again once it is in. A plan that cannot be made is kept as null.
+  const planCache = new Map();
+  const planning = new Set();
+  const planKey = (key, e, lens) => `${key}|${e}|${lens}`;
+  function makePlan(key, e, lens) {
+    try {
+      const inp = PORT.build(DATA, key, e, lens);
+      return inp ? { inp, plan: PORT.plan(inp), curves: null } : null;
+    } catch (err) {
+      console.error(err);
+      return null;
+    }
+  }
+  // The cached plan for month e and a lens: undefined while it is being worked out.
+  function planned(e, lens) {
+    const k = planKey(state.key, e, lens);
+    return planCache.has(k) ? planCache.get(k) : undefined;
+  }
+  // Starts any plan still to work out for month e; true once every lens's is in.
+  function whenPlanned(e) {
+    const key = state.key;
+    const missing = PORT.lenses(DATA).filter((lens) => !planCache.has(planKey(key, e, lens)));
+    missing.forEach((lens) => {
+      const k = planKey(key, e, lens);
+      if (planning.has(k)) return;
+      planning.add(k);
+      requestAnimationFrame(() =>
+        setTimeout(() => {
+          planCache.set(k, makePlan(key, e, lens));
+          planning.delete(k);
+          if (state.tab === "insights" || state.tab === "portfolio") renderAll();
+        }, 0)
+      );
+    });
+    return !missing.length;
+  }
+  // The frontiers within this review's limits and within the ranges alone, worked out once for each plan.
+  function curvesOf(entry) {
+    if (!entry.curves) {
+      const { e, bound, free } = entry.inp;
+      try {
+        entry.curves = { bound: PORT.frontier(e, bound.lo, bound.hi), free: PORT.frontier(e, free.lo, free.hi) };
+      } catch (err) {
+        console.error(err);
+        entry.curves = { bound: [], free: [] };
+      }
+    }
+    return entry.curves;
+  }
+
+  /* The front page: where we stand, the decisions to weigh, what each tab says and each asset class on one line. */
+  let insightsMemo = null;
+  function insightsAt() {
+    const e = officialAt(state.i);
+    const ready = whenPlanned(e);
+    const lenses = PORT.lenses(DATA);
+    const first = planned(e, lenses[0]);
+    const memo = `${state.key}|${state.i}|${ready}|${first === undefined ? "u" : first ? "y" : "n"}`;
+    if (insightsMemo && insightsMemo.memo === memo) return insightsMemo.out;
+    const got = {};
+    lenses.forEach((lens) => {
+      const entry = planned(e, lens);
+      if (entry) got[lens] = entry.plan;
+    });
+    const input = first === undefined ? undefined : first ? first.inp : null;
+    let out = null;
+    try {
+      out = INS.build(DATA, state.key, state.i, { plans: ready ? got : null, input });
+    } catch (err) {
+      console.error(err);
+    }
+    insightsMemo = { memo, out };
+    return out;
+  }
+
+  const COUNT_WORD = ["No decisions", "One decision", "Two decisions", "Three decisions"];
+  function decisionHtml(d, k) {
+    const hold = d.theme === "hold";
+    const m = d.dollars || {};
+    const facts = [];
+    if (!hold && C.isNum(m.low) && C.isNum(m.high)) facts.push(`80% range ${C.money(m.low)} to ${C.money(m.high)} a year`);
+    if (C.isNum(d.confidence)) facts.push(`${C.fmt(d.confidence * 100, 0)}% chance it adds value`);
+    if (!hold && d.grade) facts.push(`Evidence: ${d.grade.word.toLowerCase()}`);
+    const f = d.feasibility || {};
+    const when = [f.how && f.how !== "No change" ? f.how : "", f.who ? `decided by ${f.who}` : ""].filter(Boolean);
+    const worth = hold
+      ? '<p class="worth">No change</p>'
+      : `<p class="worth${C.isNum(m.mid) && m.mid > 0 ? " ahead" : ""}">${C.esc(signedMoney(m.mid))}<span> a year, expected</span></p>`;
+    return (
+      `<article class="finding decision"><div><p class="rank">${k + 1}</p><h3>${say(d.title)}</h3>${worth}` +
+      (facts.length ? `<p class="facts">${C.esc(facts.join(" · "))}</p>` : "") +
+      (when.length ? `<p class="facts">${C.esc(cap(when.join(", ")))}</p>` : "") +
+      `</div><div class="body"><p class="action">${say(d.action)}</p>` +
+      ((d.why || []).length ? `<ul class="why">${d.why.map((p) => `<li>${say(p)}</li>`).join("")}</ul>` : "") +
+      (f.constraint ? `<p><b>Constraint:</b> ${say(f.constraint)}</p>` : "") +
+      (d.change ? `<p><b>What would change the call:</b> ${say(d.change)}</p>` : "") +
+      (TABS.includes(d.tab) ? `<p class="see">${tabLink(d.tab, `See the evidence on the ${TAB_NAME[d.tab]} tab`)}</p>` : "") +
+      "</div></article>"
+    );
+  }
+
+  function renderInsights() {
+    renderProvisional("insights-provisional-note");
+    const v = insightsAt();
+    const blank = ["insights-kpis", "insights-basis-line", "decisions-lede", "decisions-list", "decisions-notes",
+      "insights-findings-lede", "insights-list", "insights-score-lede", "insights-score-table", "insights-score-notes"];
+    if (!v) {
+      put("insights-statement", "<p>The insights could not be worked out for this month. The other tabs still show its figures.</p>");
+      blank.forEach((id) => put(id, ""));
+      put("decisions-count", COUNT_WORD[0]);
+      return;
+    }
+    const em = C.longMonth(v.official);
+    const kp = {};
+    v.kpis.forEach((x) => (kp[x.key] = x));
+    const fig = (x) => figSpan(`${x.text}${unitOf(x.unit)}`, x.tone);
+    const paras = [];
+    if (kp.fytd || kp["3y"]) {
+      const bits = [];
+      if (kp.fytd) bits.push(`${C.esc("Net alpha is ")}${fig(kp.fytd)}${C.esc(" this financial year")}`);
+      if (kp["3y"]) bits.push(`${C.esc(kp.fytd ? " and " : "Net alpha is ")}${fig(kp["3y"])}${C.esc(" over 3 years")}`);
+      if (v.month !== v.official) bits.push(C.esc(`, on provisional figures for ${C.longMonth(v.month)}`));
+      paras.push(`${bits.join("")}.`);
+    }
+    if (kp.value) {
+      // The word says which way, so the figure needs no sign.
+      const added = kp.value.value;
+      paras.push(
+        C.esc(`After fees, active management ${added < 0 ? "cost" : "added"} `) + figSpan(`${C.money(Math.abs(added))} a year`, kp.value.tone) +
+          C.esc(` over the 3 years to ${em}`) +
+          (kp.fees ? C.esc(", on fees of ") + figSpan(`${kp.fees.text}${unitOf(kp.fees.unit)}`) : "") + "."
+      );
+    }
+    const shown = v.decisions.slice(0, 3);
+    const gains = shown.filter((d) => d.theme !== "hold" && C.isNum(d.dollars.mid) && d.dollars.mid > 0);
+    if (gains.length) {
+      const sum = gains.reduce((s, d) => s + d.dollars.mid, 0);
+      const g = gains.length;
+      const lead =
+        g === shown.length
+          ? g === 1 ? "The decision below is" : `The ${g} decisions below are`
+          : `${COUNT_WORD[g].split(" ")[0]} of the decisions below ${g === 1 ? "is" : "are"}`;
+      paras.push(
+        C.esc(`${lead} worth an expected `) + figSpan(`${C.money(sum)} a year`, "ahead") + C.esc(g === 1 ? "." : " between them.")
+      );
+    } else if (!v.pending) paras.push(C.esc("No change below is yet worth its cost; the decisions say what would change that."));
+    put("insights-statement", paras.map((h) => `<p>${h}</p>`).join(""));
+    put(
+      "insights-kpis",
+      `<caption class="visually-hidden">Where FCIM + VIF stands, ${C.esc(C.longMonth(v.month))}</caption>` +
+        '<thead><tr><th class="text" scope="col">Measure</th><th scope="col">Figure</th></tr></thead><tbody>' +
+        v.kpis
+          .map(
+            (x) =>
+              `<tr><th class="text" scope="row">${tabLink(x.tab, C.esc(x.label))}<span class="sub">${C.esc(x.note || "")}</span></th>` +
+              `<td${x.tone ? ` class="${x.tone}"` : ""}>${C.esc(`${x.text}${unitOf(x.unit)}`)}${x.provisional ? mark("p") : ""}</td></tr>`
+          )
+          .join("") +
+        "</tbody>"
+    );
+    put(
+      "insights-basis-line",
+      C.esc(
+        [franked() ? "Net of fees, ESS franking credits included; fee figures exclude them, as on the Fees tab" : "Net of fees, ESS franking credits excluded",
+          `fees, risk and decisions to ${em}`].join(" · ")
+      )
+    );
+    const n = Math.min(v.decisions.length, 3);
+    put("decisions-count", COUNT_WORD[n]);
+    put(
+      "decisions-lede",
+      n
+        ? C.esc(
+            `The ${n === 1 ? "decision" : `${n} decisions`} with the most value for FCIM + VIF, each weighed by the chance it adds value and how soon ` +
+              `it can be done within the IRMP. They rest on the official figures to ${em}.`
+          )
+        : C.esc(`No decision clears the bar on the official figures to ${em}.`)
+    );
+    put(
+      "decisions-list",
+      v.decisions.slice(0, 3).map(decisionHtml).join("") +
+        (v.pending ? '<p class="muted pending">Working out the asset mix, which may add a decision…</p>' : "")
+    );
+    put(
+      "decisions-notes",
+      `<p><b>How decisions are chosen.</b> Each candidate is valued in expected dollars a year, then weighed by the chance it adds value and how quickly it can be done. A move needs at least a ${C.fmt(INS.SURE * 100, 0)}% chance, ${INS.LEAST} months of record and the two halves of that record to agree, and must be worth at least ${C.fmt(INS.MATERIAL * 100, 1)} basis points of the fund a year. Only the best decision on each theme is shown.</p>` +
+        "<p><b>What they leave out.</b> They are prompts for the investment committee, not instructions: each rests on past returns and the IRMP's assumptions, and none counts transition costs, tax or the time a manager search takes.</p>" +
+        "<p><b>Basis.</b> This page follows the franking choice on the Returns and Risk tabs, except its fee figures (fees, alpha before fees, times covered and fee verdicts). Those are on Net of fees 2, without ESS franking credits, as on the Fees tab, since fees are paid on that basis.</p>"
+    );
+    put(
+      "insights-findings-lede",
+      C.esc("Up to two findings from each tab, in the order the tabs tell the story. Each names the tab with the detail.")
+    );
+    put(
+      "insights-list",
+      v.insights
+        .map((x) => `<li><span class="insight-tab">${tabLink(x.tab, TAB_NAME[x.tab] || cap(x.tab))}</span><p>${say(x.parts)}</p></li>`)
+        .join("")
+    );
+    put(
+      "insights-score-lede",
+      C.esc(`Each asset class's weight, record, fee and share of active risk to ${em}, with the move the suggested asset mix makes.`)
+    );
+    const rows = v.scorecard
+      .map((r) => {
+        const fee = r.verdict ? `<td class="text${r.verdict.tone ? ` ${r.verdict.tone}` : ""}">${C.esc(r.verdict.word)}</td>` : `<td>${NA}</td>`;
+        let move = `<td>${NA}</td>`;
+        if (!v.pending && r.move) {
+          const mv = r.move;
+          move = mv.dir === 0 ? '<td class="text">Hold</td>'
+            : `<td class="text${mv.sure ? "" : " muted"}" title="${C.esc(`${share0(mv.agree)} of resamples agree`)}">${C.signed(mv.delta, 1)}pp${mv.sure ? "" : ", unsure"}</td>`;
+        }
+        return (
+          `<tr><th class="text" scope="row">${swatchSpan(r.family)}${C.esc(r.name)}` +
+          (r.plus ? '<span class="sub">Target benchmark</span>' : "") + "</th>" +
+          num(r.w, 1) + signedCell(r.active, 1) + alphaCell(r.fytd, "period") + alphaCell(r.y3, "period") + num(r.fee, 2) + fee +
+          num(C.isNum(r.teShare) ? r.teShare * 100 : null, 0) + moneyCell(r.added, signTone(r.added), signedMoney) +
+          `<td class="text">${C.esc(r.grade ? r.grade.word : "")}</td>${move}</tr>`
+        );
+      })
+      .join("");
+    put(
+      "insights-score-table",
+      `<caption class="visually-hidden">Each asset class on one line, ${C.esc(em)}</caption>` +
+        '<thead><tr><th class="text" scope="col">Asset class</th><th scope="col">Weight %</th><th scope="col">vs SAA pp</th>' +
+        '<th scope="col">FYTD net alpha pp</th><th scope="col">3 year net alpha pp a year</th><th scope="col">Fee pp a year</th>' +
+        '<th class="text" scope="col">Fee verdict</th><th scope="col">Share of active risk %</th><th scope="col">Value added a year</th>' +
+        '<th class="text" scope="col">Evidence, whole record</th><th class="text" scope="col">Suggested move</th></tr></thead>' +
+        `<tbody>${rows}</tbody>`
+    );
+    const since = DATA.attributionFrom ? ` since ${C.longMonth(DATA.attributionFrom)}, or since the class was first held` : "";
+    put(
+      "insights-score-notes",
+      "<p><b>vs SAA</b> is the weight less the strategic weight. <b>Fee</b> and <b>fee verdict</b> are as on the Fees tab over 3 years, on Net of fees 2: " +
+        "the verdict weighs alpha before fees against the fee, and takes a colour only when its own evidence is moderate or strong. " +
+        "<b>Share of active risk</b> is the class's share of the fund's tracking error over 3 years; a class that offsets the rest can take a negative share. " +
+        "<b>Value added</b> is the class's contribution to the fund's net alpha, in dollars a year over 3 years.</p>" +
+        `<p><b>Evidence, whole record</b> grades how far net alpha stands from zero in standard errors over the whole record${C.esc(since)}: ` +
+        'strong at 3 or more, moderate at 2, weak at 1 and "not yet" below 1. ' +
+        `<b>Suggested move</b> is the change the suggested asset mix makes at this review, in points of the fund; "unsure" when fewer than ${C.fmt(PORT.AGREE * 100, 0)}% of resamples move the same way. ` +
+        "A <b>target benchmark</b>, such as inflation or cash plus a margin, measures the class against a goal rather than its market, so part of its alpha is the market's.</p>"
+    );
+  }
+
+  /* ---------- Fees: what FCIM + VIF pays, and whether alpha before fees has paid for it ---------- */
+
+  // Fees are measured on Net of fees 2, without ESS franking credits, the basis they are charged on.
+  const FEE_KEY = FEES ? FEES.KEY : "505";
+  const FEE_WIN = { fytd: "Financial year to date", "1y": "1 year", "3y": "3 years", all: "All months" };
+  const FEE_FROM = OFFERED.fees ? indexOf(DATA.fees.from) || 0 : 0;
+  const feeCache = new Map();
+  // The window to the latest official month, and every class's fee figures over it.
+  function feeFrame(win = state.feeWin) {
+    const e = officialAt(state.i);
+    const k = `${e}|${win}`;
+    if (!feeCache.has(k)) {
+      let w = null;
+      let tab = null;
+      try {
+        w = FEES.windowOf(win, months, e, FEE_FROM);
+        tab = w ? FEES.table(DATA.bases[FEE_KEY], DATA.fees, w) : null;
+      } catch (err) {
+        console.error(err);
+      }
+      feeCache.set(k, { e, win, w, tab });
+    }
+    return feeCache.get(k);
+  }
+  // "Over the 3 years to October 2026", and the like.
+  function windowWords(w, win = w.key) {
+    const to = C.longMonth(months[w.i1]);
+    if (win === "fytd") return w.short ? `From ${C.longMonth(months[w.i0])}, when fee figures start, to ${to}` : `Over the financial year to ${to}`;
+    if (win === "1y") return `Over the year to ${to}`;
+    if (win === "3y") return `Over the 3 years to ${to}`;
+    return `From ${C.longMonth(months[w.i0])} to ${to}`;
+  }
+  const uncap = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  const feeYear = (v) => (C.isNum(v) ? `${C.money(v)} a year` : "n/a");
+  // How many times alpha before fees covered the fee, in words.
+  function coverWords(t) {
+    if (!C.isNum(t.gross) || t.gross <= 0) return "so it did not cover the fees";
+    if (!C.isNum(t.cover)) return "";
+    return t.cover >= 1 ? `${C.fmt(t.cover, 1)} times the fees` : `${C.fmt(t.cover * 100, 0)}% of the fees`;
+  }
+  // Times covered means nothing once alpha before fees is nil or negative.
+  const coverCell = (x) =>
+    C.isNum(x.gross) && x.gross > 0 ? num(x.cover, 1) : `<td title="Alpha before fees did not cover any of the fee">${NA}</td>`;
+  function verdictWords(t) {
+    const v = t.verdict;
+    if (v.key === "early") return `too early to tell, with ${t.n} of the ${FEES.FULL} months a verdict needs`;
+    if (v.key === "cheap") return `low cost, at under ${C.fmt(FEES.CHEAP, 2)}% a year`;
+    const g = v.grade && v.grade.key !== "none" ? `${v.grade.word.toLowerCase()} evidence` : "evidence not yet clear";
+    return `${v.word.toLowerCase()}, ${g}`;
+  }
+
+  let feeRows = [];
+  let feeScale = null;
+  function renderFees() {
+    const f = feeFrame();
+    officialNote("fees-provisional-note", f.e, "fees are measured to");
+    const em = C.longMonth(months[f.e]);
+    const t = f.tab && f.tab.total;
+    const ids = ["fees-windows-table", "fees-basis-line", "fees-classes-lede", "fees-classes-table", "fees-classes-notes",
+      "fees-bridge-lede", "fees-bridge-table", "fees-bridge-notes"];
+    put(
+      "fees-brief-notes",
+      "<p><b>Fees</b> are the return before fees less the Net of fees 2 return: the fees charged to each portfolio, such as base and performance fees on mandates. " +
+        "Fees taken inside a pooled fund's unit price are already in its return before fees, so they are not seen here, and its alpha before fees is understated by the same amount.</p>" +
+        "<p><b>Alpha before fees</b> is the return before fees less the benchmark before any fee allowance. Some benchmarks are lowered by an expected fee; adding that " +
+        "<b>benchmark fee allowance</b> back compares like with like, so net alpha is alpha before fees, less fees, plus the allowance.</p>" +
+        `<p><b>Dollars</b> are each month's figure times the value at the start of the month, added up and divided by the years in the window. Fee figures start in ${C.esc(C.longMonth(DATA.fees.from))}` +
+        (DATA.fees.from < "2023-07" ? "; before July 2023 the total's fee covers FCIM only" : "") +
+        ". Figures for a window shorter than a year are annualised.</p>"
+    );
+    if (!t || t.n < 2) {
+      feeRows = [];
+      feeScale = null;
+      put(
+        "fees-statement",
+        `<p>${C.esc(`There are not yet enough months of fee figures for this window to ${em}. Fee figures start in ${C.longMonth(DATA.fees.from)}; try a longer window or a later month.`)}</p>`
+      );
+      ids.forEach((id) => put(id, ""));
+      put("fees-windows-table", feeWindowsTable());
+      return;
+    }
+    const words = windowWords(f.w);
+    const cover = coverWords(t);
+    put(
+      "fees-statement",
+      `<p>${C.esc(`${words}, FCIM + VIF paid `)}${figSpan(feeYear(t.perYear.fee))}${C.esc(" in fees, ")}${figSpan(`${C.fmt(t.fee, 2)}%`)}${C.esc(" of the fund a year.")}</p>` +
+        `<p>${C.esc("Alpha before fees was ")}${figSpan(`${pp(t.gross)} a year`, toneOf(t.gross, "period"))}${C.esc(cover ? `, ${cover}. ` : ". ")}` +
+        `${C.esc("After fees and the benchmark's fee allowance, net alpha was ")}${figSpan(`${pp(t.net)} a year`, toneOf(t.net, "period"))}${C.esc(`, or ${C.money(t.perYear.net)} a year.`)}</p>` +
+        `<p>${C.esc("Verdict: ")}${figSpan(cap(verdictWords(t)), t.verdict.tone)}.</p>`
+    );
+    put("fees-windows-table", feeWindowsTable());
+    put(
+      "fees-basis-line",
+      C.esc([`Net of fees 2, ESS franking credits excluded`, "each a year", `${t.n} months, ${C.span(months[f.w.i0], months[f.w.i1])}`].join(" · "))
+    );
+
+    // Each asset class, the biggest fee bill first.
+    const rows = f.tab.rows.filter((r) => r.fig.n >= 2).sort((a, b) => b.fig.perYear.fee - a.fig.perYear.fee);
+    const short = f.tab.rows.filter((r) => r.fig.n < 2);
+    const judged = rows.filter((r) => r.fig.n >= FEES.FULL && r.fig.verdict.key !== "cheap");
+    const earning = judged.filter((r) => r.fig.verdict.key === "earning");
+    const top = rows[0];
+    const lede = [];
+    if (top && C.isNum(top.share))
+      lede.push(`${top.name} carries the biggest fee bill, ${C.money(top.fig.perYear.fee)} a year or ${share0(top.share)} of all fees.`);
+    lede.push(
+      judged.length
+        ? `Of the ${judged.length} classes with ${FEES.FULL} months of figures and more than a token fee, ${earning.length} earned ${earning.length === 1 ? "its" : "their"} fee with alpha before fees.`
+        : `No class yet has the ${FEES.FULL} months of fee figures a verdict needs.`
+    );
+    put("fees-classes-lede", C.esc(lede.join(" ")));
+    const feeRow = (head, x, share, cls = "") =>
+      `<tr${cls ? ` class="${cls}"` : ""}>${head}${num(x.fee, 2)}${moneyCell(x.perYear.fee, "", millions)}<td>${share}</td>` +
+      `${alphaCell(x.gross, "period")}${alphaCell(x.net, "period")}${coverCell(x)}` +
+      `<td class="text${x.verdict.tone ? ` ${x.verdict.tone}` : ""}">${C.esc(x.verdict.word)}</td>` +
+      `<td class="text">${C.esc(x.verdict.grade.word)}</td></tr>`;
+    put(
+      "fees-classes-table",
+      `<caption class="visually-hidden">Fees and alpha by asset class, ${C.esc(uncap(words))}</caption>` +
+        '<thead><tr><th class="text" scope="col">Asset class</th><th scope="col">Fee pp a year</th><th scope="col">Fees a year</th>' +
+        '<th scope="col">Share of fees</th><th scope="col">Alpha before fees pp a year</th><th scope="col">Net alpha pp a year</th>' +
+        '<th scope="col">Times covered</th><th class="text" scope="col">Verdict</th><th class="text" scope="col">Evidence</th></tr></thead><tbody>' +
+        rows
+          .map((r) =>
+            feeRow(
+              `<th class="text" scope="row">${swatchSpan(r.family)}${C.esc(r.name)}` +
+                (r.fig.hard ? '<span class="sub">Fee over half its tracking error</span>' : "") +
+                (r.fig.n < f.w.n ? `<span class="sub">${r.fig.n} months</span>` : "") +
+                "</th>",
+              r.fig,
+              share0(r.share)
+            )
+          )
+          .join("") +
+        `</tbody><tfoot>${feeRow('<th class="text" scope="row">FCIM + VIF</th>', t, "100%", "total")}</tfoot>`
+    );
+    put(
+      "fees-classes-notes",
+      `<p><b>Times covered</b> is alpha before fees divided by the fee. <b>Verdict</b> needs ${FEES.FULL} months: "Earning its fee" when alpha before fees is at least the fee, ` +
+        `"Alpha below its fee" when it is positive but smaller, "No alpha before fees" when it is zero or less, ` +
+        `and "Low cost" when the fee is under ${C.fmt(FEES.CHEAP, 2)}% a year, as for index portfolios. <b>Evidence</b> grades how far alpha before fees stands from the fee, in standard errors: strong at 3, moderate at 2, weak at 1; ` +
+        `a verdict takes a colour only when the evidence is moderate or strong. ` +
+        `A fee over half a class's tracking error needs rare skill just to break even.</p>` +
+        "<p>Each class's fee is its own; the total's fee also counts fees charged at the fund level, so the classes need not add up to it.</p>" +
+        (short.length ? `<p>Too few months of fee figures in the window: ${C.esc(short.map((r) => r.name).join(", "))}.</p>` : "")
+    );
+
+    // From alpha before fees to net alpha, for the total.
+    const dollars = { gross: t.perYear.gross, fee: -t.perYear.fee, allow: t.perYear.allow, total: t.perYear.net };
+    feeRows = FEES.waterfall(t);
+    feeScale = C.niceScale(...C.extent([0, ...feeRows.flatMap((r) => [r.start, r.end])]), 4);
+    put(
+      "fees-bridge-lede",
+      C.esc(`${words}, alpha before fees of ${pp(t.gross)} a year became net alpha of ${pp(t.net)} a year after fees and the benchmark's fee allowance.`)
+    );
+    // The dollar cell takes the pp cell's tone, so a step too small to colour in pp is not coloured in dollars either.
+    const step = (r, k) =>
+      `<th class="text" scope="row">${C.esc(r.label)}</th>${alphaCell(r.value, "period")}${moneyCell(dollars[r.key], toneOf(r.value, "period"), (v) => signedMoney(v, millions))}<td class="bar-cell" data-fb="${k}"></td>`;
+    put(
+      "fees-bridge-table",
+      `<caption class="visually-hidden">From alpha before fees to net alpha, ${C.esc(uncap(words))}</caption>` +
+        '<thead><tr><th class="text" scope="col">Step</th><th scope="col">pp a year</th><th scope="col">$ a year</th>' +
+        '<th class="bar-cell" scope="col"><span class="visually-hidden">Running total</span></th></tr></thead><tbody>' +
+        feeRows.map((r, k) => (r.kind === "total" ? "" : `<tr>${step(r, k)}</tr>`)).join("") +
+        "</tbody><tfoot>" +
+        feeRows.map((r, k) => (r.kind === "total" ? `<tr class="total">${step(r, k)}</tr>` : "")).join("") +
+        '<tr class="axis-row"><th scope="row"><span class="visually-hidden">Scale, percentage points</span></th><td></td><td></td><td class="bar-cell" data-fb-axis="1"></td></tr></tfoot>'
+    );
+    put(
+      "fees-bridge-notes",
+      "<p>Each bar starts where the one above ends, so the last bar is net alpha. The allowance is the expected fee some benchmarks already take off, " +
+        "added back so fees are not counted twice.</p>"
+    );
+  }
+  // Every window side by side, to the last official month at or before the chosen one.
+  function feeWindowsTable() {
+    const rows = FEES.WINDOWS.map((win) => {
+      const f = feeFrame(win);
+      const t = f.tab && f.tab.total;
+      const ok = !!t && t.n >= 2;
+      const sub = !f.w ? "not enough fee figures yet" : !ok ? "too few months" : `${t.n} months${t.n < 12 ? ", annualised" : ""}`;
+      return (
+        `<tr${win === state.feeWin ? ' class="is-current"' : ""}><th class="text" scope="row">${C.esc(FEE_WIN[win])}<span class="sub">${C.esc(sub)}</span></th>` +
+        (ok ? num(t.fee, 2) + alphaCell(t.gross, "period") + alphaCell(t.net, "period") + coverCell(t) : `<td>${NA}</td>`.repeat(4)) +
+        "</tr>"
+      );
+    });
+    return (
+      `<caption class="visually-hidden">Fees and alpha over each window to ${C.esc(C.longMonth(months[officialAt(state.i)]))}</caption>` +
+      '<thead><tr><th class="text" scope="col">Window</th><th scope="col">Fee pp a year</th><th scope="col">Alpha before fees</th>' +
+      `<th scope="col">Net alpha</th><th scope="col">Times covered</th></tr></thead><tbody>${rows.join("")}</tbody>`
+    );
+  }
+  function fillFeeBridge() {
+    const table = $("fees-bridge-table");
+    if (!table || !feeScale) return;
+    const cells = table.querySelectorAll("td.bar-cell[data-fb]");
+    if (!cells.length) return;
+    const W = cellWidth(cells[0]);
+    cells.forEach((td) => {
+      const row = feeRows[Number(td.dataset.fb)];
+      td.innerHTML = row ? G.waterfallBar(row, feeScale, W) : "";
+    });
+    const axis = table.querySelector("td[data-fb-axis]");
+    if (axis) axis.innerHTML = axisSvg(feeScale, W);
+  }
+
+  // Monthly ticks for a short window, years for a long one.
+  function windowTicks(i0, i1, W) {
+    const inner = W - G.M.l - G.M.r;
+    if (i1 - i0 > 24) return G.yearTicks(months, i0, i1, inner);
+    const slot = inner / Math.max(1, i1 - i0);
+    const every = slot >= 30 ? 1 : slot >= 18 ? 2 : 3;
+    const ticks = [];
+    for (let j = i0; j <= i1; j++) if ((i1 - j) % every === 0) ticks.push({ j, text: C.monthName(months[j]) });
+    return ticks;
+  }
+
+  const FEE_LINES = [
+    { key: "gross", cls: "line-dash", dot: "dot-dash", label: "Alpha before fees", word: "alpha before fees" },
+    { key: "fee", cls: "line-benchmark", dot: "dot-benchmark", label: "Fees", word: "fees" },
+    { key: "net", cls: "line-return", dot: "dot-return", label: "Net alpha", labelCls: "label-return", word: "net alpha" },
+  ];
+  if ($("fee-cum-chart"))
+    chart("feeCum", "fee-cum", {
+      kind: "line",
+      preview: true,
+      toMonth: () => null,
+      toJ() {
+        const g = this.geom;
+        return g ? g.i1 : null;
+      },
+      parts(j) {
+        const out = [{ text: C.monthLabel(months[j]) + (isProv(j) ? " (provisional)" : "") }];
+        FEE_LINES.forEach((l, k) => {
+          const v = C.at(this.series && this.series[k], j);
+          if (C.isNum(v))
+            out.push(l.key === "fee" ? { text: `${l.word} ${C.money(v * 1e6)}`, tone: "" } : { text: `${l.word} ${signedMoney(v * 1e6)}`, tone: signTone(v) });
+        });
+        return out;
+      },
+      idle: () => "Not enough months of fee figures in the window",
+      ends() {
+        const g = this.geom;
+        return g ? [g.i0, g.i1] : [0, L];
+      },
+      limits() {
+        return this.ends();
+      },
+      draw() {
+        const f = feeFrame();
+        const t = f.tab && f.tab.total;
+        if (!t || t.n < 2) {
+          this.plot.innerHTML = "";
+          this.geom = null;
+          this.series = null;
+          this.unnamed = null;
+          this.readout.innerHTML = "Not enough months of fee figures in the window";
+          return;
+        }
+        const b = DATA.bases[FEE_KEY].total;
+        const cum = FEES.cumulative({ r: b.r, b: b.b, bmv: b.bmv }, DATA.fees.total, f.w.i0, f.w.i1, L + 1);
+        this.series = FEE_LINES.map((l) => cum[l.key].map((v) => (C.isNum(v) ? v / 1e6 : null)));
+        const i0 = Math.max(0, f.w.i0 - 1);
+        const i1 = f.w.i1;
+        if (this.hover != null && (this.hover < i0 || this.hover > i1)) this.hover = null;
+        const vals = [0];
+        this.series.forEach((s) => {
+          for (let k = i0; k <= i1; k++) if (C.isNum(s[k])) vals.push(s[k]);
+        });
+        const scale = C.niceScale(...C.extent(vals), 5);
+        const W = plotWidth(this);
+        const out = G.lines({
+          series: FEE_LINES.map((l, k) => ({ v: this.series[k], cls: l.cls, label: l.label, labelCls: l.labelCls || "", dot: l.dot })),
+          i0, i1, W, H: chartHeight(W), scale, ticks: windowTicks(i0, i1, W), half,
+          zone: provZone((j) => j, this.series[2], i0, i1),
+        });
+        this.plot.innerHTML = out.svg;
+        this.geom = out.geom;
+        this.unnamed = out.unnamed;
+      },
+    });
+
+  // Places the points of a map, pinning any far outside the rest to the plot's edge.
+  function fencePoints(ch, pts) {
+    ch.off = false;
+    if (pts.length < 5) return;
+    const fx = fences(pts.map((p) => p.x));
+    const fy = fences(pts.map((p) => p.y));
+    pts.forEach((p) => {
+      if (p.x > fx.hi || p.x < fx.lo) {
+        p.edgeX = p.x > fx.hi ? 1 : -1;
+        p.x = p.x > fx.hi ? fx.max : Math.max(0, fx.min);
+        p.off = true;
+      }
+      if (p.y > fy.hi || p.y < fy.lo) {
+        p.edgeY = p.y > fy.hi ? 1 : -1;
+        p.y = p.y > fy.hi ? fy.max : fy.min;
+        p.off = true;
+      }
+      if (p.off) {
+        p.cls += " pt-off";
+        ch.off = true;
+      }
+    });
+  }
+  // The shared parts of a chart of points to pick from.
+  const PICK = {
+    kind: "pick",
+    count() {
+      return this.geom ? this.pts.length : 0;
+    },
+    pickAt(p) {
+      let best = null;
+      let dist = 18;
+      this.geom.at.forEach((d, k) => {
+        const h = Math.hypot(d.x - p.x, d.y - p.y);
+        if (h <= dist) {
+          dist = h;
+          best = k;
+        }
+      });
+      return best;
+    },
+    idle() {
+      return this.pts.length ? readoutHtml(this.say(0)) : "";
+    },
+    mark(k) {
+      const ring = this.plot.querySelector(".spot-ring");
+      if (!ring) return;
+      const at = k == null || !this.geom ? null : this.geom.at[k];
+      if (!at) {
+        ring.style.display = "none";
+        return;
+      }
+      ring.setAttribute("cx", String(at.x));
+      ring.setAttribute("cy", String(at.y));
+      ring.style.display = "";
+    },
+  };
+  const mapHeight = (W) => Math.round(Math.min(420, Math.max(260, W * 0.5)));
+
+  if ($("fee-map-chart"))
+    chart("feeMap", "fee-map", {
+      ...PICK,
+      pts: [],
+      off: false,
+      say(k) {
+        const p = this.pts[k];
+        const x = p.fig;
+        const out = [
+          { text: p.name },
+          { text: `fee ${C.fmt(x.fee, 2)}% a year` },
+          { text: `alpha before fees ${pp(x.gross)} a year`, tone: toneOf(x.gross, "period") },
+          { text: `net alpha ${pp(x.net)} a year`, tone: toneOf(x.net, "period") },
+          { text: x.verdict.word.toLowerCase(), tone: x.verdict.tone },
+          { text: `${x.n} months` },
+        ];
+        if (p.off) out.push({ text: "off the scale, drawn at its edge" });
+        return out;
+      },
+      draw() {
+        const f = feeFrame();
+        const pts = [];
+        if (f.tab) {
+          const t = f.tab.total;
+          if (t.n >= 2 && C.isNum(t.fee) && C.isNum(t.gross)) pts.push({ name: "FCIM + VIF", label: "FCIM + VIF", cls: "pt-total", fig: t });
+          f.tab.rows.forEach((r) => {
+            if (r.fig.n >= 12 && C.isNum(r.fig.fee) && C.isNum(r.fig.gross))
+              pts.push({ name: r.name, label: shortName(r), cls: `fam-${r.family}`, fig: r.fig });
+          });
+        }
+        pts.forEach((p) => {
+          p.x = p.fig.fee;
+          p.y = p.fig.gross;
+        });
+        this.pts = pts;
+        fencePoints(this, pts);
+        if (!pts.length) {
+          this.plot.innerHTML = "";
+          this.geom = null;
+          this.readout.innerHTML = "Not enough months of fee figures in the window";
+          return;
+        }
+        const W = plotWidth(this);
+        const out = G.scatter({
+          points: pts.map((p) => ({ x: p.x, y: p.y, edgeX: p.edgeX, edgeY: p.edgeY, label: p.label, cls: p.cls, se: p.fig.se })),
+          W, H: mapHeight(W), half, diagonal: "Pays its fee",
+          xTitle: "Fee, % a year", yTitle: "Alpha before fees, % a year",
+        });
+        this.plot.innerHTML = out.svg;
+        this.geom = out.geom;
+      },
+    });
+
+  function renderFeeLegends() {
+    if (charts.feeCum) {
+      put(
+        "fee-cum-legend",
+        key(sample("line-dash"), "Alpha before fees") + key(sample("line-benchmark"), "Fees") + key(sample("line-return"), "Net alpha") +
+          (charts.feeCum.unnamed && charts.feeCum.unnamed.has("provisional") ? key(ZONE_BOX, "Provisional") : "") +
+          `<span class="legend-note">Running totals in $m from the start of the window. ${HINT}</span>`
+      );
+    }
+    if (charts.feeMap) {
+      const pin = (cls) => ICON(`<circle class="${cls}" cx="6" cy="6" r="4.5"/>`, 12);
+      put(
+        "fees-classes-legend",
+        key(pin("pt pt-total"), "FCIM + VIF") +
+          (charts.feeMap.off ? key(pin("pt te-other pt-off"), "Off the scale, drawn at its edge") : "") +
+          key(ICON('<path class="whisker" d="M6 1V11M3 1H9M3 11H9"/>', 12), "One standard error either side") +
+          `<span class="legend-note">Above the diagonal, alpha before fees has more than paid the fee. Classes with 12 months or more. ${PICK_HINT}</span>`
+      );
+    }
+  }
+
+  /* ---------- The asset mix: what to hold for more return at today's risk, within the IRMP's limits ---------- */
+
+  const WHY_WORD = {
+    range: "IRMP range", assumed: "within 10pp of policy", step: "a step at each review", liquidity: "unlisted pace", reserve: "liquid reserve",
+  };
+  const PACE_WORD = { semi: "Semi-liquid", illiquid: "Unlisted" };
+  const LENS_WORD = { irmp: "IRMP assumptions", record: "the record alone" };
+  const moneyOr = (v) => (C.isNum(v) ? C.money(v) : "n/a");
+  const PORT_IDS = ["port-gain-table", "port-basis-line", "port-brief-notes", "port-moves-lede", "port-moves-table", "port-moves-notes",
+    "port-budget-lede", "port-budget-table", "port-budget-notes"];
+
+  function renderPortfolio() {
+    const lenses = PORT.lenses(DATA);
+    if (!lenses.includes(state.lens)) state.lens = lenses[0];
+    $("port-lens-control").hidden = lenses.length < 2;
+    if ($("port-lens")) press($("port-lens"), "data-lens", state.lens);
+    const e = officialAt(state.i);
+    const em = C.longMonth(months[e]);
+    officialNote("port-provisional-note", e, "the mix is worked out at");
+    whenPlanned(e);
+    const entry = planned(e, state.lens);
+    if (!entry) {
+      put(
+        "port-statement",
+        entry === undefined
+          ? '<p class="pending">Working out the asset mix…</p>'
+          : `<p>${C.esc(`Too few asset classes have the record and the limits to move at ${em}, so there is no mix to suggest.`)}</p>`
+      );
+      PORT_IDS.forEach((id) => put(id, ""));
+      return;
+    }
+    const { inp, plan } = entry;
+    const g = plan.gain;
+    const sleeve = `the ${C.fmt(plan.s, 0)}% of the fund that can move`;
+    const sure = plan.moves.filter((m) => m.sure).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+    const paras = [];
+    if (sure.length) {
+      // Moves can hold up one by one while the mix as a whole wins too rarely to act on.
+      const weak = !(plan.odds.better >= PORT.AGREE);
+      paras.push(
+        C.esc("The suggested mix could add an expected ") + figSpan(`${moneyOr(g.dollars)} a year`, weak ? "" : signTone(g.dollars)) +
+          C.esc(`, ${C.signed(g.geo, 2)}pp a year on ${sleeve}, at no more than today's volatility.`)
+      );
+      const range = `the middle 80% runs from ${moneyOr(plan.odds.dollars.low)} to ${moneyOr(plan.odds.dollars.high)} a year.`;
+      paras.push(
+        weak
+          ? C.esc("It beats today's mix in only ") + figSpan(share0(plan.odds.better)) +
+              C.esc(` of ${plan.draws} resamples of the record, short of the ${C.fmt(PORT.AGREE * 100, 0)}% needed to act; ${range}`)
+          : C.esc("It beats today's mix in ") + figSpan(share0(plan.odds.better)) + C.esc(` of ${plan.draws} resamples of the record; ${range}`)
+      );
+      paras.push(C.esc(`Moves that hold up: ${sure.slice(0, 3).map((m) => `${m.name} ${C.signed(m.delta, 1)}pp`).join(", ")}${sure.length > 3 ? ", and more below" : ""}.`));
+    } else {
+      paras.push(
+        C.esc(`No move holds up in ${C.fmt(PORT.AGREE * 100, 0)}% of resamples of the record, so it does not yet support changing today's mix.`)
+      );
+      if (C.isNum(g.dollars))
+        paras.push(C.esc(`The average of the resampled mixes would add ${moneyOr(g.dollars)} a year, within the noise.`));
+    }
+    put("port-statement", paras.map((h) => `<p>${h}</p>`).join(""));
+
+    const row = (label, f, cls = "") =>
+      `<tr${cls ? ` class="${cls}"` : ""}><th class="text" scope="row">${C.esc(label)}</th>${num(f(plan.now), 2)}${num(f(plan.suggest), 2)}` +
+      `${signedCell(f(plan.suggest) - f(plan.now), 2)}</tr>`;
+    put(
+      "port-gain-table",
+      `<caption class="visually-hidden">Today's mix against the suggested mix, % a year on ${C.esc(sleeve)}</caption>` +
+        '<thead><tr><th class="text" scope="col">% a year</th><th scope="col">Today</th><th scope="col">Suggested</th><th scope="col">Change</th></tr></thead><tbody>' +
+        row("From asset class returns", (x) => x.beta) + row("From alpha", (x) => x.alpha) + row("Less volatility drag", (x) => x.geo - x.ret) +
+        row("Expected return", (x) => x.geo, "total") + row("Volatility", (x) => x.vol) + row("Tracking error", (x) => x.te) +
+        "</tbody>"
+    );
+    put(
+      "port-basis-line",
+      C.esc([`Expected returns from ${LENS_WORD[plan.lens] || plan.lens}`, `on ${sleeve}`, `official figures to ${em}`].join(" · "))
+    );
+    const names = (list) => list.join(", ");
+    const desm = inp.desmoothed.map((k) => inp.names[inp.keys.indexOf(k)]).filter(Boolean);
+    const notes = [
+      plan.lens === "irmp"
+        ? `<p><b>Expected returns</b> take each asset class's market return from the IRMP's assumptions${C.isNum(plan.horizon) ? ` over their ${C.fmt(plan.horizon, 0)}-year horizon` : ""}, ` +
+          "and add the alpha its record shows, shrunk toward zero by how long and how steady that record is.</p>"
+        : "<p><b>Expected returns</b> come from the record alone: each asset class's market return and alpha, each shrunk toward the average to allow for luck.</p>",
+      (plan.lens === "irmp"
+        ? "<p><b>Risk</b> of each asset class's market return comes from the IRMP's volatilities and correlations; the risk of alpha, and how alphas move together, come from the record. "
+        : "<p><b>Risk</b> comes from the record. " +
+          (desm.length ? `Returns of ${C.esc(names(desm))} are desmoothed, as their valuations lag markets and would otherwise look safer than they are. ` : "")) +
+        "The optimiser looks for the most expected return at no more than today's volatility, not for more risk.</p>",
+      "<p><b>Limits.</b> Each class stays within its IRMP range, moves at most a step at each review and keeps a liquid reserve; unlisted classes move only as fast as they can be bought or sold." +
+        (C.isNum(plan.liquidity.dollars) && plan.liquidity.dollars > 0
+          ? ` That pace costs an expected ${C.esc(C.money(plan.liquidity.dollars))} a year against moving anywhere in the ranges at once.`
+          : "") +
+        "</p>",
+    ];
+    if (inp.fixed.length)
+      notes.push(
+        `<p><b>Held as they are:</b> ${C.esc(names(inp.fixed.map((x) => `${x.name} (${C.fmt(x.w, 1)}%)`)))}, with too short a record or no assumed return to plan with.</p>`
+      );
+    notes.push("<p>A prompt for the investment committee, not an instruction: it rests on past returns and assumptions, and counts no transition costs or tax.</p>");
+    put("port-brief-notes", notes.join(""));
+
+    // Each class's move, the largest first; classes that hold last.
+    const moves = plan.moves.slice().sort((a, b) => (b.dir !== 0) - (a.dir !== 0) || Math.abs(b.delta) - Math.abs(a.delta));
+    put(
+      "port-moves-lede",
+      C.esc(
+        sure.length
+          ? `${sure.length === 1 ? "One move holds" : `${sure.length} moves hold`} up in at least ${C.fmt(PORT.AGREE * 100, 0)}% of resamples of the record to ${em}. The rest are within the noise.`
+          : `No move holds up in ${C.fmt(PORT.AGREE * 100, 0)}% of resamples of the record to ${em}, so the record cannot yet tell the suggested mix from today's.`
+      )
+    );
+    put(
+      "port-moves-table",
+      `<caption class="visually-hidden">Moves for each asset class, % of the fund, ${C.esc(em)}</caption>` +
+        '<thead><tr><th class="text" scope="col">Asset class</th><th scope="col">Now %</th><th scope="col">Suggested %</th><th scope="col">Change pp</th>' +
+        '<th scope="col">10 to 90% range</th><th scope="col">Resamples agreeing</th><th class="text" scope="col">Limit at this review</th></tr></thead><tbody>' +
+        moves
+          .map((m) => {
+            const change = m.dir === 0 ? '<td class="text">Hold</td>'
+              : `<td class="${m.sure ? "" : "muted"}" title="${C.signed(m.delta, 3)}">${C.signed(m.delta, 1)}</td>`;
+            const edge = m.edge === "top" ? ", at its top" : m.edge === "floor" ? ", at its floor" : "";
+            return (
+              `<tr><th class="text" scope="row">${swatchSpan(m.family)}${C.esc(m.name)}` +
+              (PACE_WORD[m.pace] ? `<span class="sub">${PACE_WORD[m.pace]}</span>` : "") + "</th>" +
+              num(m.now, 1) + num(m.suggest, 1) + change +
+              `<td>${C.isNum(m.low) && C.isNum(m.high) ? `${C.fmt(m.low, 1)} to ${C.fmt(m.high, 1)}` : NA}</td>` +
+              `<td>${m.dir === 0 || !C.isNum(m.agree) ? NA : share0(m.agree)}</td>` +
+              `<td class="text">${C.fmt(m.lo, 1)} to ${C.fmt(m.hi, 1)}%<span class="sub">${C.esc((WHY_WORD[m.why] || m.why) + edge)}</span></td></tr>`
+            );
+          })
+          .join("") +
+        "</tbody>"
+    );
+    put(
+      "port-moves-notes",
+      `<p><b>Suggested</b> is the average of the best mix in each of ${plan.draws} resamples of the record, so it keeps only moves that hold up across the noise. ` +
+        `A move counts when at least ${C.fmt(PORT.AGREE * 100, 0)}% of resamples move the same way by at least ${C.fmt(PORT.STILL, 2)} points; a grey change does not. ` +
+        "The range is the middle 80% of the resampled weights.</p>" +
+        "<p><b>Limit at this review</b> is the tightest bound on the class now: its IRMP range, a step at each review, the pace unlisted assets can be bought or sold, or the liquid reserve.</p>"
+    );
+
+    // Where active risk sits against where the record says skill is.
+    const bud = PORT.budget(inp).sort((a, b) => (b.share || 0) - (a.share || 0));
+    const gaps = bud.filter((r) => C.isNum(r.gap)).sort((a, b) => b.gap - a.gap);
+    const more = gaps[0];
+    const less = gaps[gaps.length - 1];
+    put(
+      "port-budget-lede",
+      C.esc(
+        more && less && more !== less && more.gap > 0.02 && less.gap < -0.02
+          ? `${less.name} takes ${share0(less.share)} of the active risk but shows ${share0(less.fair)} of the skill; ${more.name} takes ${share0(more.share)} and shows ${share0(more.fair)}. Active risk is best spent where skill is.`
+          : "Active risk sits roughly where the record says skill is."
+      )
+    );
+    put(
+      "port-budget-table",
+      `<caption class="visually-hidden">Active risk against skill for each asset class, ${C.esc(em)}</caption>` +
+        '<thead><tr><th class="text" scope="col">Asset class</th><th scope="col">Weight %</th><th scope="col">Tracking error %</th>' +
+        '<th scope="col">Expected alpha pp a year</th><th scope="col">Information ratio</th><th scope="col">Share of active risk %</th>' +
+        '<th scope="col">Share of skill %</th><th scope="col">Gap pp</th></tr></thead><tbody>' +
+        bud
+          .map(
+            (r) =>
+              `<tr><th class="text" scope="row">${swatchSpan(r.family)}${C.esc(r.name)}</th>${num(r.w, 1)}${num(r.te, 2)}${alphaCell(r.shrunk, "period")}` +
+              `${num(r.ir, 2)}${num(C.isNum(r.share) ? r.share * 100 : null, 0)}${num(C.isNum(r.fair) ? r.fair * 100 : null, 0)}` +
+              `${signedCell(C.isNum(r.gap) ? r.gap * 100 : null, 0)}</tr>`
+          )
+          .join("") +
+        "</tbody>"
+    );
+    put(
+      "port-budget-notes",
+      "<p><b>Share of active risk</b> is each class's weight times its tracking error, as a share of the total. <b>Share of skill</b> is its share of the positive " +
+        "information ratios, using expected alpha: the record's alpha shrunk toward zero for luck. Spending active risk in proportion to skill is Grinold and Kahn's rule for independent managers.</p>" +
+        "<p><b>Gap</b> is the share of skill less the share of active risk: positive where a class could take more active risk, negative where it takes more than its record supports. " +
+        "It is a prompt to resize managers' risk or index part of a class, not a measure of value on its own.</p>"
+    );
+  }
+
+  if ($("port-frontier-chart"))
+    chart("portFrontier", "port-frontier", {
+      ...PICK,
+      pts: [],
+      off: false,
+      saa: false,
+      say(k) {
+        const p = this.pts[k];
+        return [
+          { text: p.name },
+          { text: `expected return ${C.fmt(p.st.geo, 2)}% a year` },
+          { text: `volatility ${C.fmt(p.st.vol, 2)}%` },
+          { text: `asset classes ${C.fmt(p.st.beta, 2)}%` },
+          { text: `alpha ${C.fmt(p.st.alpha, 2)}%` },
+        ];
+      },
+      draw() {
+        const entry = planned(officialAt(state.i), state.lens);
+        this.pts = [];
+        this.saa = false;
+        if (!entry) {
+          this.plot.innerHTML = "";
+          this.geom = null;
+          this.readout.innerHTML = entry === undefined ? "Working out the asset mix…" : "Too few asset classes to work out a mix";
+          return;
+        }
+        const { plan } = entry;
+        const c = curvesOf(entry);
+        const pts = [
+          { name: "Today's mix", label: "Today", cls: "pt-total", st: plan.now },
+          { name: "Suggested mix", label: "Suggested", cls: "fam-overlay", st: plan.suggest },
+        ];
+        if (plan.saa) pts.push({ name: "Strategic mix", label: "Strategic", cls: "fam-cash", st: plan.saa });
+        this.pts = pts.filter((p) => C.isNum(p.st.vol) && C.isNum(p.st.geo));
+        this.saa = this.pts.some((p) => p.label === "Strategic");
+        const xy = (s) => ({ x: s.vol, y: s.geo });
+        const W = plotWidth(this);
+        // On a narrow screen the curves' names crowd the dots, and the legend names them anyway.
+        const named = W >= 520;
+        const out = G.frontier({
+          curves: [
+            { pts: c.free.map(xy), cls: "line-free", label: named ? "Ranges only" : "" },
+            { pts: c.bound.map(xy), cls: "line-mid", label: named ? "Within limits" : "" },
+          ],
+          points: this.pts.map((p) => ({ x: p.st.vol, y: p.st.geo, label: p.label, cls: p.cls })),
+          W, H: mapHeight(W), half, xTitle: "Volatility, % a year", yTitle: "Expected return, % a year",
+        });
+        this.plot.innerHTML = out.svg;
+        this.geom = out.geom;
+        if (!out.geom) this.readout.innerHTML = "Not enough to draw";
+      },
+    });
+
+  function renderPortLegend() {
+    const ch = charts.portFrontier;
+    if (!ch) return;
+    if (!ch.geom) {
+      put("port-frontier-legend", "");
+      return;
+    }
+    const pin = (cls) => ICON(`<circle class="${cls}" cx="6" cy="6" r="4.5"/>`, 12);
+    put(
+      "port-frontier-legend",
+      key(sample("line-mid"), "Best mix within this review's limits") + key(sample("line-free"), "Best mix anywhere in the ranges") +
+        key(pin("pt pt-total"), "Today") + key(pin("pt fam-overlay"), "Suggested") + (ch.saa ? key(pin("pt fam-cash"), "Strategic") : "") +
+        `<span class="legend-note">On the part of the fund that can move. The suggested mix averages the best mix from each resample, so it can sit below the lines. ${PICK_HINT}</span>`
+    );
+  }
+
+  /* The tabs. The address carries the tab (none for the first), so a link or a reload opens the same tab. */
   function showTab(tab, init = false) {
     const was = state.tab;
     TABS.forEach((t) => {
@@ -2659,11 +3661,11 @@
       $(`panel-${t}`).hidden = !on;
     });
     state.tab = tab;
-    if (init) return;
-    if (tab !== was) renderAll();
-    if ((location.hash === "#risk") !== (tab === "risk")) {
+    if (!init && tab !== was) renderAll();
+    const want = tab === TABS[0] ? "" : `#${tab}`;
+    if (location.hash !== want) {
       try {
-        history.replaceState(null, "", tab === "risk" ? "#risk" : location.pathname + location.search);
+        history.replaceState(null, "", want || location.pathname + location.search);
       } catch (e) {
         // A host that refuses address changes, such as a preview pane, still gets the tab; only the link is lost.
       }
@@ -2682,7 +3684,16 @@
         showTab(TABS[to]);
       });
     });
-    window.addEventListener("hashchange", () => showTab(location.hash === "#risk" ? "risk" : "returns"));
+    // Links from one tab to another, and the browser's back and forward buttons, change the address.
+    window.addEventListener("hashchange", () => {
+      const h = location.hash.slice(1);
+      const tab = h === "" ? TABS[0] : TABS.includes(h) ? h : null;
+      if (!tab || tab === state.tab) return;
+      showTab(tab);
+      const a = document.activeElement;
+      if (!a || a === document.body || a.closest("[hidden]")) $(`tab-${tab}`).focus();
+      else $("tabs").scrollIntoView({ block: "nearest" });
+    });
     $("tabs").hidden = false;
   }
 
@@ -2696,6 +3707,13 @@
     put("ss-when", C.esc(` · ${m}`));
     const risk = ` · ${C.longMonth(months[riskEnd()])}, ${WIN_WORD[state.win]}, franking ${franked() ? "included" : "excluded"}`;
     ["risk-brief-when", "risk-sources-when", "risk-classes-when", "risk-corr-when", "risk-dd-when", "risk-score-when"].forEach((id) => put(id, C.esc(risk)));
+    const ins = ` · ${C.longMonth(months[state.i])}`;
+    ["insights-brief-when", "decisions-when", "insights-findings-when", "insights-score-when"].forEach((id) => $(id) && put(id, C.esc(ins)));
+    const e = officialAt(state.i);
+    const fees = ` · ${C.longMonth(months[e])}, ${FEE_WIN[state.feeWin].toLowerCase()}`;
+    ["fees-brief-when", "fees-classes-when", "fees-bridge-when"].forEach((id) => $(id) && put(id, C.esc(fees)));
+    const port = ` · ${C.longMonth(months[e])}, ${state.lens === "irmp" ? "long-term assumptions" : "our record"}`;
+    ["port-brief-when", "port-moves-when", "port-budget-when"].forEach((id) => $(id) && put(id, C.esc(port)));
   }
 
   function watchWidth() {

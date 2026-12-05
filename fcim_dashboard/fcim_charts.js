@@ -478,13 +478,16 @@
   // at the slopes given (information ratios), named at their ends. `points` are { x, y, label, cls }; each is named
   // beside its dot where the name fits clear of the others, and the geometry gives each dot's position. A point with
   // edgeX or edgeY of 1 or -1 is off the scale that way: the scale is drawn to fit its x and y, and the dot sits on the edge.
-  function scatter({ points, W, H, rays = [], half = guessHalf, xTitle = "", yTitle = "" }) {
+  // A point's `se` draws a whisker one standard error either side of its y. `diagonal`, if given, draws the line where y
+  // equals x, named with it, as where alpha before fees just pays the fee.
+  function scatter({ points, W, H, rays = [], half = guessHalf, xTitle = "", yTitle = "", diagonal = "" }) {
     const m = { l: 44, r: 14, t: 22, b: 40 };
+    const whisker = (p) => (isNum(p.se) && p.se > 0 && !p.edgeY ? p.se : 0);
     let xHi = 0, yLo = 0, yHi = 0;
     for (const p of points) {
       xHi = Math.max(xHi, p.x);
-      yLo = Math.min(yLo, p.y);
-      yHi = Math.max(yHi, p.y);
+      yLo = Math.min(yLo, p.y - whisker(p));
+      yHi = Math.max(yHi, p.y + whisker(p));
     }
     const sx = C.niceScale(0, xHi || 1, 5);
     const sy = C.niceScale(yLo, yHi, 5);
@@ -505,22 +508,53 @@
       parts.push(`<line class="ray" x1="${f1(px(0))}" y1="${f1(py(0))}" x2="${f1(x)}" y2="${f1(y)}"/>`
         + `<text class="label-ray" x="${f1(x - 3)}" y="${f1(y + (s > 0 ? 11 : -5))}" text-anchor="end">IR ${fmt(s, 1)}</text>`);
     }
+    const held = [];
+    if (diagonal) {
+      const lo = Math.max(sx.min, sy.min);
+      const hi = Math.min(sx.max, sy.max);
+      if (hi > lo) {
+        const x = px(hi) - 3;
+        const y = py(hi) + 11;
+        const w = half(diagonal) * 2;
+        parts.push(`<line class="ray" x1="${f1(px(lo))}" y1="${f1(py(lo))}" x2="${f1(px(hi))}" y2="${f1(py(hi))}"/>`
+          + `<text class="label-ray" x="${f1(x)}" y="${f1(y)}" text-anchor="end">${C.esc(diagonal)}</text>`);
+        held.push([x - w, y - 9, x, y + 3]);
+      }
+    }
     if (xTitle) parts.push(`<text class="axis-title" x="${W - m.r}" y="${H - 3}" text-anchor="end">${xTitle}</text>`);
     if (yTitle) parts.push(`<text class="axis-title" x="${m.l - 9}" y="${m.t - 10}">${yTitle}</text>`);
     const at = points.map((p) => ({ x: px(vx(p)), y: py(vy(p)) }));
-    const boxes = at.map((d) => [d.x - 5, d.y - 5, d.x + 5, d.y + 5]);
-    const clear = (b) => b[0] >= m.l && b[2] <= W - 2 && b[1] >= 2 && b[3] <= H - m.b
-      && boxes.every((o) => b[2] <= o[0] || b[0] >= o[2] || b[3] <= o[1] || b[1] >= o[3]);
+    points.forEach((p, k) => {
+      const s = whisker(p);
+      if (!s) return;
+      const x = at[k].x;
+      const top = f1(py(p.y + s));
+      const foot = f1(py(p.y - s));
+      parts.push(`<path class="whisker" d="M${f1(x)} ${top}V${foot}M${f1(x - 3)} ${top}h6M${f1(x - 3)} ${foot}h6"/>`);
+    });
     points.forEach((p, k) => {
       parts.push(`<circle class="pt ${p.cls || ""}" cx="${f1(at[k].x)}" cy="${f1(at[k].y)}" r="4.5"/>`);
     });
+    nameDots(parts, points, at, held, half, W, H, m);
+    parts.push('<circle class="spot-ring" r="8" style="display:none"/>');
+    return { svg: `${svgOpen(W, H)}${parts.join("")}</svg>`, geom: { W, H, m, px, py, at } };
+  }
+
+  // Names each dot beside it where the name fits inside the plot clear of every dot, of the names already placed and
+  // of the boxes in `held`: level with it, or nudged a little up or down, then above or below it, then diagonally, as
+  // a dot pinned to an edge or hemmed in by others and the lines may need.
+  function nameDots(parts, points, at, held, half, W, H, m) {
+    const boxes = at.map((d) => [d.x - 5, d.y - 5, d.x + 5, d.y + 5]).concat(held);
+    const clear = (b) => b[0] >= m.l && b[2] <= W - 2 && b[1] >= 2 && b[3] <= H - m.b
+      && boxes.every((o) => b[2] <= o[0] || b[0] >= o[2] || b[3] <= o[1] || b[1] >= o[3]);
     points.forEach((p, k) => {
       if (!p.label) return;
       const w = half(p.label) * 2;
       const { x, y } = at[k];
-      const tries = [[x + 8, y - 6], [x - 8 - w, y - 6], [x - w / 2, y - 19], [x - w / 2, y + 7]];
-      // A dot pinned to an edge, or into a corner, may have no room level with it, so it can be named diagonally too.
-      if (p.edgeX || p.edgeY) tries.push([x - 8 - w, y - 17], [x + 8, y - 17], [x - 8 - w, y + 5], [x + 8, y + 5]);
+      const tries = [[x + 8, y - 6], [x - 8 - w, y - 6]];
+      for (const d of [4, -4]) tries.push([x + 8, y - 6 + d], [x - 8 - w, y - 6 + d]);
+      tries.push([x - w / 2, y - 19], [x - w / 2, y + 7]);
+      tries.push([x - 8 - w, y - 17], [x + 8, y - 17], [x - 8 - w, y + 5], [x + 8, y + 5]);
       for (const [bx, by] of tries) {
         const b = [bx, by, bx + w, by + 12];
         if (!clear(b)) continue;
@@ -529,6 +563,83 @@
         return;
       }
     });
+  }
+
+  // Expected return against risk for mixes of asset classes. Each curve is drawn through its points as given, such as
+  // a frontier (the most return for each level of risk) within one set of limits, and named at its upper end, clear
+  // of every line; the points, such as today's mix and the suggested one, are named as in scatter, clear of the curves
+  // and the curves' names. Neither scale is held to zero. `curves` are { pts: [{ x, y }], cls, label }, a curve
+  // without a label left unnamed; `points` are { x, y, label, cls }.
+  function frontier({ curves = [], points = [], W, H, half = guessHalf, xTitle = "", yTitle = "" }) {
+    const m = { l: 44, r: 14, t: 22, b: 40 };
+    const ok = (p) => isNum(p.x) && isNum(p.y);
+    const lines = curves.map((c) => ({ ...c, pts: (c.pts || []).filter(ok) })).filter((c) => c.pts.length > 1);
+    const dots = points.filter(ok);
+    const all = [...lines.flatMap((c) => c.pts), ...dots];
+    if (!all.length) return { svg: "", geom: null };
+    const room = (lo, hi) => {
+      const d = hi - lo || Math.abs(hi) * 0.1 || 1;
+      return [lo - d * 0.04, hi + d * 0.04];
+    };
+    const [xLo, xHi] = C.extent(all.map((p) => p.x));
+    const [yLo, yHi] = C.extent(all.map((p) => p.y));
+    const sx = C.niceScale(...room(xLo, xHi), 5);
+    const sy = C.niceScale(...room(yLo, yHi), 5);
+    const px = (v) => m.l + ((v - sx.min) / (sx.max - sx.min)) * (W - m.l - m.r);
+    const py = (v) => m.t + ((sy.max - v) / (sy.max - sy.min)) * (H - m.t - m.b);
+    const xdp = tickDp(sx);
+    const parts = [yAxis(sy, py, m, yLo, yHi), xAxis(W, H, m, sx.ticks.map((t) => ({ j: t, text: fmt(t, xdp) })), px),
+      zeroLine(sy, py, m.l, W - m.r)];
+    const held = [];
+    lines.forEach((c) => {
+      parts.push(`<path class="${c.cls || "line-mid"}" d="M${c.pts.map((p) => `${f1(px(p.x))} ${f1(py(p.y))}`).join("L")}"/>`);
+    });
+    // Small boxes every few pixels along each curve, so the names keep clear of the lines.
+    const traces = lines.map((c) => {
+      const q = c.pts.map((p) => [px(p.x), py(p.y)]);
+      const boxes = [];
+      for (let k = 1; k < q.length; k++) {
+        const [x0, y0] = q[k - 1];
+        const [x1, y1] = q[k];
+        const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4));
+        for (let j = 0; j <= n; j++) {
+          const x = x0 + ((x1 - x0) * j) / n;
+          const y = y0 + ((y1 - y0) * j) / n;
+          boxes.push([x - 2, y - 2, x + 2, y + 2]);
+        }
+      }
+      return boxes;
+    });
+    const trace = traces.flat();
+    const hits = (b, o) => !(b[2] <= o[0] || b[0] >= o[2] || b[3] <= o[1] || b[1] >= o[3]);
+    // Each curve is named over its upper end, above the curve's highest point under the name, so a curve that turns
+    // down at its end is not struck through; else just below that end, if that is clear of the lines and the plot's
+    // edges.
+    lines.forEach((c, i) => {
+      if (!c.label) return;
+      const end = c.pts[c.pts.length - 1];
+      const w = half(c.label) * 2;
+      const x = px(end.x);
+      const y = py(end.y);
+      const under = traces[i].filter((o) => o[2] > x - w && o[0] < x).map((o) => o[1]);
+      const top = Math.min(y - 2, ...under);
+      const tries = [[x - w, top - 15], [x - w - 8, y + 6], [x - w - 8, y - 6]];
+      for (const [bx, by] of tries) {
+        const b = [bx, by, bx + w, by + 12];
+        if (b[0] < m.l || b[1] < 2 || b[3] > H - m.b) continue;
+        if (held.some((o) => hits(b, o)) || trace.some((o) => hits(b, o))) continue;
+        held.push(b);
+        parts.push(`<text class="label-ray" x="${f1(bx)}" y="${f1(by + 9)}">${C.esc(c.label)}</text>`);
+        return;
+      }
+    });
+    if (xTitle) parts.push(`<text class="axis-title" x="${W - m.r}" y="${H - 3}" text-anchor="end">${xTitle}</text>`);
+    if (yTitle) parts.push(`<text class="axis-title" x="${m.l - 9}" y="${m.t - 10}">${yTitle}</text>`);
+    const at = dots.map((p) => ({ x: px(p.x), y: py(p.y) }));
+    dots.forEach((p, k) => {
+      parts.push(`<circle class="pt ${p.cls || ""}" cx="${f1(at[k].x)}" cy="${f1(at[k].y)}" r="4.5"/>`);
+    });
+    nameDots(parts, dots, at, held.concat(trace), half, W, H, m);
     parts.push('<circle class="spot-ring" r="8" style="display:none"/>');
     return { svg: `${svgOpen(W, H)}${parts.join("")}</svg>`, geom: { W, H, m, px, py, at } };
   }
@@ -552,6 +663,6 @@
 
   return {
     M, INITIAL, guessHalf, linePath, bandPaths, yearTicks, tickDp, labelSpot, bandSpot, lineBand, alphaBars,
-    alphaStrip, pairedBars, waterfallBar, classBar, lines, areaPath, underwater, dotMatrix, scatter, teBar,
+    alphaStrip, pairedBars, waterfallBar, classBar, lines, areaPath, underwater, dotMatrix, scatter, frontier, teBar,
   };
 });

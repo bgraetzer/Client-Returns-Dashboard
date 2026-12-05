@@ -32,8 +32,9 @@ def _sub(a, b):
     return None if a is None or b is None else round(a - b, 6)
 
 
-def write(path: Path, data: dict, risk: dict | None = None) -> None:
-    """`risk` holds the Risk tie-out's rows (fcim_risk.tieout), if the Vault's risk figures were pulled."""
+def write(path: Path, data: dict, risk: dict | None = None, fees: dict | None = None) -> None:
+    """`risk` holds the Risk tie-out's rows (fcim_risk.tieout), if the Vault's risk figures were pulled; `fees`
+    the fee engine's output (fcim_fees.fees), whose holdings the Fees sheets list."""
     months, wb = data["months"], Workbook()
     ws = wb.active
     ws.title = "Read me"
@@ -50,6 +51,9 @@ def write(path: Path, data: dict, risk: dict | None = None) -> None:
          "information ratios are annualised net alpha over tracking error. 'Risk tie-out' sets the Vault's own "
          "risk figures for each holding beside the page's method on the Vault's monthly figures and on the "
          "dashboard's official ones; 'Risk inputs' lists the months where those monthly figures differ.", False),
+        ("Fees: each month's fee is the gross of fees return less the Net of fees 2 return, in percentage points, "
+         "for each asset class weighted by opening value ('Fees') and for each holding ('Fees by holding'). The "
+         "allowance is the same gap between gross and Net of fees 2 benchmarks.", False),
         ("Source codes: o official; x official but more than 0.10pp from its own monthly figures compounded "
          "(shown as published); f filled between month and FYTD; c chain-linked; d derived benchmark; "
          "5 Net of fees 2 standing in for Net of fees 4; p provisional, from State Street's daily figures; "
@@ -153,6 +157,34 @@ def write(path: Path, data: dict, risk: dict | None = None) -> None:
         _sheet(wb, "Risk inputs",
                ["Holding", "Asset class", "Part", "Month", "Vault return", "Dashboard return", "Vault benchmark",
                 "Dashboard benchmark"], risk["inputs"], {c: PCT for c in range(5, 9)}, [10, 22, 6, 9] + [12] * 4)
+
+    f = data.get("fees")
+    if f:
+        rows = []
+        for i, m in enumerate(months):
+            if f["total"]["fee"][i] is None:
+                continue
+            for c in [{"name": "FCIM + VIF total", **f["total"], "cover": [None] * len(months)}, *f["classes"]]:
+                if c["fee"][i] is None and c["bmv"][i] is None:
+                    continue
+                rows.append([m, c["name"], c["fee"][i], c["allow"][i], c["cover"][i], c["bmv"][i], c["dollars"][i]])
+        _sheet(wb, "Fees",
+               ["Month", "Asset class", "Fee (gross less Net of fees 2 return)", "Benchmark fee allowance",
+                "Coverage (share of opening value)", "Opening value $", "Fee $"], rows,
+               {3: PCT, 4: PCT, 5: "0.0%", 6: DOLLARS, 7: DOLLARS}, [9, 24, 14, 14, 12, 18, 14])
+    if fees:
+        rows = []
+        for h in fees["holdings"]:
+            for i, m in enumerate(months):
+                if h["bmv"][i] != h["bmv"][i]:
+                    continue
+                cell = lambda v: None if v != v else round(float(v), 6)  # noqa: E731
+                rows.append([m, h["entity"], h["name"], h["key"], h["part"], cell(h["fee"][i]), cell(h["allow"][i]),
+                             cell(h["bmv"][i]), cell(h["dollars"][i])])
+        _sheet(wb, "Fees by holding",
+               ["Month", "Holding", "Name", "Asset class", "Part", "Fee (gross less Net of fees 2 return)",
+                "Benchmark fee allowance", "Opening value $", "Fee $"], rows,
+               {6: PCT, 7: PCT, 8: DOLLARS, 9: DOLLARS}, [9, 11, 30, 8, 6, 14, 14, 18, 14])
 
     _sheet(wb, "Checks", ["Status", "Check", "Detail"],
            [[c["status"], c["title"], c["detail"]] for c in data["checks"]], widths=[8, 44, 140])

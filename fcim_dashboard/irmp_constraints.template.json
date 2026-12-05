@@ -1,0 +1,48 @@
+{
+  "_about": "Investment policy limits for the FCIM + VIF dashboard's Portfolio and Insights tabs. Copy this file to data/irmp_constraints.json (never committed), fill in the figures from the current Investment Risk Management Plan, and refresh. Leave any part null to use the dashboard's default for it. Percentages are of each fund or client; returns and volatilities are per cent a year.",
+  "name": "FCIM Investment Risk Management Plan (month and year)",
+  "alphaTarget": null,
+  "alphaTargetText": null,
+  "_ranges": "Lowest and highest share of the total for each asset class, in per cent. Classes left null are kept within 10 points of their SAA.",
+  "ranges": {
+    "AE": [null, null], "IE": [null, null], "PT": [null, null], "IN": [null, null], "HF": [null, null],
+    "PC": [null, null], "ED": [null, null], "IB": [null, null], "AB": [null, null], "UB": [null, null],
+    "CH": [null, null], "OP": [null, null]
+  },
+  "_illiquid": "Classes that can only move slowly (unlisted), and those redeemable only on notice. 'move' is the most an illiquid class can change by in a year, in points of the total; 'illiquidCap' an optional ceiling on all illiquid classes together.",
+  "illiquid": ["PT", "IN", "PC", "OP", "PE"],
+  "semiLiquid": ["HF"],
+  "illiquidCap": null,
+  "move": 2,
+  "governance": {
+    "dynamic": null,
+    "medium": null,
+    "strategic": null
+  },
+  "_clients": "Each FCIM client's SAA, in per cent of the client, adding up to 100. A client moving along a glide path lists each step with the month it takes effect ('from', such as \"2025-07\"); the last step is where it ends up, and its 'from' may be null if not yet dated.",
+  "clients": {
+    "ESSDB": [{"from": null, "label": "SAA", "saa": {"AE": null, "IE": null, "PT": null, "IN": null, "HF": null, "PC": null, "ED": null, "IB": null, "AB": null, "UB": null, "CH": null, "OP": null}}],
+    "ESSSF": [{"from": null, "label": "SAA", "saa": {"AE": null, "IE": null, "PT": null, "IN": null, "HF": null, "PC": null, "ED": null, "IB": null, "AB": null, "UB": null, "CH": null, "OP": null}}],
+    "TAC": [{"from": null, "label": "SAA", "saa": {"AE": null, "IE": null, "PT": null, "IN": null, "HF": null, "PC": null, "ED": null, "IB": null, "AB": null, "UB": null, "CH": null, "OP": null}}],
+    "VMIA": [{"from": null, "label": "SAA", "saa": {"AE": null, "IE": null, "PT": null, "IN": null, "HF": null, "PC": null, "ED": null, "IB": null, "AB": null, "UB": null, "CH": null, "OP": null}}],
+    "VWA": [{"from": null, "label": "SAA", "saa": {"AE": null, "IE": null, "PT": null, "IN": null, "HF": null, "PC": null, "ED": null, "IB": null, "AB": null, "UB": null, "CH": null, "OP": null}}]
+  },
+  "_cma": "Capital market assumptions: each asset's expected return and volatility, their correlations as a lower triangle (row k has k + 1 figures, ending with 1, in the order of 'keys'), and how each dashboard asset class maps to them. A class can blend several assets, such as \"IE\": {\"DME\": 0.8, \"EME\": 0.2}; the weights add up to 1.",
+  "cma": {
+    "horizon": null,
+    "assets": {
+      "Cash": {"return": null, "vol": null},
+      "AEQ": {"return": null, "vol": null},
+      "DME": {"return": null, "vol": null}
+    },
+    "corr": {
+      "keys": ["Cash", "AEQ", "DME"],
+      "lower": [[1], [null, 1], [null, null, 1]]
+    },
+    "map": {
+      "CH": {"Cash": 1},
+      "AE": {"AEQ": 1},
+      "IE": {"DME": 1}
+    }
+  }
+}

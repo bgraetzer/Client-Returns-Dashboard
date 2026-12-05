@@ -16,13 +16,18 @@ Three dashboards live in this repository:
 
 - **Existing dashboard** (`dashboard.html`): the established tool, fed by manually maintained files (`client_data.json`, `Client Returns.xlsx`). It must not be changed by work on the Vault dashboards.
 - **Vault dashboard** (`vault_dashboard/`): a separate dashboard built on official monthly returns and objectives from VFMC's BNY Data Vault, read through the VFMC Data Layer Python package. It checks the existing dashboard's history against the Vault for each client, updates to the latest official month, and projects rolling returns and required returns using inflation forecasts from Bloomberg.
-- **FCIM + VIF dashboard** (`fcim_dashboard/`): a separate dashboard for FCIM + VIF clients in aggregate. It shows the official monthly, financial year to date, 1 year and 3 year returns against benchmark after fees, the net alpha, and an asset-class attribution that closes exactly to the official net alpha, all from the Data Vault.
+- **FCIM + VIF dashboard** (`fcim_dashboard/`): a separate dashboard for FCIM + VIF clients in aggregate, in five tabs.
+  - **Insights**, the front page, draws the top findings from every tab and ranks up to three decisions by expected value, the chance of adding value and how feasible they are.
+  - **Returns** shows the official monthly, financial year to date, 1 year and 3 year returns against benchmark after fees, the net alpha, and an asset-class attribution that closes exactly to the official net alpha, all from the Data Vault. A month not yet published is estimated from State Street's daily figures and marked provisional.
+  - **Risk** shows ex-post tracking error, where it comes from, how the asset classes move together and how far returns and net alpha have fallen.
+  - **Fees** weighs each asset class's alpha before fees against the fees paid for it.
+  - **Portfolio** looks for the asset mix with the most expected return for the same risk, within the IRMP's ranges and the pace unlisted assets can move.
 
-Success means the team can trust every historical number because it comes straight from the Vault, can see where the existing data differs, can test forecast assumptions quickly, and can see each month where FCIM + VIF's net alpha came from.
+Success means the team can trust every historical number because it comes straight from the Vault, can see where the existing data differs, can test forecast assumptions quickly, can see each month where FCIM + VIF's net alpha came from, and can take a short list of well-evidenced, feasible portfolio decisions to the people who make them.
 
 ## Positioning
 
-Official numbers, checked. The Vault dashboard reproduces the official objective calculations (SIMCO) from the monthly Vault data and says so on the page, then shows its own verification of the older manual data rather than asking users to take either source on trust. The FCIM + VIF dashboard shows the Vault's official figures as published, marks anything it has to fill or derive, and lists the checks that tie it to the Vault.
+Official numbers, checked. The Vault dashboard reproduces the official objective calculations (SIMCO) from the monthly Vault data and says so on the page, then shows its own verification of the older manual data rather than asking users to take either source on trust. The FCIM + VIF dashboard shows the Vault's official figures as published, marks anything it has to fill or derive, and lists the checks that tie it to the Vault. Its recommendations rest only on official months, and each says how sure the record is, what limits it and what would change it.
 
 ## Operating Context
 
@@ -35,13 +40,17 @@ Official numbers, checked. The Vault dashboard reproduces the official objective
 
 - Read-only access to the Vault; no secrets or tokens are stored in the repository.
 - **This repository is public.** Official Vault figures and Bloomberg-derived values are generated into git-ignored local files and must not be committed. Bloomberg data is licensed for internal use only.
+- The IRMP's ranges, liquidity limits and long-term assumptions are read from a git-ignored local file (`fcim_dashboard/data/irmp_constraints.json`) filled in from a committed template. No IRMP text or figures are committed.
 - Forecast assumptions are editable in the page; defaults come from Bloomberg consensus with sources shown.
-- Terminology: "objective" (the official benchmark return), "excess" (return minus objective), "required return" (the return needed from now to meet the objective at a future date), "FUM" (funds under management, Vault closing market value). In the FCIM + VIF dashboard, "benchmark" is the market benchmark FCIM and VIF are measured against (not a client's objective), and "net alpha" is return minus benchmark, after fees, in percentage points.
+- Terminology: "objective" (the official benchmark return), "excess" (return minus objective), "required return" (the return needed from now to meet the objective at a future date), "FUM" (funds under management, Vault closing market value). In the FCIM + VIF dashboard, "benchmark" is the market benchmark FCIM and VIF are measured against (not a client's objective), "net alpha" is return minus benchmark, after fees, in percentage points, "fees" are the return before fees less the Net of fees 2 return, and "alpha before fees" is the return before fees less the benchmark before any fee allowance.
 - Open decision: whether the Vault dashboard should eventually replace the existing one.
 
 ## Evidence on Hand
 
 - Official monthly returns, objectives and market values from the Data Vault (`SSC_PERFORMANCE_VDM`, `SSC_Client_Objective_VDM`, `SIMCO_PERFORMANCE_OBJECTIVE_VDM`), and State Street's attribution (`SSC_ATTRIBUTION_VDM`).
+- State Street's daily figures in `SSC_PERFORMANCE_VDM`, for provisional months, and the Vault's ex-post risk figures (`RISK_PERFORMANCE_VDM`) as a check on the Risk tab.
+- Returns before fees from the Vault, set against Net of fees 2, for the Fees tab.
+- The Investment Risk Management Plan (IRMP), held locally, for each asset class's strategic weight, ranges, liquidity and long-term assumptions.
 - The client performance team's monthly results table (October 2026), which the Vault dashboard reproduces for every client, with the ESS funds including franking credits.
 - The existing manual data (`client_data.json`, `Client Returns.xlsx`, `Forecast_Assumptions_*.xlsx`) as the baseline to verify.
 - No user research, testimonials or usage analytics exist; do not invent them.
@@ -53,6 +62,7 @@ Official numbers, checked. The Vault dashboard reproduces the official objective
 3. Assumptions are visible and editable, with their source and date beside them.
 4. Plain English over jargon; numbers carry units and dates.
 5. Keep the existing dashboard untouched.
+6. Recommend with the evidence: each decision shows what it is expected to be worth, how sure the record is, what limits it and who decides, and none rests on a provisional month.
 
 ## Accessibility & Inclusion
 

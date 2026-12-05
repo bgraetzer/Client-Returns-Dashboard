@@ -35,10 +35,12 @@ PERF_PULLS = [
 ]
 ATTR_TREES = ("129089", "145578")
 ATTR_FILE = "attr.csv"
-# Provisional months (fcim_daily.py): recent gross monthly figures, to learn each holding's usual gap between
-# net and gross returns, and State Street's daily rows since the start of the back-test months.
-GROSS_TREES = ("147482", "129089", "145594")
-GROSS_YEARS = 3
+# Gross of fees (501) monthly figures over the same history as the Net of fees 2 pulls: the Fees tab's fees are
+# gross less Net of fees 2 (fcim_fees.py), and provisional months (fcim_daily.py) learn each holding's usual gap
+# between net and gross from the last 12 of them. Provisional months also need State Street's daily rows since
+# the start of the back-test months.
+GROSS_PULLS = [(t, s) for t, rt, s, _ in PERF_PULLS if rt == "505"]
+GROSS_TREES = tuple(t for t, _ in GROSS_PULLS)
 BACKTEST_MONTHS = 3
 DAILY_FILE = "daily.csv"
 DAILY_SOURCE = "SSC_501_AUD"  # the gross AUD daily series; a few rows in other currencies or types also come
@@ -154,18 +156,27 @@ def pull(raw: Path, to_month: str) -> dict:
     except (OSError, RuntimeError, ValueError, KeyError) as exc:
         (raw / fcim_risk.RISK_FILE).unlink(missing_ok=True)
         print(f"  The Vault's risk figures could not be pulled ({str(exc)[:200]}), so the Risk tab is not tied out.")
-    # Provisional months are a guide only, so if these pulls fail the refresh carries on without them.
+    # The Fees tab and provisional months need the gross figures; if they fail the refresh carries on without both.
+    gross = []
     try:
-        gross_from = add_months(to_month, -12 * GROSS_YEARS)
-        for tree in GROSS_TREES:
-            df, sql, secs = _run(vault, lambda end, t=tree: perf_sql(t, "501", gross_from, end), to_month)
+        for tree, start in GROSS_PULLS:
+            df, sql, secs = _run(vault, lambda end, t=tree, s=start: perf_sql(t, "501", s, end), to_month)
             df.to_csv(raw / gross_file(tree), index=False)
             last = month_ends(df["endDate"]).max() if not df.empty else None
-            pulls.append({"file": gross_file(tree), "tree": tree, "returnType": "501 (gross)",
-                          "use": "gross of fees, for each holding's usual gap between net and gross returns in "
-                                 "provisional months", "sql": sql, "rows": len(df), "seconds": round(secs, 1),
-                          "lastMonth": last})
+            gross.append({"file": gross_file(tree), "tree": tree, "returnType": "501 (gross)",
+                          "use": "gross of fees: the Fees tab's fees (gross less Net of fees 2), and each holding's "
+                                 "usual gap between net and gross returns in provisional months", "sql": sql,
+                          "rows": len(df), "seconds": round(secs, 1), "lastMonth": last})
             print(f"  fund tree {tree}, type 501: {len(df):>6} rows" + (f" to {label(last)}" if last else ""))
+        pulls.extend(gross)
+    except (OSError, RuntimeError, ValueError, KeyError) as exc:
+        for tree in GROSS_TREES:
+            (raw / gross_file(tree)).unlink(missing_ok=True)
+        print(f"  Gross figures could not be pulled ({str(exc)[:200]}), so there are no fees or provisional months.")
+    # Provisional months are a guide only, so if these pulls fail the refresh carries on without them.
+    try:
+        if len(gross) < len(GROSS_PULLS):
+            raise RuntimeError("no gross figures")
         # Daily rows run to today unless an earlier month was asked for, when they stop at that month.
         today = dt.date.today()
         current = to_month >= str(today.replace(day=1) - dt.timedelta(days=1))

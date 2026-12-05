@@ -20,6 +20,8 @@ import numpy as np
 import fcim_attrib as fa
 import fcim_checks as fc
 import fcim_daily as fd
+import fcim_fees as ff
+import fcim_irmp as fi
 import fcim_risk as fr
 import fcim_series as fs
 import fcim_vault as fv
@@ -100,6 +102,52 @@ ASSUMPTIONS = [
     "$m a year turns a tracking error contribution into dollars on the average opening value over the window.",
     "On the risk and return chart, a class more than three interquartile ranges beyond the others on either scale "
     "is drawn at the chart's edge and marked, so the rest stay readable. Its figures in the table are unchanged.",
+    "A fee is a holding's gross of fees return (return type 501) less its Net of fees 2 return (505) each month, "
+    "weighted into asset classes by opening value. Fees a pooled fund charges inside its unit price are in both "
+    "returns, so the Fees tab cannot see them. Fees count from the first month with gross figures in the pull, "
+    "and only official months have them.",
+    "Some Net of fees 2 benchmarks carry a fee allowance (the gross benchmark less the net one). Alpha before fees "
+    "is net alpha plus the fee less the allowance, so a class can beat its benchmark after fees while its managers "
+    "earn less than their fee.",
+    "A fee verdict needs 36 months. A fee under 0.05pp a year is low cost and not weighed. Otherwise managers earn "
+    "their fee when alpha before fees is at least the fee; only a verdict at least two standard errors from the fee "
+    "takes a colour. The break-even information ratio is the fee over tracking error; above 0.5 a fee is hard to "
+    "earn back.",
+    "The Portfolio tab finds the mix with the highest expected return, beta plus alpha, at the fund's risk today. "
+    "Beta comes from the IRMP's capital market assumptions (the default, as the IRMP sets the fund's objectives) "
+    "or from the fund's own record. Alpha always comes from the record, net of fees, shrunk towards no skill: a "
+    "record of y years keeps q / (q + 1) of its alpha, where q is 0.3 squared times y.",
+    "On the record lens, unlisted classes' returns are desmoothed (their month-to-month persistence above 0.1 is "
+    "taken out, at most 0.75), expected returns are shrunk towards a common mean (Jorion) and covariances towards "
+    "one average correlation (Ledoit and Wolf). The IRMP's returns are compound rates, so each is raised by half its "
+    "variance before mixes add them up. They describe its horizon, 10 years unless it says, so each is taken to be "
+    "uncertain by its volatility over the root of the horizon.",
+    "Mixes stay within the IRMP's ranges (10 points either side of SAA without them). A listed class moves at most "
+    "5 points of the fund at one review; an unlisted class at most the IRMP's yearly pace (2 points unless it says), "
+    "and hedge funds twice that. Cash holds the reserve for unlisted calls and currency hedges, so it never falls "
+    "below its policy weight, or today's if lower. A class with under three years of record, or no IRMP assumption, "
+    "stays where it is.",
+    "The suggested mix is the average of the best mixes over 40 resamples of the record, drawn in 12-month blocks, "
+    "and of the IRMP's assumptions (Michaud). A move counts when at least 70% of resamples move the class the same "
+    "way by at least 0.25 points. The cost of liquidity is the best mix when unlisted classes keep their pace "
+    "against a free hand within the ranges.",
+    "The active-risk budget sets each class's share of the fund's active risk taken alone (weight times tracking "
+    "error) against a share in proportion to its shrunk information ratio, Grinold and Kahn's rule for independent "
+    "managers.",
+    "The Insights tab's decisions rest on the last official month. A decision needs 36 months of record with net "
+    "alpha of the same sign in both halves, at least a 70% chance of adding value, and a value of at least 0.005pp "
+    "of the fund a year; holding the mix is a valid decision. A review of managers decides nothing yet, so it "
+    "needs better than even odds that indexing would add value.",
+    "Decisions rank by value a year, times the chance of adding it, times how soon it can be made (within weeks 1, "
+    "within a year 0.8, over several years or as managers' capacity allows 0.5, at the next commitment 0.3), with "
+    "one per theme and at most three. Each is valued against today's portfolio, so values can overlap.",
+    "Indexing a listed class is taken to cost 0.05pp a year. Classes measured against inflation or cash plus a "
+    "margin are left out of manager and active-risk decisions: a gap to such a benchmark says as much about the "
+    "market as the managers. Moving active risk shifts at most a tenth of the fund's, and no class more than "
+    "doubles or halves its own.",
+    "The IRMP's ranges, alpha target, SAAs, glide paths, capital market assumptions and governance come from "
+    "data/irmp_constraints.json, which is never committed (irmp_constraints.template.json shows its shape). "
+    "Without it the tabs use defaults and the record lens, and Checks says so.",
 ]
 
 
@@ -165,6 +213,19 @@ def calculate(frames: dict, months: list[str]) -> dict:
     return calc
 
 
+def fees_out(f: dict | None) -> dict | None:
+    """The Fees tab's monthly figures: fees and allowances in percentage points, coverage as a fraction."""
+    if not f:
+        return None
+    t = f["total"]
+    return {"from": f["from"], "to": f["to"],
+            "total": {"fee": arr(t["fee"]), "allow": arr(t["allow"]), "bmv": arr(t["bmv"], 0),
+                      "dollars": arr(t["dollars"], 0)},
+            "classes": [{"key": c["key"], "name": c["name"], "family": c["family"], "fee": arr(c["fee"]),
+                         "allow": arr(c["allow"]), "cover": arr(c["cover"], 4), "bmv": arr(c["bmv"], 0),
+                         "dollars": arr(c["dollars"], 0)} for c in f["classes"]]}
+
+
 def build(raw: Path, out: Path, manifest: dict) -> dict:
     latest, warnings = fv.latest_common(raw)
     official, frames_off = fs.load(raw, latest)
@@ -193,6 +254,12 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
         rf, spread = fr.risk_free(rdf, months, latest)
         tie, xl = fr.tieout(rdf, frames_off, official, latest)
     checks.append(fr.check(tie, spread))
+    on = set(official)
+    fee = ff.fees(raw, frames, months, np.array([m in on for m in months]), calc["505"]["total"])
+    checks.append(ff.check(fee, months))
+    policy, problems, notes = fi.load()
+    pol = fi.policy_saa(policy, frames_off, official, len(official) - 1, calc_off["505"]["total"])
+    checks.append(fi.check(policy, problems, notes, pol))
     focus = next((s["month"] for s in reversed(spans) if s["complete"]), official[-1])
     data = {
         "generatedAt": dt.datetime.now().isoformat(timespec="seconds"), "latestMonth": official[-1],
@@ -216,6 +283,8 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
                  "total": {b: {k: arr(v) for k, v in fr.rolling(np.where(part, np.nan, c["total"]["r"]),
                                                                np.where(part, np.nan, c["total"]["b"])).items()}
                            for b, c in calc.items()}},
+        "fees": fees_out(fee),
+        "policy": fi.page(policy, pol),
         "sources": [{k: p.get(k) for k in ("file", "tree", "returnType", "use", "sql", "rows", "lastMonth")}
                     for p in fv.pull_list(manifest, latest)],
     }
@@ -227,7 +296,7 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
         f"window.FCIM_DATA = {text};\n", encoding="utf-8")
     try:
         import fcim_excel
-        fcim_excel.write(out / "FCIM VIF returns check.xlsx", data, risk=xl)
+        fcim_excel.write(out / "FCIM VIF returns check.xlsx", data, risk=xl, fees=fee)
     except PermissionError:
         print("  The Excel check file is open, so it was not updated. Close it and refresh again.")
     summary(data, calc)

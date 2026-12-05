@@ -153,6 +153,47 @@ test("a point off the risk map's scale sits on the plot's edge", () => {
   assert.match(svg, />Private equity<\/text>/, "a dot in the corner is still named");
 });
 
+test("the fee map fits each point's whisker on its scale and draws the line where alpha just pays the fee", () => {
+  const points = [{ x: 0.4, y: 0.6, se: 1.5, label: "Equities" }, { x: 0.8, y: -0.2, label: "Property" }];
+  const { svg, geom } = G.scatter({ points, W: 400, H: 260, diagonal: "Alpha = fee" });
+  assert.equal((svg.match(/class="whisker"/g) || []).length, 1, "only a point with a standard error has a whisker");
+  assert.ok(geom.py(2.1) >= geom.m.t - 1e-9, "the whisker's top is on the plot");
+  const [, x1, y1, x2, y2] = svg.match(/<line class="ray" x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/).map(Number);
+  assert.ok(Math.abs(x1 - geom.px(0)) < 0.1 && Math.abs(y1 - geom.py(0)) < 0.1, "the line starts at zero");
+  const v = (x2 - geom.px(0)) / (geom.px(1) - geom.px(0));
+  assert.ok(Math.abs(geom.py(v) - y2) < 0.2, "and runs where alpha equals the fee");
+  assert.match(svg, />Alpha = fee<\/text>/);
+});
+
+test("the frontier's scales fit its figures rather than starting at zero, and each curve is named", () => {
+  const pts = [{ x: 8, y: 6 }, { x: 10, y: 7 }, { x: 12, y: 7.6 }];
+  const { svg, geom } = G.frontier({
+    curves: [{ pts, cls: "line-frontier", label: "Within limits" }], points: [{ x: 10, y: 6.5, label: "Today" }], W: 400, H: 260,
+  });
+  assert.ok(geom.px(0) < 0 && geom.px(8) > geom.m.l, "risk starts near its lowest figure, not at zero");
+  assert.match(svg, /<path class="line-frontier" d="M[\d.]+ [\d.]+L/);
+  assert.match(svg, />Within limits<\/text>/);
+  assert.match(svg, />Today<\/text>/);
+  assert.equal(geom.at.length, 1);
+  assert.equal(G.frontier({ curves: [], points: [], W: 400, H: 260 }).geom, null, "nothing to draw");
+});
+
+test("a curve that turns down at its end is named above the line, not through it", () => {
+  const pts = [{ x: 4, y: 5 }, { x: 8, y: 7 }, { x: 11, y: 7.1 }, { x: 14, y: 6.6 }];
+  const label = "Ranges only";
+  const { svg, geom } = G.frontier({ curves: [{ pts, cls: "line-frontier-wide", label }], W: 400, H: 260 });
+  const [, bx, base] = svg.match(/class="label-ray" x="([\d.]+)" y="([\d.]+)">Ranges only</).map(Number);
+  const right = bx + G.guessHalf(label) * 2;
+  const q = pts.map((p) => [geom.px(p.x), geom.py(p.y)]);
+  for (let k = 1; k < q.length; k++) {
+    for (let j = 0; j <= 50; j++) {
+      const x = q[k - 1][0] + ((q[k][0] - q[k - 1][0]) * j) / 50;
+      const y = q[k - 1][1] + ((q[k][1] - q[k - 1][1]) * j) / 50;
+      if (x > bx && x < right) assert.ok(y > base + 3, `the name clears the line at x ${x.toFixed(1)}`);
+    }
+  }
+});
+
 test("the chosen month's mark sits clear of the average line when the line runs above its bar", () => {
   const months = ["2026-01", "2026-02"];
   const H = 200;
