@@ -185,6 +185,15 @@ def pull(raw: Path, to_month: str) -> dict:
     except (OSError, RuntimeError, ValueError, KeyError) as exc:
         (raw / DAILY_FILE).unlink(missing_ok=True)
         print(f"  Daily figures could not be pulled ({str(exc)[:200]}), so there are no provisional months.")
+    # The Managers tab looks through to each manager. If its pull fails, the last one stands (the tab stops at the
+    # month it reaches, and Checks says so) and the rest of the refresh carries on.
+    import fcim_managers  # here, not at the top: fcim_managers imports this module
+    try:
+        pulls.extend(fcim_managers.pull(vault, raw, to_month))
+    except (OSError, RuntimeError, ValueError, KeyError) as exc:
+        pulls.extend(p for p in read_manifest(raw).get("pulls", [])
+                     if p.get("file") in fcim_managers.FILES and (raw / p["file"]).exists())
+        print(f"  The manager trees could not be pulled ({str(exc)[:200]}), so the Managers tab keeps the last pull.")
     manifest = {"pulledAt": dt.datetime.now().isoformat(timespec="seconds"), "requestedTo": to_month,
                 "signIn": vault.auth_mode, "pulls": pulls}
     (raw / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")

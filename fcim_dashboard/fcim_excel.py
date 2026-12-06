@@ -54,6 +54,10 @@ def write(path: Path, data: dict, risk: dict | None = None, fees: dict | None = 
         ("Fees: each month's fee is the gross of fees return less the Net of fees 2 return, in percentage points, "
          "for each asset class weighted by opening value ('Fees') and for each holding ('Fees by holding'). The "
          "allowance is the same gap between gross and Net of fees 2 benchmarks.", False),
+        ("Managers: each manager line's weight (per cent of the total), contribution and value added to its asset "
+         "class (percentage points of the total), its own return and benchmark, and its fee, each month at Net of "
+         "fees 2 (franking off). 'Managers tie' adds each class's lines and sets them beside its selection in the "
+         "attribution.", False),
         ("Source codes: o official; x official but more than 0.10pp from its own monthly figures compounded "
          "(shown as published); f filled between month and FYTD; c chain-linked; d derived benchmark; "
          "5 Net of fees 2 standing in for Net of fees 4; p provisional, from State Street's daily figures; "
@@ -185,6 +189,36 @@ def write(path: Path, data: dict, risk: dict | None = None, fees: dict | None = 
                ["Month", "Holding", "Name", "Asset class", "Part", "Fee (gross less Net of fees 2 return)",
                 "Benchmark fee allowance", "Opening value $", "Fee $"], rows,
                {6: PCT, 7: PCT, 8: DOLLARS, 9: DOLLARS}, [9, 11, 30, 8, 6, 14, 14, 18, 14])
+
+    mg = data.get("managers")
+    if mg:
+        cls = data["bases"]["505"]["attribution"]["classes"]
+        order = {c["key"]: k for k, c in enumerate(cls)}
+        names = {c["key"]: c["name"] for c in cls}
+        first, last = months.index(mg["from"]), months.index(mg["to"])
+        keyed, sums = [], {}
+        for ln in mg["lines"]:
+            p = mg["parents"][ln["parent"]]
+            for j, w in enumerate(ln["w"]):
+                i = ln["s"] + j
+                if w is None or i > last:
+                    continue
+                keyed.append(((i, order.get(ln["cls"], 99), -abs(w)),
+                              [months[i], names.get(ln["cls"], ln["cls"]), p["name"], ln["name"], ln["kind"],
+                               ", ".join(ln["entities"]), w, ln["c"][j], ln["v"][j], ln["r"][j], ln["b"][j],
+                               ln["f"][j]]))
+                sums[(i, ln["cls"])] = sums.get((i, ln["cls"]), 0.0) + (ln["v"][j] or 0.0)
+        rows = [r for _, r in sorted(keyed, key=lambda t: t[0])]
+        _sheet(wb, "Managers",
+               ["Month", "Asset class", "Manager", "Line", "Kind", "Holdings", "Weight % of total",
+                "Contribution", "Value added to the class", "Return", "Own benchmark", "Fee"], rows,
+               {7: "0.00", **{c: PCT for c in range(8, 13)}}, [9, 22, 30, 40, 10, 30, 10, 12, 12, 10, 10, 10])
+        rows = [[months[i], c["name"], c["a"][i], round(sums.get((i, c["key"]), 0.0), 6),
+                 _sub(c["a"][i] or 0.0, sums.get((i, c["key"]), 0.0))]
+                for i in range(first, last + 1) for c in cls if c["a"][i] is not None or (i, c["key"]) in sums]
+        _sheet(wb, "Managers tie",
+               ["Month", "Asset class", "Selection (Attribution, franking off)", "Sum of the lines' value added",
+                "Difference (rounding only)"], rows, {3: PCT, 4: PCT, 5: PCT}, [9, 24, 16, 16, 14])
 
     _sheet(wb, "Checks", ["Status", "Check", "Detail"],
            [[c["status"], c["title"], c["detail"]] for c in data["checks"]], widths=[8, 44, 140])

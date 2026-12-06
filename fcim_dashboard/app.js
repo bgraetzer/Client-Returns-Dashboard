@@ -12,6 +12,7 @@
   const PORT = window.FcimPortfolio;
   const INS = window.FcimInsights;
   const OV = window.FcimOverview;
+  const MGR = window.FcimManagers;
 
   if (!C || !G || !R || !DATA ||  !DATA.bases || !Array.isArray(DATA.months) || !DATA.months.length) {
     $("empty").hidden = false;
@@ -80,6 +81,17 @@
     return lo === null ? null : [lo - 1, hi];
   }
 
+  // The managers, worked out once from the refresh's manager lines; null when there are none or they cannot be read.
+  const MGR_MODEL = (() => {
+    if (!MGR || !DATA.managers || !DATA.bases[MGR.KEY]) return null;
+    try {
+      return MGR.prep(DATA);
+    } catch (err) {
+      console.error(err);
+      return null;
+    }
+  })();
+
   /* The tabs. Overview opens first. A tab whose engine or data did not load is taken off the page. */
   const OFFERED = {
     overview: !!(OV && INS && FEES && PORT),
@@ -87,6 +99,7 @@
     returns: true,
     risk: true,
     fees: !!(FEES && DATA.fees && DATA.fees.total && DATA.bases[FEES.KEY]),
+    managers: !!MGR_MODEL,
     portfolio: !!PORT,
   };
   Object.keys(OFFERED).forEach((t) => {
@@ -96,13 +109,13 @@
       if (el) el.remove();
     });
   });
-  const TABS = ["overview", "insights", "returns", "risk", "fees", "portfolio"].filter((t) => OFFERED[t]);
+  const TABS = ["overview", "insights", "returns", "risk", "fees", "managers", "portfolio"].filter((t) => OFFERED[t]);
   function hashTab() {
     const h = location.hash.slice(1);
     return TABS.includes(h) ? h : TABS[0];
   }
-  const MONTH_SELECTS = ["ov-month-select", "insights-month-select", "month-select", "risk-month-select", "fees-month-select", "port-month-select"];
-  const STATEMENTS = ["ov-statement", "insights-statement", "statement-text", "risk-statement", "fees-statement", "port-statement"];
+  const MONTH_SELECTS = ["ov-month-select", "insights-month-select", "month-select", "risk-month-select", "fees-month-select", "mgr-month-select", "port-month-select"];
+  const STATEMENTS = ["ov-statement", "insights-statement", "statement-text", "risk-statement", "fees-statement", "mgr-statement", "port-statement"];
 
   const state = {
     key: DATA.bases["509"] ? "509" : Object.keys(DATA.bases)[0],
@@ -118,6 +131,17 @@
     feeWin: "3y",
     lens: PORT ? PORT.lenses(DATA)[0] : "record",
     ovPeriod: "fytd",
+    // The Managers tab: its window, the whole fund or one asset class, how the rankings and the risk table group
+    // managers, the league table's columns and rows, the manager looked at up close, and its chart's measure.
+    mgrWin: "3y",
+    mgrScope: "",
+    mgrLevel: "parent",
+    mgrRiskLevel: "parent",
+    mgrLens: "value",
+    mgrAll: false,
+    mgrOpen: new Set(),
+    mgrPick: null,
+    mgrStory: "cum",
   };
 
   const basis = () => DATA.bases[state.key];
@@ -290,7 +314,11 @@
     const tail = rest.map((p) => (p.tone ? `<span class="${p.tone}">${p.text}</span>` : p.text));
     return [`<b>${first.text}</b>`].concat(tail).join(" · ");
   }
-  const readoutText = (parts) => parts.map((p) => p.text).join(", ");
+  // The live region reads plain words, so the readout's escaped names are turned back into text.
+  const readoutText = (parts) =>
+    parts
+      .map((p) => String(p.text).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&"))
+      .join(", ");
 
   // Readout parts for a return, its benchmark and the net alpha between them.
   function rba(label, r, b, kind = "month", unit = "") {
@@ -513,6 +541,7 @@
         state.ovPeriod = v;
         renderAll();
       });
+    if ($("panel-managers")) bindManagers();
     $("print-button").addEventListener("click", () => window.print());
     $("csv-button").addEventListener("click", downloadCsv);
   }
@@ -538,6 +567,8 @@
       renderRisk();
     } else if (state.tab === "fees") {
       renderFees();
+    } else if (state.tab === "managers") {
+      renderManagers();
     } else if (state.tab === "portfolio") {
       renderPortfolio();
     } else {
@@ -568,6 +599,9 @@
     } else if (state.tab === "fees") {
       fillFeeBridge();
       renderFeeLegends();
+    } else if (state.tab === "managers") {
+      fillManagerBars();
+      renderManagerLegends();
     } else if (state.tab === "portfolio") {
       renderPortLegend();
     } else if (state.tab === "returns") {
@@ -2752,7 +2786,7 @@
         : ""
     );
   }
-  const TAB_NAME = { overview: "Overview", insights: "Insights", returns: "Returns", risk: "Risk", fees: "Fees", portfolio: "Portfolio" };
+  const TAB_NAME = { overview: "Overview", insights: "Insights", returns: "Returns", risk: "Risk", fees: "Fees", managers: "Managers", portfolio: "Portfolio" };
   const tabLink = (tab, html) => (TABS.includes(tab) && tab !== state.tab ? `<a href="#${tab}">${html}</a>` : html);
   const unitOf = (unit) => (!unit ? "" : /^(pp|%)/.test(unit) ? unit : ` ${unit}`);
   // Engine text comes as a string or as parts, whose figures are drawn as figures.
@@ -3432,6 +3466,1543 @@
           `<span class="legend-note">Above the diagonal, alpha before fees has more than paid the fee. Classes with 12 months or more. ${PICK_HINT}</span>`
       );
     }
+  }
+
+  /* ---------- Managers: who added the alpha, at what risk, and for what fee ---------- */
+
+  const MGR_WIN = { "1m": "Month", fytd: "Financial year to date", "1y": "1 year", "3y": "3 years", "5y": "5 years", all: "All months" };
+  const MGR_SECTIONS = ["brief", "bridge", "classes", "rank", "risk", "league", "fees", "layers", "drill"];
+  const MGR_KINDS = { external: "External managers", internal: "VFMC strategies", structure: "Implementation and timing" };
+  const MGR_KIND_WORD = { external: "External manager", internal: "VFMC strategy", structure: "Implementation" };
+  const mgrCache = new Map();
+  const mgrMatrices = new Map();
+  const mgrBars = {};
+
+  // The window, its table of managers and the month it ends, for the chosen month, window and asset class. Manager
+  // figures are measured to the latest official month, so a provisional month reads the one before it.
+  function mgrFrame(win = state.mgrWin, scope = state.mgrScope) {
+    const e = officialAt(state.i);
+    const id = `${e}|${win}|${scope}`;
+    if (!mgrCache.has(id)) {
+      let w = null;
+      let tab = null;
+      try {
+        w = MGR.windowOf(MGR_MODEL, win, e);
+        tab = w ? MGR.table(MGR_MODEL, w, scope || null) : null;
+      } catch (err) {
+        console.error(err);
+        w = null;
+        tab = null;
+      }
+      mgrCache.set(id, { e, win, scope, w, tab });
+    }
+    return mgrCache.get(id);
+  }
+
+  const mgrPer = (w) => (w && w.pa ? " a year" : "");
+  const mgrTone = (w) => (w && w.n > 1 ? "period" : "month");
+  const mgrList = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
+  const mgrClip = (s, n = 22) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+  // A window as words that follow a verb: "in October 2026", "over the 3 years to October 2026".
+  function mgrSpan(w) {
+    if (!w) return "";
+    const to = C.longMonth(months[w.i1]);
+    if (w.key === "1m") return `in ${to}`;
+    if (w.short) return `from ${C.longMonth(months[w.i0])}, when manager figures start, to ${to}`;
+    if (w.key === "fytd") return `over the financial year to ${to}`;
+    if (w.key === "1y") return `over the year to ${to}`;
+    if (w.key === "3y" || w.key === "5y") return `over the ${w.key.charAt(0)} years to ${to}`;
+    return `from ${C.longMonth(months[w.i0])} to ${to}`;
+  }
+  // "added 0.42pp a year ($31.2m a year)" or "cost 0.10pp a year ($7.0m a year)", the figures marked.
+  function addedWords(v, usd, w) {
+    if (!C.isNum(v)) return "had no figure";
+    const per = mgrPer(w);
+    const money = C.isNum(usd) ? ` (${millions(Math.abs(usd))}${per})` : "";
+    return `${v < 0 ? "cost" : "added"} ${figSpan(`${C.fmt(Math.abs(v), 2)}pp${per}${money}`, Math.abs(v) >= 0.005 ? signTone(v) : "")}`;
+  }
+  const ppFig = (v, w) => (C.isNum(v) ? figSpan(pp(v) + mgrPer(w), toneOf(v, mgrTone(w))) : "n/a");
+
+  // Value added in percentage points, toned when it is more than rounding; dollars the same way.
+  const vaCell = (v, dp = 2) => signedCell(v, dp, C.isNum(v) && Math.abs(v) >= 0.005 ? signTone(v) : "");
+  const usdCell = (v) => moneyCell(v, C.isNum(v) && Math.abs(v) >= 5e4 ? signTone(v) : "", (x) => signedMoney(x, millions));
+  const pctCell = (v, dp = 1) => (C.isNum(v) ? `<td title="${C.fmt(v, 3)}">${C.fmt(v, dp)}%</td>` : `<td>${NA}</td>`);
+  const mgrWordCell = (x, title = "") =>
+    x ? `<td class="text${x.tone ? ` ${x.tone}` : ""}"${title ? ` title="${C.esc(title)}"` : ""}>${C.esc(x.word)}</td>` : `<td>${NA}</td>`;
+  // A manager's whole record: its verdict, with the evidence behind it on hover.
+  const verdictCell = (rec) => {
+    if (!rec || !rec.verdict) return `<td>${NA}</td>`;
+    const t = C.isNum(rec.tNet) ? `, ${C.fmt(rec.tNet, 1)} standard errors from zero` : "";
+    const net = C.isNum(rec.net) ? `${C.signed(rec.net, 2)}pp a year against its own benchmark over ${rec.n} months${t}` : "";
+    return mgrWordCell(rec.verdict, net);
+  };
+  const CHEVRON = ICON(
+    '<path d="M4.5 2.5 8.5 6l-4 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    12
+  );
+
+  // The parent manager a row belongs to, as the key the manager page opens on.
+  const mgrPickKey = (row) => `p${MGR_MODEL.lines[row.ids[0]].parent}`;
+  const pickButton = (row, text = row.name) =>
+    `<button type="button" class="link-button" data-pick="${C.esc(mgrPickKey(row))}">${C.esc(text)}</button>`;
+  const mgrClassOf = (row) => row.cls || [...(row.classes || [])][0] || null;
+  // What a row is, under its name: its kind and asset class, and how long it held money where that is not the
+  // whole window.
+  function mgrSub(row) {
+    const ks = row.cls ? [row.cls] : [...(row.classes || [])];
+    const where = ks.length === 1 ? shortName(MGR_MODEL.byKey.get(ks[0])) : `${ks.length} asset classes`;
+    const held = row.fig && row.fig.partial && row.fig.n ? ` · held ${row.fig.n} of ${row.fig.months} months` : "";
+    return `${MGR_KIND_WORD[row.pkind] || "Manager"} · ${where}${held}`;
+  }
+  // Every one of a row's asset classes has an absolute benchmark, so its managers are measured against the class's.
+  const mgrAbs = (row) => {
+    const ks = row.cls ? [row.cls] : [...(row.classes || [])];
+    return ks.length > 0 && ks.every((k) => MGR.ABSOLUTE.has(k));
+  };
+  // Why a class's value added within it is not split over a window.
+  const mgrHeld = (c) => (c.part ? `Held ${c.held} of ${c.n} months` : "Too small to split");
+  const mgrHeldWords = (c) =>
+    c.part
+      ? `held money in only ${c.held} of the ${c.n} months`
+      : `was at least ${C.fmt(MGR.THIN, 2)}% of the fund in only ${c.big} of the ${c.n} months`;
+  // A list of clauses that carry commas of their own: "a; b; and c".
+  const mgrSemi = (a) => (a.length < 3 ? a.join(a.length === 2 ? "; and " : "") : `${a.slice(0, -1).join("; ")}; and ${a[a.length - 1]}`);
+  // What external managers, VFMC's own strategies and implementation each give of a tracking error, as words.
+  function mgrRiskShares(rs) {
+    const bits = [
+      [rs.external, "external managers"],
+      [rs.internal, "VFMC's own strategies"],
+      [rs.structure, "implementation and timing"],
+    ]
+      .filter(([v]) => C.isNum(v) && Math.abs(v / rs.te) >= 0.005)
+      .map(([v, who]) => `${who} ${v >= 0 ? "gave" : "offset"} ${figSpan(share0(Math.abs(v) / rs.te))}`);
+    return bits.length ? mgrList(bits) : "the managers gave almost none of it";
+  }
+  const mgrLineSub = (row) => {
+    const k = mgrClassOf(row);
+    return `${row.parent.name}${k ? ` · ${shortName(MGR_MODEL.byKey.get(k))}` : ""}`;
+  };
+  // A row's full name: a parent's class row reads as the parent in that class.
+  const mgrFull = (row) => (row.level === "class" ? `${row.parent.name}, ${shortName(MGR_MODEL.byKey.get(row.cls))}` : row.name);
+  const mgrLabel = (row) => (row.level === "class" ? row.parent.short || row.parent.name : row.short || row.name);
+
+  /* The brief: where the value came from, how many managers beat their benchmarks, and where the risk sits. */
+  function mgrBrief(f) {
+    const M = MGR_MODEL;
+    const w = f.w;
+    const out = [];
+    const signedFig = (v) => figSpan(pp(v), toneOf(v, mgrTone(w)));
+    if (!f.scope) {
+      const b = MGR.bridge(M, w);
+      const G = b.groups;
+      const managed = G.external.value + G.internal.value + G.structure.value;
+      const rest = C.isNum(b.total) ? b.total - managed : null;
+      out.push(
+        `${cap(mgrSpan(w))}, external managers ${addedWords(G.external.value, G.external.usd, w)}, VFMC's own strategies ${addedWords(G.internal.value, G.internal.usd, w)} ` +
+          `and implementation and timing ${addedWords(G.structure.value, G.structure.usd, w)}. Net alpha for FCIM + VIF was ${ppFig(b.total, w)}` +
+          (C.isNum(rest) ? `; asset allocation and the other steps in the bridge below make up the other ${figSpan(pp(rest) + mgrPer(w))}.` : ".")
+      );
+      const say = (k, words) => {
+        const x = b.items.find((s) => s.key === k);
+        return x ? `${words} ${addedWords(x.value, null, w)}` : null;
+      };
+      const ext = [
+        say("ext-skill", "against their own benchmarks, external managers"),
+        say("ext-fit", "their own benchmarks, against the class benchmarks,"),
+        say("ext-abs", "those in unlisted and other classes, measured against the class benchmark,"),
+      ].filter(Boolean);
+      const own = [say("overlay", "the overlay"), say("portfolios", "its portfolios")].filter(Boolean);
+      const split = (ext.length > 1 ? `${cap(mgrSemi(ext))}.` : "") + (own.length > 1 ? ` Of VFMC's own strategies, ${mgrList(own)}.` : "");
+      if (split) out.push(split.trim());
+    } else {
+      const c = MGR.byClass(M, w).find((x) => x.key === f.scope);
+      const name = C.esc(M.byKey.get(f.scope).name);
+      if (!c) out.push(`No manager held ${name} ${mgrSpan(w)}.`);
+      else {
+        const toFund = c.all && C.isNum(c.all.va) ? ` Together its managers ${addedWords(c.all.va, null, w)} to the whole fund.` : "";
+        if (c.thin || c.part)
+          out.push(`${cap(mgrSpan(w))}, ${name} ${mgrHeldWords(c)}, so what its managers added within it is not split.${toFund}`);
+        else {
+          const bits = [
+            ["external", "external managers"],
+            ["internal", "VFMC's own strategies"],
+            ["structure", "implementation and timing"],
+          ]
+            .filter(([k]) => c[k] && C.isNum(c[k].cva))
+            .map(([k, label]) => `${label} ${addedWords(c[k].cva, c[k].usd, w)}`);
+          out.push(
+            `${cap(mgrSpan(w))}, within ${name} ${bits.length ? mgrList(bits) : "no manager had a figure"}, against the class's net alpha of ${ppFig(c.alpha, w)}.${toFund}`
+          );
+          const ex = c.external;
+          if (ex && C.isNum(ex.cva) && !c.absolute && C.isNum(ex.cskill) && C.isNum(ex.cmisfit))
+            out.push(
+              `Of what external managers added, ${signedFig(ex.cskill)} came against their own benchmarks and ${signedFig(ex.cmisfit)} from their own ` +
+                "benchmarks against the class benchmark."
+            );
+        }
+        if (c.absolute) out.push("Its managers are measured against the class benchmark, not one of their own, so they are not judged.");
+      }
+    }
+    const sc = MGR.scorecard(M, f.tab);
+    let p2;
+    if (sc.count) {
+      const need = sc.need >= MGR.LEAST ? ", with at least a year of figures," : sc.need > 1 ? ", with figures for every month," : "";
+      p2 =
+        `${figSpan(`${sc.beat} of the ${sc.count}`, sc.beat * 2 > sc.count ? "ahead" : sc.beat * 2 < sc.count ? "behind" : "")} external managers ` +
+        `measured against their own benchmarks${need} beat them after fees` +
+        (C.isNum(sc.share) ? `; those that did ran ${figSpan(share0(sc.share))} of these managers' money.` : ".");
+    } else p2 = "No external manager has a return against its own benchmark over this window.";
+    if (sc.absolute)
+      p2 += ` ${sc.absolute} ${sc.absolute === 1 ? "manager runs" : "managers run"} money only in classes measured against an absolute benchmark, so ${sc.absolute === 1 ? "is" : "are"} not counted.`;
+    const rk = MGR.rank(f.tab.rows.filter((r) => r.pkind === "external"), (r) => r.fig.va, 1);
+    const up = rk.up[0];
+    const down = rk.down[0];
+    if (up) p2 += ` The largest contributor was ${pickButton(up)}, which ${addedWords(up.fig.va, up.fig.usd, w)} to the fund`;
+    if (down) p2 += `${up ? "; the largest detractor was" : " The largest detractor was"} ${pickButton(down)}, which ${addedWords(down.fig.va, down.fig.usd, w)}`;
+    if (up || down) p2 += ".";
+    out.push(p2);
+    const rs = MGR.riskSplit(M, w, "parent", f.scope || null);
+    if (rs && C.isNum(rs.te) && rs.te > 0) {
+      let p3 = `Of the ${f.scope ? "class's" : "fund's"} ${figSpan(`${C.fmt(rs.te, 2)}%`)} tracking error ${mgrOver(rs.win, w)}, ${mgrRiskShares(rs)}.`;
+      const nBig = rs.rows.filter((x) => x.item.pkind === "external" && x.contribution > 0).length;
+      if (nBig && C.isNum(rs.top5)) {
+        const who = nBig > 5 ? "The five largest external managers" : nBig === 1 ? "The one external manager that adds to it" : `The ${nBig} external managers that add to it`;
+        let half = ".";
+        if (rs.half && nBig > 1) half = rs.half === 1 ? ", and the largest alone gives half." : `, and the ${rs.half} largest give half.`;
+        else if (!rs.half && nBig > 5) half = "; all of them together give less than half.";
+        p3 += ` ${who} gave ${figSpan(share0(rs.top5))} of it${half}`;
+      }
+      out.push(p3);
+    }
+    put("mgr-statement", out.map((p) => `<p>${p}</p>`).join(""));
+  }
+
+  // The value added over every window at once: external managers, VFMC, implementation, the rest and the alpha they
+  // make up. A class held for part of a window, or mostly too small, is not split.
+  function mgrWindowsTable(f) {
+    const M = MGR_MODEL;
+    const body = MGR.WINDOWS.map((k) => {
+      const fr = mgrFrame(k, f.scope);
+      const on = k === state.mgrWin;
+      const label = `<th class="text" scope="row"><button type="button" class="link-button" data-mgo="${k}"${on ? ' aria-current="true"' : ""}>${MGR_WIN[k]}</button></th>`;
+      const tr = `<tr${on ? ' class="is-current"' : ""}>${label}`;
+      if (!fr.w) return `${tr}<td colspan="5" class="text muted">before manager figures</td></tr>`;
+      let v;
+      if (!f.scope) {
+        const b = MGR.bridge(M, fr.w);
+        const G = b.groups;
+        const managed = G.external.value + G.internal.value + G.structure.value;
+        v = [G.external.value, G.internal.value, G.structure.value, C.isNum(b.total) ? b.total - managed : null, b.total];
+      } else {
+        const c = MGR.byClass(M, fr.w).find((x) => x.key === f.scope);
+        if (c && (c.thin || c.part)) return `${tr}<td colspan="4" class="text muted">${mgrHeld(c)}</td>${alphaCell(c.alpha, mgrTone(fr.w))}</tr>`;
+        const parts = ["external", "internal", "structure"].map((x) => (c && c[x] ? c[x].cva : null));
+        const managed = parts.filter(C.isNum).reduce((s, x) => s + x, 0);
+        v = [...parts, c && C.isNum(c.alpha) ? c.alpha - managed : null, c ? c.alpha : null];
+      }
+      return `${tr}${v.slice(0, 4).map((x) => vaCell(x)).join("")}${alphaCell(v[4], mgrTone(fr.w))}</tr>`;
+    }).join("");
+    put(
+      "mgr-windows-table",
+      `<caption class="visually-hidden">Value added over each window, percentage points</caption><thead><tr><th class="text" scope="col">Window</th>` +
+        `<th scope="col">External</th><th scope="col">VFMC</th><th scope="col">Implementation</th>` +
+        `<th scope="col">${f.scope ? "Rest of the class" : "Allocation and the rest"}</th><th scope="col">${f.scope ? "Class alpha" : "Net alpha"}</th></tr></thead><tbody>${body}</tbody>`
+    );
+  }
+
+  function mgrBasis(f) {
+    const M = MGR_MODEL;
+    const cut = f.w && f.w.cut ? ` They stop at ${C.longMonth(months[M.last])}, so the window ends there.` : "";
+    put(
+      "mgr-basis",
+      C.esc(
+        `Net of fees 2 (505), before franking credits, official month-ends only. Manager figures run from ${C.monthLabel(months[M.first])} ` +
+          `to ${C.monthLabel(months[M.last])}.${cut} Percentage points, a year over windows longer than a year.`
+      )
+    );
+  }
+
+  /* The bridge from the managers to the official alpha: for the whole fund, or within one asset class. */
+  function mgrBridge(f) {
+    const M = MGR_MODEL;
+    const w = f.w;
+    const per = mgrPer(w);
+    let rows = [];
+    let label = "FCIM + VIF net alpha";
+    let c = null;
+    const name = f.scope ? C.esc(M.byKey.get(f.scope).name) : "";
+    if (!f.scope) rows = MGR.bridge(M, w).rows;
+    else {
+      c = MGR.byClass(M, w).find((x) => x.key === f.scope) || null;
+      label = `${M.byKey.get(f.scope).name} alpha`;
+      if (c && C.isNum(c.alpha)) {
+        const items = [];
+        const ex = c.external;
+        if (ex && C.isNum(ex.cva)) {
+          if (c.absolute) items.push({ key: "ext-abs", value: ex.cva, usd: ex.usd, label: "External managers, against the class benchmark", kind: "ext-abs" });
+          else
+            items.push(
+              { key: "ext-skill", value: ex.cskill, usd: ex.usdSkill, label: MGR.BRIDGE_LABEL["ext-skill"], kind: "ext-skill" },
+              { key: "ext-fit", value: ex.cmisfit, usd: ex.usdMisfit, label: MGR.BRIDGE_LABEL["ext-fit"], kind: "ext-fit" }
+            );
+        }
+        ["internal", "structure"]
+          .filter((k) => c[k] && C.isNum(c[k].cva))
+          .forEach((k) => items.push({ key: k, value: c[k].cva, usd: c[k].usd, label: MGR.BRIDGE_LABEL[k], kind: k }));
+        const managed = items.reduce((s, x) => s + x.value, 0);
+        if (c.thin || c.part) {
+          label = "What its managers added";
+          rows = items.length ? C.waterfall(items, managed) : [];
+        } else {
+          items.push({ key: "rest", value: c.alpha - managed, label: "Rest of the class, and compounding", kind: "rest" });
+          rows = C.waterfall(items, c.alpha);
+        }
+      }
+    }
+    mgrBars.bridge = rows;
+    const at = rows.findIndex((r) => r.kind === "total");
+    const body = rows
+      .map((r, k) =>
+        r.kind === "total"
+          ? ""
+          : `<tr><th class="text" scope="row">${C.esc(r.label)}</th>${vaCell(r.value)}${C.isNum(r.usd) ? usdCell(r.usd) : `<td>${NA}</td>`}<td class="bar-cell" data-mb="${k}"></td></tr>`
+      )
+      .join("");
+    const sum = c && (c.thin || c.part);
+    const foot =
+      at >= 0
+        ? `<tr class="total"><th class="text" scope="row">${C.esc(label)}</th>${sum ? vaCell(rows[at].value) : alphaCell(rows[at].value, mgrTone(w))}<td></td><td class="bar-cell" data-mb="${at}"></td></tr>` +
+          `<tr class="axis-row"><td colspan="3"></td><td class="bar-cell" data-mb-axis="1"></td></tr>`
+        : "";
+    put(
+      "mgr-bridge-table",
+      rows.length
+        ? `<caption class="visually-hidden">From the managers to ${C.esc(label)}</caption><thead><tr><th class="text" scope="col">Step</th><th scope="col">pp${per}</th>` +
+            `<th scope="col">$m${per}</th><th class="bar-cell" scope="col"><span class="visually-hidden">Drawn as a bridge</span></th></tr></thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>`
+        : `<tbody><tr><td class="text muted">No class alpha in this window.</td></tr></tbody>`
+    );
+    let lede;
+    if (!f.scope)
+      lede =
+        `How the managers' value added adds up to the official net alpha ${mgrSpan(w)}, in percentage points of the whole fund${per}. ` +
+        "External managers split into what they made against their own benchmarks and what their own benchmarks made against the class " +
+        "benchmarks; those in unlisted and other classes, with absolute benchmarks, are measured against the class benchmark alone. " +
+        "Each manager step is linked month by month, the way the attribution links; the steps after them come from the attribution itself.";
+    else if (sum)
+      lede =
+        `${name} ${mgrHeldWords(c)} ${mgrSpan(w)}, so its alpha is not split: this is what its managers added within it, ` +
+        `in percentage points of the class${per}.`;
+    else lede = `How ${name}'s managers add up to its net alpha ${mgrSpan(w)}, in percentage points of the class${per}.`;
+    put("mgr-bridge-lede", lede);
+    put(
+      "mgr-bridge-notes",
+      C.esc(
+        f.scope
+          ? (sum
+              ? "Over so few months the class's alpha would compare unlike periods, so the managers' figures stand on their own."
+              : "The class alpha is the official figure. The rest is the class's own timing, flows and compounding, which no one manager owns.") +
+              (c && c.absolute ? " Its managers are measured against the class benchmark, not one of their own, so they are not judged." : "")
+          : "Implementation and timing holds what no manager owns: transitions, including a manager's first month under $1m and its last " +
+              "month as it is wound up; cash and currency hedges; futures sleeves, which carry part of a class's market exposure; and trust " +
+              "costs and timing, which take up the differences when VFMC's own trusts are looked through. The last step closes on the official " +
+              "figure: rounding for a month, compounding over longer windows, and turning the steps into a rate a year over windows longer than a year."
+      )
+    );
+  }
+
+  /* Each asset class: its alpha, what its managers added within it, and what they added to the whole fund. */
+  function mgrClasses(f) {
+    const M = MGR_MODEL;
+    const w = f.w;
+    const per = mgrPer(w);
+    const cs = MGR.byClass(M, w);
+    const cva = (x) => (x ? x.cva : null);
+    const body = cs
+      .map((c, k) => {
+        const on = f.scope === c.key;
+        let within;
+        if (c.thin || c.part) within = `<td colspan="4" class="text muted">${mgrHeld(c)}</td>`;
+        else {
+          const v = [cva(c.external), cva(c.internal), cva(c.structure)];
+          const known = v.filter(C.isNum);
+          const rest = C.isNum(c.alpha) ? c.alpha - known.reduce((s, x) => s + x, 0) : null;
+          within = [...v, rest].map((x) => vaCell(x)).join("");
+        }
+        return (
+          `<tr${on ? ' class="is-current"' : ""}><th class="text" scope="row">${swatchSpan(c.family)}` +
+          `<button type="button" class="link-button" data-scope="${C.esc(c.key)}" aria-pressed="${on}">${C.esc(c.name)}</button>` +
+          `${c.absolute ? '<span class="sub">absolute benchmark</span>' : ""}</th><td>${c.managers}</td>${alphaCell(c.alpha, mgrTone(w))}` +
+          `${within}${vaCell(c.all ? c.all.va : null)}${usdCell(c.all ? c.all.usd : null)}<td class="bar-cell" data-mc="${k}"></td></tr>`
+        );
+      })
+      .join("");
+    const b = MGR.bridge(M, w);
+    const G = [b.groups.external, b.groups.internal, b.groups.structure];
+    const va = G.reduce((s, x) => s + x.value, 0);
+    const usd = G.reduce((s, x) => s + x.usd, 0);
+    const rest = C.isNum(b.total) ? b.total - va : null;
+    const whole = mgrFrame(f.win, "").tab;
+    const nExt = whole ? whole.rows.filter((r) => r.pkind === "external").length : null;
+    mgrBars.classes = { rows: cs.map((c) => (c.all ? c.all.va : null)), total: va };
+    put(
+      "mgr-classes-table",
+      `<caption class="visually-hidden">Value added by asset class</caption><thead><tr><td colspan="2"></td>` +
+        `<th class="group-head" colspan="5" scope="colgroup">Within the class, pp of the class${per}</th>` +
+        `<th class="group-head" colspan="3" scope="colgroup">To the whole fund${per}</th></tr>` +
+        `<tr><th class="text" scope="col">Asset class</th><th scope="col">External managers</th><th scope="col">Class alpha</th><th scope="col">External</th>` +
+        `<th scope="col">VFMC</th><th scope="col">Implementation</th><th scope="col">The rest</th><th scope="col">pp</th><th scope="col">$m</th>` +
+        `<th class="bar-cell" scope="col"><span class="visually-hidden">Drawn</span></th></tr></thead><tbody>${body}</tbody>` +
+        `<tfoot><tr class="total"><th class="text" scope="row">FCIM + VIF</th><td>${C.isNum(nExt) ? nExt : NA}</td>${alphaCell(b.total, mgrTone(w))}` +
+        `${G.map((x) => vaCell(x.value)).join("")}${vaCell(rest)}${vaCell(va)}${usdCell(usd)}<td class="bar-cell" data-mc="total"></td></tr>` +
+        `<tr class="axis-row"><td colspan="9"></td><td class="bar-cell" data-mc-axis="1"></td></tr></tfoot>`
+    );
+    put(
+      "mgr-classes-lede",
+      `Each asset class's alpha ${mgrSpan(w)}, split into what external managers, VFMC's own strategies and implementation added within the class ` +
+        "and the rest, which no manager owns; then what the class's managers added to the whole fund. Select a class to see this tab for it alone."
+    );
+    put(
+      "mgr-classes-notes",
+      C.esc(
+        "Within a class, value added is against the class benchmark, in percentage points of the class, linked month by month. Class alpha is " +
+          "the official figure; the rest is the class's own timing, flows and compounding. A class held for only part of the window, or below " +
+          `${C.fmt(MGR.THIN, 2)}% of the fund in most of its months, is not split: its figures would compare unlike periods, or divide by a weight ` +
+          "near zero. To the whole fund, each class's managers count by the class's share of the fund. For the whole fund, the rest is asset " +
+          "allocation and the other steps in the bridge. Classes with absolute benchmarks are measured the same way, but their managers are not judged."
+      )
+    );
+  }
+
+  /* The largest external contributors and detractors, to the whole fund or within one asset class, on one scale. */
+  function mgrRank(f) {
+    const w = f.w;
+    const per = mgrPer(w);
+    const within = !!f.scope;
+    const flat = state.mgrLevel === "line";
+    const pick = (r) => (within ? r.fig.cva : r.fig.va);
+    const rows = (flat ? f.tab.lines : f.tab.rows).filter((r) => r.pkind === "external");
+    const rk = MGR.rank(rows, pick, 10);
+    const top = Math.max(0, ...rk.up.map(pick), ...rk.down.map((r) => -pick(r)));
+    mgrBars.rank = { scale: top > 0 ? C.niceScale(0, top, 4) : null, u: rk.up.map(pick), d: rk.down.map((r) => -pick(r)) };
+    const who = flat ? "Fund" : "Manager";
+    const whom = flat ? "funds" : "managers";
+    const head = (what) =>
+      `<caption>${what}</caption><thead><tr><th class="rank" scope="col"><span class="visually-hidden">Rank</span></th>` +
+      `<th class="text" scope="col">${who}</th><th scope="col">pp${per}</th><th scope="col">$m${per}</th>` +
+      `<th class="bar-cell" scope="col"><span class="visually-hidden">Drawn to one scale</span></th></tr></thead>`;
+    const line = (r, k, side) =>
+      `<tr><td class="rank">${k + 1}</td><th class="text" scope="row">${pickButton(r)}<span class="sub">${C.esc(flat ? mgrLineSub(r) : mgrSub(r))}</span></th>` +
+      `${vaCell(pick(r))}${usdCell(r.fig.usd)}<td class="bar-cell" data-mr="${side}${k}"></td></tr>`;
+    const none = (text) => `<tbody><tr><td colspan="5" class="text muted">${text}</td></tr></tbody>`;
+    put("mgr-rank-up", head("Largest contributors") + (rk.up.length ? `<tbody>${rk.up.map((r, k) => line(r, k, "u")).join("")}</tbody>` : none("No external manager added value in this window.")));
+    put("mgr-rank-down", head("Largest detractors") + (rk.down.length ? `<tbody>${rk.down.map((r, k) => line(r, k, "d")).join("")}</tbody>` : none("No external manager cost value in this window.")));
+    put(
+      "mgr-rank-lede",
+      `The ten external ${whom} that added the most and the ten that cost the most ${mgrSpan(w)}, by value added ` +
+        `${within ? "to the class, in percentage points of the class" : "to the whole fund, in percentage points of the fund"}${per}. ` +
+        "Both lists share one scale. Select a name to open its page below."
+    );
+    const br = MGR.breadth(rows);
+    put(
+      "mgr-rank-notes",
+      C.esc(
+        `${rk.positive} of the ${rk.count} external ${whom} with a figure added value ${mgrSpan(w)}.` +
+          (br ? ` At the end they held ${C.fmt(br.weight, 1)}% of the fund, spread like ${C.fmt(br.effective, 0)} ${whom} of equal size.` : "") +
+          " VFMC's own strategies and implementation and timing are in the bridge above, not ranked here."
+      )
+    );
+  }
+
+  /* Where the active risk sits: each manager's tracking error on its own and what it adds to the total. */
+  const MGR_OTHER = { allocation: "Asset allocation", vif: "VIF, before class data", rest: "Benchmark mix, timing and the rest" };
+  const mgrFam = (classes) => {
+    const ks = [...(classes || [])];
+    return ks.length === 1 && MGR_MODEL.byKey.get(ks[0]) ? `fam-${MGR_MODEL.byKey.get(ks[0]).family}` : "te-other";
+  };
+  const mgrOver = (rw, w) =>
+    rw.own ? mgrSpan(w) : `over the year to ${C.longMonth(months[rw.i1])}, as risk needs at least 12 months`;
+  function mgrRisk(f) {
+    const M = MGR_MODEL;
+    const flat = state.mgrRiskLevel === "line";
+    const rs = MGR.riskSplit(M, f.w, state.mgrRiskLevel, f.scope || null);
+    if (!rs || !C.isNum(rs.te) || rs.te <= 0) {
+      mgrBars.risk = null;
+      put("mgr-risk-table", '<tbody><tr><td class="text muted">Too few months for risk in this window.</td></tr></tbody>');
+      put("mgr-risk-lede", "Risk needs at least 12 months of manager figures.");
+      put("mgr-risk-notes", "");
+      put("mgr-corr-lede", "");
+      return;
+    }
+    const sorted = rs.rows.slice().sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution));
+    const top = sorted.slice(0, 15);
+    const tail = sorted.slice(15);
+    const sum = (list, k) => list.reduce((s, x) => s + (C.isNum(x[k]) ? x[k] : 0), 0);
+    const parts = top.map((x) => ({ ...x, cls: mgrFam(x.item.classes) }));
+    if (tail.length)
+      parts.push({ label: `${tail.length} other ${flat ? "funds" : "managers"}`, scaled: sum(tail, "scaled"), contribution: sum(tail, "contribution"), corr: null, cls: "te-other", tail: true });
+    rs.others.forEach((o) => parts.push({ ...o, label: o.key === "rest" && f.scope ? "Rest of the class" : MGR_OTHER[o.key] || o.key, corr: o.corr, cls: "te-other" }));
+    const scaledSum = sum(parts, "scaled");
+    // The scale fits the rows that stand for one manager or decision; the sum of the managers beyond the largest
+    // fifteen, and the total, can run far longer, so they are cut short at its end.
+    const fit = parts.filter((x) => !x.tail);
+    const cs = fit.map((x) => x.contribution).filter(C.isNum);
+    const sc = fit.map((x) => x.scaled).filter(C.isNum);
+    const lo = Math.min(0, ...cs);
+    const hi = Math.max(0, ...sc, ...cs);
+    let scale = C.niceScale(lo, hi > 0 ? hi : Math.max(rs.te, scaledSum), 4);
+    if (scale && lo < 0 && lo > -scale.step / 2) scale = { ...scale, min: Math.min(lo * 1.2, -scale.max * 0.04), ticks: scale.ticks.filter((t) => t >= 0) };
+    const beyond = (v) => C.isNum(v) && scale && (v > scale.max + 1e-9 || v < scale.min - 1e-9);
+    const broken = parts.some((x) => beyond(x.scaled) || beyond(x.contribution)) || beyond(scaledSum) || beyond(rs.te);
+    mgrBars.risk = { scale, broken, rows: parts.map((x) => ({ scaled: x.scaled, contribution: x.contribution, cls: x.cls })), total: { scaled: scaledSum, contribution: rs.te } };
+    const cells = (x) => {
+      const div = C.isNum(x.scaled) && C.isNum(x.contribution) ? x.scaled - x.contribution : null;
+      return `${pctCell(x.scaled, 2)}${pctCell(x.contribution, 2)}<td>${share0(C.isNum(x.contribution) ? x.contribution / rs.te : null)}</td>${pctCell(div, 2)}`;
+    };
+    const body = parts
+      .map((x, k) => {
+        const name = x.item
+          ? `${pickButton(x.item)}<span class="sub">${C.esc(flat ? mgrLineSub(x.item) : mgrSub(x.item))}</span>`
+          : `${C.esc(x.label)}${x.key && x.key !== "rest" ? '<span class="sub">The fund\'s own decision</span>' : ""}`;
+        return `<tr${x.item ? "" : ' class="te-rest"'}><th class="text" scope="row">${name}</th>${cells(x)}${signedCell(x.corr, 2)}<td class="bar-cell" data-mt="${k}"></td></tr>`;
+      })
+      .join("");
+    const div = C.isNum(rs.diversification) ? rs.diversification : scaledSum - rs.te;
+    put(
+      "mgr-risk-table",
+      `<caption class="visually-hidden">Tracking error by ${flat ? "fund" : "manager"}, per cent a year</caption><thead><tr>` +
+        `<th class="text" scope="col">${flat ? "Fund" : "Manager"}</th><th scope="col" title="Its tracking error times its weight: the active risk it would bring on its own">On its own</th>` +
+        `<th scope="col" title="What it adds to the total tracking error: on its own, times its correlation with the total">Contribution</th><th scope="col">Share</th>` +
+        `<th scope="col" title="On its own less its contribution: active risk that other managers' bets offset">Diversified away</th>` +
+        `<th scope="col" title="Correlation between its value added and the total's">Correlation</th>` +
+        `<th class="bar-cell" scope="col"><span class="visually-hidden">Drawn</span></th></tr></thead><tbody>${body}</tbody>` +
+        `<tfoot><tr class="total"><th class="text" scope="row">${f.scope ? C.esc(M.byKey.get(f.scope).name) : "FCIM + VIF"}</th>${pctCell(scaledSum, 2)}${pctCell(rs.te, 2)}` +
+        `<td>100%</td>${pctCell(div, 2)}<td></td><td class="bar-cell" data-mt="total"></td></tr>` +
+        `<tr class="axis-row"><td colspan="6"></td><td class="bar-cell" data-mt-axis="1"></td></tr></tfoot>`
+    );
+    const over = mgrOver(rs.win, f.w);
+    put(
+      "mgr-risk-lede",
+      `Where the ${f.scope ? "class's" : "fund's"} ${figSpan(`${C.fmt(rs.te, 2)}%`)} tracking error ${over} comes from, largest first. ` +
+        `"On its own" is each ${flat ? "fund's" : "manager's"} tracking error scaled by its weight; its contribution is what it adds to the total. ` +
+        `Of the total, ${mgrRiskShares(rs)}; bets that offset each other take ${figSpan(`${C.fmt(div, 2)}%`)} off the ` +
+        `${figSpan(`${C.fmt(scaledSum, 2)}%`)} the parts would bring on their own.`
+    );
+    put(
+      "mgr-risk-notes",
+      C.esc(
+        "Contribution is on its own times its correlation with the total, so the contributions add up to the total and a negative one offsets " +
+          "other bets. Unlisted classes are valued with a lag, which makes their tracking error read low. " +
+          (f.scope ? "Within a class, risk is in percentage points of the class." : "Asset allocation and the benchmark mix are the fund's own decisions, not a manager's.")
+      )
+    );
+    put(
+      "mgr-corr-lede",
+      `How the ten largest risk takers' returns against their own benchmarks moved together ${over}. ` +
+        "Low or negative correlations mean their bets diversify each other; high ones mean the same bet twice."
+    );
+  }
+
+  // The correlation matrix for the ten managers that add the most active risk, kept for each month, window and class.
+  function mgrCorrData() {
+    const f = mgrFrame();
+    const id = `${f.e}|${f.win}|${f.scope}|${state.mgrRiskLevel}`;
+    if (!mgrMatrices.has(id)) {
+      let out = null;
+      try {
+        const rs = f.w ? MGR.riskSplit(MGR_MODEL, f.w, state.mgrRiskLevel, f.scope || null) : null;
+        if (rs) {
+          const items = rs.rows
+            .filter((x) => x.item.pkind !== "structure")
+            .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution))
+            .slice(0, 10)
+            .map((x) => x.item);
+          const m = items.length >= 2 ? MGR.alphaMatrix(MGR_MODEL, f.w, items) : null;
+          if (m) out = { ...m, items, labels: items.map((x) => mgrClip(x.short || x.name, 28)) };
+        }
+      } catch (err) {
+        console.error(err);
+        out = null;
+      }
+      mgrMatrices.set(id, out);
+    }
+    return mgrMatrices.get(id);
+  }
+
+  /* The league table: every manager, its funds and asset classes, through four lenses. */
+  const mgrHit = (r) => (r.fig.risk && C.isNum(r.fig.risk.hit) ? `<td title="${r.fig.risk.n} months">${share0(r.fig.risk.hit)}</td>` : `<td>${NA}</td>`);
+  const mgrOwn = (r, k, w) => {
+    const o = r.fig.own;
+    if (!o || !C.isNum(o[k])) return `<td>${NA}</td>`;
+    const short = w.pa && !o.pa ? ` title="Over ${o.n} months: too few for a rate a year"` : "";
+    if (k === "rel") {
+      const tone = toneOf(o.rel, mgrTone(w));
+      return `<td${tone ? ` class="${tone}"` : ""}${short}>${C.signed(o.rel, 2)}</td>`;
+    }
+    return `<td${short}>${C.fmt(o[k], 2)}%</td>`;
+  };
+  const mgrTe = (risk) => {
+    if (!risk || !C.isNum(risk.te)) return `<td>${NA}</td>`;
+    const s =
+      risk.smooth && C.isNum(risk.smooth.te)
+        ? `Allowing for lagged valuations, about ${C.fmt(risk.smooth.te, 2)}%; the correction is modest, so true risk may be higher.`
+        : C.fmt(risk.te, 3);
+    return `<td title="${C.esc(s)}">${C.fmt(risk.te, 2)}%${risk.smooth ? '<span class="sub-mark" aria-hidden="true">*</span>' : ""}</td>`;
+  };
+  // The fee as a share of alpha before fees: all of it when the fee is larger, none to share when there was none.
+  const mgrTakeCell = (fe) => {
+    if (C.isNum(fe.take)) return `<td>${fe.take > 1 ? "All of it" : share0(fe.take)}</td>`;
+    return fe.visible && fe.pa > 0 && C.isNum(fe.gross) ? `<td title="No alpha before fees to share">${NA}</td>` : `<td>${NA}</td>`;
+  };
+  // The information ratio a manager needs just to cover its fee; not for money measured against an absolute benchmark.
+  const mgrNeedCell = (r) => {
+    const b = r.fig.fee.band;
+    return mgrAbs(r) || (b && (b.key === "absolute" || b.key === "mixed")) ? `<td>${NA}</td>` : num(r.fig.fee.breakEven, 2);
+  };
+  const MGR_LENS = {
+    value: {
+      lede: "Value added to the whole fund splits into skill, its return against its own benchmark, and benchmark fit, its own benchmark against its class's.",
+      cols: (w, per) => [
+        { head: "Weight", title: "Share of the fund at the end of the window", cell: (r) => pctCell(r.fig.wEnd, 1) },
+        { head: `To the fund, pp${per}`, title: "Value added to the whole fund, in percentage points of the fund", cell: (r) => vaCell(r.fig.va) },
+        { head: `$m${per}`, cell: (r) => usdCell(r.fig.usd) },
+        { head: "From skill", title: "Its return against its own benchmark, by its weight", cell: (r) => (mgrAbs(r) ? '<td colspan="2" class="text muted">Against the class benchmark</td>' : vaCell(r.fig.skill)) },
+        { head: "From benchmark fit", title: "Its own benchmark against its class's, by its weight", cell: (r) => (mgrAbs(r) ? "" : vaCell(r.fig.misfit)) },
+        { head: "To its class", title: "Value added to its asset class, in percentage points of the class", cell: (r) => vaCell(r.fig.cva) },
+        { head: "Whole record", title: "Net alpha against its own benchmark since its figures start", cell: (r) => verdictCell(r.rec) },
+      ],
+    },
+    return: {
+      lede: "Each manager's return after fees against its own benchmark, and how often it beat it.",
+      cols: (w, per) => [
+        { head: "Months", cell: (r) => (r.fig.own && r.fig.own.n ? `<td>${r.fig.own.n}</td>` : `<td>${NA}</td>`) },
+        { head: `Return${per}`, cell: (r) => mgrOwn(r, "r", w) },
+        { head: `Own benchmark${per}`, cell: (r) => mgrOwn(r, "b", w) },
+        { head: "Relative", cell: (r) => mgrOwn(r, "rel", w) },
+        { head: "Months ahead", title: "Share of months it beat its own benchmark, over the risk window", cell: mgrHit },
+        { head: "Since start, a year", title: "Net alpha a year against its own benchmark since its figures start", cell: (r) => alphaCell(r.rec && r.rec.net, "period") },
+        { head: "Whole record", cell: (r) => verdictCell(r.rec) },
+      ],
+    },
+    risk: {
+      lede: "Risk over the window, or over the year to its end where the window is shorter. An asterisk marks lagged valuations: hover for the tracking error allowing for them.",
+      cols: () => [
+        { head: "Volatility", title: "Standard deviation of its returns, a year", cell: (r) => pctCell(r.fig.risk && r.fig.risk.volR, 1) },
+        { head: "Benchmark volatility", cell: (r) => pctCell(r.fig.risk && r.fig.risk.volB, 1) },
+        { head: "Beta", title: "How far it moves with its own benchmark", cell: (r) => num(r.fig.risk && r.fig.risk.beta, 2) },
+        { head: "Tracking error", cell: (r) => mgrTe(r.fig.risk) },
+        { head: "Information ratio", title: "Net alpha a year over tracking error", cell: (r) => num(r.fig.risk && r.fig.risk.ir, 2) },
+        { head: "Months ahead", cell: mgrHit },
+        {
+          head: "Deepest alpha fall",
+          title: "Largest fall in cumulative return against its own benchmark, percentage points",
+          cell: (r) => signedCell(r.fig.risk && r.fig.risk.dd && r.fig.risk.dd.a ? r.fig.risk.dd.a.deepest : null, 1),
+        },
+      ],
+    },
+    fees: {
+      lede:
+        "Fees are the gap between gross and net of fees returns, where the Vault shows it. A fee up to a tenth of the tracking error is fair: a good " +
+        "manager, with an information ratio of about 0.3 before fees, then leaves the fund two-thirds of its alpha. Above 0.15 of the tracking error, " +
+        "the fee takes more than half.",
+      cols: (w, per) => [
+        { head: "Fee, % a year", cell: (r) => (r.fig.fee.visible ? pctCell(r.fig.fee.pa, 2) : `<td>${NA}</td>`) },
+        { head: `Fee, $m${per}`, cell: (r) => (r.fig.fee.visible ? moneyCell(r.fig.fee.usd, "", millions) : `<td>${NA}</td>`) },
+        { head: "Alpha before fees", cell: (r) => alphaCell(r.fig.fee.gross, "period") },
+        { head: "Net alpha", cell: (r) => alphaCell(r.fig.risk && r.fig.risk.alpha, "period") },
+        { head: "Fee's share", title: "The fee as a share of alpha before fees", cell: (r) => mgrTakeCell(r.fig.fee) },
+        { head: "IR needed to cover fee", title: "The information ratio the manager needs just to earn its fee: fee over tracking error", cell: mgrNeedCell },
+        { head: "Fee for the risk", cell: (r) => mgrWordCell(r.fig.fee.band) },
+        { head: "Earned its fee?", title: "Net alpha against its own benchmark since its figures start, after fees", cell: (r) => verdictCell(r.rec) },
+      ],
+    },
+  };
+  function mgrLeagueRow(row, depth, cols, flat) {
+    const kids = !flat && row.children && row.children.length > 0;
+    const open = kids && state.mgrOpen.has(row.key);
+    const what = kids && row.children[0].level === "class" ? "asset classes" : "funds";
+    const lead = kids
+      ? `<button type="button" class="expander" data-open="${C.esc(row.key)}" aria-expanded="${open}" aria-label="${open ? "Hide" : "Show"} the ${what} of ${C.esc(mgrFull(row))}">${CHEVRON}</button>`
+      : '<span class="expander-gap" aria-hidden="true"></span>';
+    let name;
+    if (row.level === "class") name = `${swatchSpan(MGR_MODEL.byKey.get(row.cls).family)}${C.esc(shortName(MGR_MODEL.byKey.get(row.cls)))}`;
+    else if (row.level === "line" && !flat) name = C.esc(row.name);
+    else name = `${pickButton(row)}<span class="sub">${C.esc(flat ? mgrLineSub(row) : mgrSub(row))}</span>`;
+    return `<tr class="depth-${depth}"><th class="text" scope="row"><span class="mgr-name">${lead}<span>${name}</span></span></th>${cols.map((c) => c.cell(row)).join("")}</tr>`;
+  }
+  function mgrLeague(f) {
+    const w = f.w;
+    const per = mgrPer(w);
+    const lens = MGR_LENS[state.mgrLens] || MGR_LENS.value;
+    const cols = lens.cols(w, per);
+    const flat = state.mgrLevel === "line";
+    const pool = flat ? f.tab.lines : f.tab.rows;
+    const shown = state.mgrAll ? pool : pool.slice(0, 20);
+    const out = [];
+    const emit = (row, depth) => {
+      out.push(mgrLeagueRow(row, depth, cols, flat));
+      if (!flat && state.mgrOpen.has(row.key) && row.children) row.children.forEach((c) => emit(c, depth + 1));
+    };
+    shown.forEach((r) => emit(r, 0));
+    const t = f.tab.total;
+    put(
+      "mgr-league-table",
+      `<caption class="visually-hidden">Every ${flat ? "fund" : "manager"}, largest first</caption><thead><tr><th class="text" scope="col">${flat ? "Fund" : "Manager"}</th>` +
+        `${cols.map((c) => `<th scope="col"${c.title ? ` title="${C.esc(c.title)}"` : ""}>${C.esc(c.head)}</th>`).join("")}</tr></thead>` +
+        `<tbody>${out.join("") || `<tr><td class="text muted" colspan="${cols.length + 1}">No manager held money in this window.</td></tr>`}</tbody>` +
+        (t ? `<tfoot><tr class="total"><th class="text" scope="row">${C.esc(t.name)}</th>${cols.map((c) => c.cell(t)).join("")}</tr></tfoot>` : "")
+    );
+    const more = $("mgr-league-more");
+    if (more) {
+      more.hidden = pool.length <= 20;
+      more.textContent = state.mgrAll ? "Show the largest 20" : `Show all ${pool.length}`;
+      more.setAttribute("aria-expanded", String(state.mgrAll));
+    }
+    put(
+      "mgr-league-lede",
+      `Every ${flat ? "fund" : "manager"} that held money ${mgrSpan(w)}, largest first. ${lens.lede}` +
+        (flat ? "" : " Open a manager to see its funds, or its asset classes where it runs more than one.")
+    );
+    put(
+      "mgr-league-notes",
+      C.esc(
+        "Whole record weighs net alpha against a manager's own benchmark since its figures start, in standard errors from zero; it needs three " +
+          'years. By luck alone, about one in seven managers with no skill would read "Likely adding" and one in seven "Likely costing", so read ' +
+          "those as leanings, not proof."
+      )
+    );
+  }
+
+  /* Fees against the active risk taken, and against the alpha left after them. */
+  // The managers whose fee can be weighed against their risk: each manager within one asset class that has a
+  // relative benchmark and a year of figures, largest first.
+  const mgrMapRows = (f) =>
+    f && f.tab
+      ? MGR.inClass(f.tab)
+          .filter((r) => r.pkind !== "structure" && r.cls && !MGR.ABSOLUTE.has(r.cls) && r.fig.risk && r.fig.risk.n >= MGR.LEAST)
+          .sort((a, b) => (b.fig.wAvg || 0) - (a.fig.wAvg || 0))
+      : [];
+  function mgrFees(f) {
+    const w = f.w;
+    const per = mgrPer(w);
+    const paid = MGR.inClass(f.tab).filter((r) => r.pkind !== "structure" && r.fig.fee.visible && C.isNum(r.fig.fee.pa));
+    const top = paid.slice().sort((a, b) => (b.fig.fee.usd || 0) - (a.fig.fee.usd || 0)).slice(0, 15);
+    const usd = paid.reduce((s, r) => s + (C.isNum(r.fig.fee.usd) ? r.fig.fee.usd : 0), 0);
+    const wt = paid.reduce((s, r) => s + (r.fig.wAvg || 0), 0);
+    const rate = wt > 0 ? paid.reduce((s, r) => s + r.fig.fee.pa * (r.fig.wAvg || 0), 0) / wt : null;
+    const row = (r) => {
+      const fe = r.fig.fee;
+      const ri = r.fig.risk || {};
+      const abs = mgrAbs(r);
+      return (
+        `<tr><th class="text" scope="row">${pickButton(r, mgrFull(r))}<span class="sub">${C.esc(mgrSub(r))}</span></th>${pctCell(fe.pa, 2)}` +
+        `${moneyCell(fe.usd, "", millions)}${abs ? `<td>${NA}</td>` : mgrTe(ri)}${mgrNeedCell(r)}${alphaCell(fe.gross, "period")}${alphaCell(ri.alpha, "period")}` +
+        `${mgrTakeCell(fe)}${mgrWordCell(fe.band)}${verdictCell(r.rec)}</tr>`
+      );
+    };
+    put(
+      "mgr-fees-table",
+      `<caption class="visually-hidden">The fifteen largest fees, with the risk and alpha behind them</caption><thead><tr><th class="text" scope="col">Manager</th>` +
+        `<th scope="col">Fee, % a year</th><th scope="col">Fee, $m${per}</th><th scope="col">Tracking error</th>` +
+        `<th scope="col" title="The information ratio needed just to cover the fee: fee over tracking error">IR needed to cover fee</th>` +
+        `<th scope="col">Alpha before fees</th><th scope="col">Net alpha</th><th scope="col" title="The fee as a share of alpha before fees">Fee's share</th>` +
+        `<th class="text" scope="col">Fee for the risk</th><th class="text" scope="col" title="Net alpha against its own benchmark since its figures start, after fees">Earned its fee?</th></tr></thead>` +
+        `<tbody>${top.map(row).join("") || '<tr><td class="text muted" colspan="10">No manager shows a fee in this window.</td></tr>'}</tbody>` +
+        (paid.length
+          ? `<tfoot><tr class="total"><th class="text" scope="row">All ${paid.length} with a fee</th>${pctCell(rate, 2)}${moneyCell(usd, "", millions)}<td colspan="7"></td></tr></tfoot>`
+          : "")
+    );
+    const judged = mgrMapRows(f).filter((r) => r.fig.fee.visible);
+    const count = (k) => judged.filter((r) => r.fig.fee.band && r.fig.fee.band.key === k).length;
+    const ink = (k) => figSpan(String(count(k)));
+    const neg = count("negative");
+    put(
+      "mgr-fees-lede",
+      paid.length
+        ? `Counting each manager once in each asset class it runs, ${figSpan(String(paid.length))} show a fee ${mgrSpan(w)}: ` +
+            `${figSpan(millions(usd))}${per} in all, ${figSpan(`${C.fmt(rate, 2)}%`)} a year of the money they run. ` +
+            (judged.length
+              ? `Of the ${figSpan(String(judged.length))} with a relative benchmark and a year of figures, ${ink("fair")} are fair for the risk they take, ` +
+                `${ink("full")} dearer than fair, ${ink("rich")} rich and ${ink("cheap")} low cost` +
+                (neg ? `; ${figSpan(String(neg))} ${neg === 1 ? "shows" : "show"} a net return above the gross, a question for the data.` : ".")
+              : "")
+        : `No manager shows a fee ${mgrSpan(w)}.`
+    );
+    put(
+      "mgr-fees-notes",
+      C.esc(
+        "A fee shows where the Vault's gross and net of fees returns differ for at least half of a manager's money; most of VFMC's own strategies and " +
+          "many unlisted funds do not show one. A fair fee is up to a tenth of the tracking error: a manager with an information ratio of about 0.3 " +
+          "before fees then leaves the fund two-thirds of its alpha. Above 0.15 of the tracking error, the fee takes more than half. Higher risk can " +
+          "warrant a higher fee, which is why it is weighed against tracking error. Classes with absolute benchmarks are not judged on fee for risk. " +
+          "A net return above the gross is a question for the data, not a fee."
+      )
+    );
+  }
+
+  /* Managers across asset classes: what each added in each class, as layers of one manager. */
+  function mgrLayers(f) {
+    const M = MGR_MODEL;
+    const w = f.w;
+    const per = mgrPer(w);
+    const g = MGR.grid(M, f.tab);
+    put(
+      "mgr-layers-lede",
+      `Managers that run money in more than one asset class, and what each added to the whole fund in each class ${mgrSpan(w)}, in percentage points of the fund${per}. ` +
+        `Stronger colour is larger. Under each total, the same in dollars${per}.`
+    );
+    if (!g.rows.length) {
+      put("mgr-layers-table", '<tbody><tr><td class="text muted">No manager ran money in more than one asset class in this window.</td></tr></tbody>');
+      return;
+    }
+    const vals = g.rows.flatMap((x) => [...x.cells.values()].map((c) => c.fig.va)).filter(C.isNum);
+    const top = Math.max(1e-9, ...vals.map(Math.abs));
+    const heat = (v) => {
+      if (!C.isNum(v)) return '<td class="empty"><span class="visually-hidden">Not held</span></td>';
+      const cls = Math.abs(v) < 0.005 ? "" : v > 0 ? "pos" : "neg";
+      const t = Math.min(0.6, (Math.abs(v) / top) * 0.6).toFixed(2);
+      return `<td${cls ? ` class="${cls}" style="--t:${t}"` : ""} title="${C.signed(v, 3)}pp">${C.signed(v, 2)}</td>`;
+    };
+    // A manager's total over every class, with the same in dollars beneath it.
+    const total = (fig) => {
+      if (!C.isNum(fig.va)) return `<td>${NA}</td>`;
+      const tone = Math.abs(fig.va) >= 0.005 ? signTone(fig.va) : "";
+      const usd = C.isNum(fig.usd) ? `<span class="sub">${C.esc(signedMoney(fig.usd, millions))}</span>` : "";
+      return `<td class="layer-total${tone ? ` ${tone}` : ""}" title="${C.signed(fig.va, 3)}pp">${C.signed(fig.va, 2)}${usd}</td>`;
+    };
+    const body = g.rows
+      .map(({ row, cells }) => {
+        const cs = g.classes.map((k) => heat(cells.has(k) ? cells.get(k).fig.va : null)).join("");
+        return `<tr><th class="text" scope="row">${pickButton(row)}<span class="sub">${C.esc(mgrSub(row))}</span></th>${cs}${total(row.fig)}</tr>`;
+      })
+      .join("");
+    put(
+      "mgr-layers-table",
+      `<caption class="visually-hidden">Value added by managers across asset classes</caption><thead><tr><th class="text" scope="col">Manager</th>` +
+        `${g.classes.map((k) => `<th scope="col">${swatchSpan(M.byKey.get(k).family)}${C.esc(shortName(M.byKey.get(k)))}</th>`).join("")}` +
+        `<th scope="col">All classes</th></tr></thead><tbody>${body}</tbody>`
+    );
+  }
+
+  /* One manager's page: its record, its windows, its funds and its story. */
+  // The manager the page shows: the one chosen, else the largest external manager in view. From the whole history, so
+  // a manager no longer held can still be chosen.
+  function mgrPicked() {
+    const all = mgrFrame("all", "");
+    if (!all.tab) return null;
+    const find = (key) => all.tab.rows.find((r) => r.key === key) || null;
+    let row = state.mgrPick ? find(state.mgrPick) : null;
+    if (!row) {
+      const f = mgrFrame();
+      const big = f.tab ? f.tab.rows.find((r) => r.pkind === "external") || f.tab.rows[0] : null;
+      row = big ? find(mgrPickKey(big)) : null;
+    }
+    if (!row) row = all.tab.rows.find((r) => r.pkind === "external") || all.tab.rows[0] || null;
+    return row ? { row, all } : null;
+  }
+  let mgrPickFor = null;
+  function mgrDrill() {
+    const M = MGR_MODEL;
+    const got = mgrPicked();
+    const sel = $("mgr-pick-select");
+    if (!got) {
+      put("mgr-drill-record", "<p>No manager figures for this month.</p>");
+      return;
+    }
+    const { row, all } = got;
+    if (sel && mgrPickFor !== all.e) {
+      mgrPickFor = all.e;
+      sel.innerHTML = ["external", "internal", "structure"]
+        .map((k) => {
+          const rows = all.tab.rows.filter((r) => r.pkind === k).sort((a, b) => a.name.localeCompare(b.name));
+          return rows.length ? `<optgroup label="${MGR_KINDS[k]}">${rows.map((r) => `<option value="${C.esc(r.key)}">${C.esc(r.name)}</option>`).join("")}</optgroup>` : "";
+        })
+        .join("");
+    }
+    if (sel) sel.value = row.key;
+    const fig = row.fig;
+    const rec = row.rec || {};
+    const end = all.w ? all.w.i1 : all.e;
+    const funds = row.children ? MGR.walk(row.children).filter((x) => x.row.level === "line").map((x) => x.row) : [];
+    const held = C.isNum(fig.wEnd) && fig.wEnd > 0;
+    const facts = [
+      ["Kind", MGR_KIND_WORD[row.pkind] || "Manager"],
+      ["Asset classes", [...row.classes].map((k) => shortName(M.byKey.get(k))).join(", ")],
+      [funds.length === 1 ? "Fund" : "Funds", String(funds.length)],
+      ["Share of the fund", held ? `${C.fmt(fig.wEnd, 1)}% at ${C.monthLabel(months[end])}` : `None; last held ${C.monthLabel(months[fig.to])}`],
+      ["Figures from", C.monthLabel(months[fig.from])],
+      ["Fee", fig.fee.visible ? `${C.fmt(fig.fee.pa, 2)}% a year, ${fig.fee.band.word.toLowerCase()}` : "Not visible"],
+      ["Whole record", rec.verdict ? rec.verdict.word : "n/a"],
+    ];
+    put("mgr-drill-facts", facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${C.esc(v)}</dd></div>`).join(""));
+    const name = C.esc(row.name);
+    const yr = { pa: true, n: 13 };
+    let p;
+    if (rec.structure)
+      p =
+        "Implementation and timing is not a manager: it gathers cash flows, rebalancing and transitions within each class, " +
+        "so it has no benchmark of its own to be judged against.";
+    else if (!C.isNum(rec.net)) p = `${name} has too few months against its own benchmark to judge.`;
+    else {
+      p =
+        `Over the ${rec.n} months from ${C.longMonth(months[rec.from])}, ${name} returned ${ppFig(rec.net, yr)} against its own benchmark after fees, ` +
+        `with tracking error of ${figSpan(`${C.fmt(rec.te, 2)}%`)}: an information ratio of ${figSpan(C.fmt(rec.ir, 2))}. `;
+      if (rec.absolute) p += "It is measured against the class benchmark, not one of its own, so it is not judged.";
+      else if (rec.n < MGR.FULL) p += "Three years is the least to judge a manager on, so it is too early to say.";
+      else if (C.isNum(rec.tNet))
+        p += `That is ${C.fmt(Math.abs(rec.tNet), 1)} standard errors ${rec.tNet >= 0 ? "above" : "below"} zero: ${figSpan(rec.verdict.word.toLowerCase(), rec.verdict.tone)}.`;
+      if (rec.expect && C.isNum(rec.expect.mean) && !rec.absolute)
+        p += ` Allowing for luck, expect about ${figSpan(`${pp(rec.expect.mean)} a year`)} after fees from here, with a ${figSpan(share0(rec.expect.above))} chance it is above zero.`;
+      if (rec.halves)
+        p += rec.steady
+          ? ` It was ${rec.net >= 0 ? "ahead" : "behind"} in both halves of its record.`
+          : ` It made ${figSpan(`${pp(rec.halves[0])} a year`)} in the first half of its record and ${figSpan(`${pp(rec.halves[1])} a year`)} in the second.`;
+      if (rec.part) p += " Its funds in classes with absolute benchmarks are left out of this record.";
+    }
+    put("mgr-drill-record", `<p>${p}</p>`);
+    const tf = MGR.timeframes(M, row.ids, all.e);
+    // Longer windows that hold no more months than the one before them would only dilute the same figures.
+    const chain = ["1y", "3y", "5y", "all"];
+    const same = (k) => {
+      let at = chain.indexOf(k);
+      const n = tf[k].fig.n;
+      while (at > 0 && tf[chain[at - 1]] && tf[chain[at - 1]].fig && tf[chain[at - 1]].fig.n === n) at--;
+      return at >= 0 && chain[at] !== k ? chain[at] : null;
+    };
+    const wins = MGR.WINDOWS.map((k) => {
+      const x = tf[k];
+      const label = `<th class="text" scope="row">${MGR_WIN[k]}</th>`;
+      if (!x || !x.fig || !x.fig.n) return `<tr>${label}<td colspan="7" class="text muted">${x ? "Not held" : "Before manager figures"}</td></tr>`;
+      const first = same(k);
+      if (first) return `<tr>${label}<td colspan="7" class="text muted">Held ${x.fig.n} months; see ${MGR_WIN[first].toLowerCase()}</td></tr>`;
+      const g = { fig: x.fig };
+      return (
+        `<tr>${label}${mgrOwn(g, "r", x.w)}${mgrOwn(g, "b", x.w)}${mgrOwn(g, "rel", x.w)}${vaCell(x.fig.va)}${usdCell(x.fig.usd)}` +
+        `${mgrTe(x.fig.risk)}${num(x.fig.risk && x.fig.risk.ir, 2)}</tr>`
+      );
+    }).join("");
+    put(
+      "mgr-drill-windows",
+      `<caption class="visually-hidden">${name} over each window</caption><thead><tr><th class="text" scope="col">Window</th><th scope="col">Return</th>` +
+        `<th scope="col">Own benchmark</th><th scope="col">Relative</th><th scope="col">To the fund, pp</th><th scope="col">$m</th>` +
+        `<th scope="col">Tracking error</th><th scope="col">Information ratio</th></tr></thead><tbody>${wins}</tbody>`
+    );
+    const fundRow = (l) => {
+      const on = C.isNum(l.fig.wEnd) && l.fig.wEnd > 0;
+      const span = `${C.monthLabel(months[l.fig.from])} to ${on ? "now" : C.monthLabel(months[l.fig.to])}`;
+      return (
+        `<tr><th class="text" scope="row">${C.esc(l.name)}<span class="sub">${C.esc(shortName(M.byKey.get(l.cls)))}</span></th><td class="text">${span}</td>` +
+        `${pctCell(on ? l.fig.wEnd : null, 2)}${vaCell(l.fig.va)}${mgrOwn(l, "rel", all.w)}${mgrTe(l.fig.risk)}` +
+        `${l.fig.fee.visible ? pctCell(l.fig.fee.pa, 2) : `<td>${NA}</td>`}</tr>`
+      );
+    };
+    put(
+      "mgr-drill-funds",
+      `<caption class="visually-hidden">${name}'s funds</caption><thead><tr><th class="text" scope="col">Fund</th><th class="text" scope="col">Held</th>` +
+        `<th scope="col">Weight</th><th scope="col">To the fund, pp a year</th><th scope="col">Relative, a year</th><th scope="col">Tracking error</th>` +
+        `<th scope="col">Fee, % a year</th></tr></thead><tbody>${funds.map(fundRow).join("")}</tbody>`
+    );
+    put(
+      "mgr-drill-notes",
+      C.esc(
+        `Every window ends at ${C.longMonth(months[end])}; figures over windows longer than a year are rates a year. Tracking error and information ratio ` +
+          "for windows under a year use the 12 months to the month; a window longer than a manager's record covers its record only. " +
+          `The funds table runs over everything since ${C.monthLabel(months[M.first])}. A manager's funds, co-investments and mandates are grouped under one name` +
+          (row.classes.length > 1 ? ", across each asset class it runs." : ".")
+      )
+    );
+  }
+
+  /* The managers' charts: what each kind added over the window, how their relative returns move together, their fees
+     and records against the risk they take, and one manager's story since it was first held. */
+  const MGR_NONE = "Not enough months of manager figures in the window";
+  const MGR_PATHS = [
+    { key: "external", cls: "line-return", dot: "dot-return", label: "External managers", labelCls: "label-return", word: "external managers" },
+    { key: "internal", cls: "line-dash", dot: "dot-dash", label: "VFMC strategies", word: "VFMC strategies" },
+    { key: "structure", cls: "line-thin", dot: "dot-thin", label: "Implementation", word: "implementation and timing" },
+  ];
+  const MGR_KIND_SAY = { external: "external manager", internal: "VFMC strategy", structure: "implementation" };
+  // A line chart with nothing to draw says why.
+  function mgrBlank(ch, text) {
+    ch.plot.innerHTML = "";
+    ch.geom = null;
+    ch.series = null;
+    ch.unnamed = null;
+    ch.hover = null;
+    ch.readout.innerHTML = text;
+  }
+  const mgrEnds = {
+    toMonth: () => null,
+    toJ() {
+      const g = this.geom;
+      return g ? g.i1 : null;
+    },
+    ends() {
+      const g = this.geom;
+      return g ? [g.i0, g.i1] : [0, L];
+    },
+    limits() {
+      return this.ends();
+    },
+  };
+
+  if ($("mgr-paths-chart"))
+    chart("mgrPaths", "mgr-paths", {
+      ...mgrEnds,
+      kind: "line",
+      preview: true,
+      shown: [],
+      parts(j) {
+        const out = [{ text: C.monthLabel(months[j]) }];
+        this.shown.forEach((l, k) => {
+          const v = C.at(this.series && this.series[k], j);
+          if (C.isNum(v)) out.push({ text: `${l.word} ${signedMoney(v * 1e6)}`, tone: signTone(v) });
+        });
+        return out;
+      },
+      idle: () => MGR_NONE,
+      draw() {
+        const f = mgrFrame();
+        let p = null;
+        try {
+          p = f.w && f.tab ? MGR.paths(MGR_MODEL, f.w, f.scope || null) : null;
+        } catch (err) {
+          console.error(err);
+          p = null;
+        }
+        const i0 = f.w ? Math.max(0, f.w.i0 - 1) : 0;
+        const i1 = f.w ? f.w.i1 : 0;
+        const moves = (v) => {
+          for (let j = i0; j <= i1; j++) if (C.isNum(v[j]) && Math.abs(v[j]) > 0) return true;
+          return false;
+        };
+        this.shown = p ? MGR_PATHS.filter((l) => moves(p[l.key])) : [];
+        if (!this.shown.length) {
+          mgrBlank(this, MGR_NONE);
+          return;
+        }
+        this.series = this.shown.map((l) => p[l.key].map((v) => (C.isNum(v) ? v / 1e6 : null)));
+        if (this.hover != null && (this.hover < i0 || this.hover > i1)) this.hover = null;
+        const vals = [0];
+        this.series.forEach((s) => {
+          for (let k = i0; k <= i1; k++) if (C.isNum(s[k])) vals.push(s[k]);
+        });
+        const scale = C.niceScale(...C.extent(vals), 5);
+        const W = plotWidth(this);
+        const out = G.lines({
+          series: this.shown.map((l, k) => ({ v: this.series[k], cls: l.cls, label: l.label, labelCls: l.labelCls || "", dot: l.dot })),
+          i0, i1, W, H: chartHeight(W), scale, ticks: windowTicks(i0, i1, W), half,
+        });
+        this.plot.innerHTML = out.svg;
+        this.geom = out.geom;
+        this.unnamed = out.unnamed;
+      },
+    });
+
+  if ($("mgr-corr-chart"))
+    chart("mgrCorr", "mgr-corr", {
+      kind: "pick",
+      count() {
+        return this.geom ? this.geom.cells.length : 0;
+      },
+      pickAt(pt) {
+        const g = this.geom;
+        const q = Math.floor((pt.x - g.left) / g.size);
+        const p = Math.floor((pt.y - g.top) / g.size) + 1;
+        if (q < 0 || p < 1 || p >= g.n || q >= p) return null;
+        return (p * (p - 1)) / 2 + q;
+      },
+      step(k, keyName) {
+        const g = this.geom;
+        let { p, q } = g.cells[k];
+        if (keyName === "ArrowLeft") q = Math.max(0, q - 1);
+        else if (keyName === "ArrowRight") q = Math.min(p - 1, q + 1);
+        else if (keyName === "ArrowUp" && p > 1) {
+          p -= 1;
+          q = Math.min(q, p - 1);
+        } else if (keyName === "ArrowDown" && p < g.n - 1) p += 1;
+        return (p * (p - 1)) / 2 + q;
+      },
+      say(k) {
+        const d = mgrCorrData();
+        const { p, q } = this.geom.cells[k];
+        const v = d.rho[p][q];
+        return [
+          { text: `${C.esc(mgrFull(d.items[p]))} and ${C.esc(mgrFull(d.items[q]))}` },
+          { text: C.isNum(v) ? `correlation ${C.signed(v, 2)}` : "too few months in common" },
+          { text: `${d.count[p][q]} months` },
+        ];
+      },
+      idle() {
+        const d = mgrCorrData();
+        return d && d.average && C.isNum(d.average.mean)
+          ? `<b>Average between these managers</b> · ${C.signed(d.average.mean, 2)} · ${d.average.pairs} pairs`
+          : "";
+      },
+      mark(k) {
+        const g = this.geom;
+        const hover = this.plot.querySelector(".m-hover");
+        this.plot.querySelectorAll(".m-label.is-on").forEach((t) => t.classList.remove("is-on"));
+        if (!hover) return;
+        const cell = k == null ? null : g.cells[k];
+        if (!cell) {
+          hover.style.display = "none";
+          return;
+        }
+        hover.setAttribute("x", String(g.left + cell.q * g.size));
+        hover.setAttribute("y", String(g.top + (cell.p - 1) * g.size));
+        hover.style.display = "";
+        this.plot.querySelectorAll(`.m-label[data-p="${cell.p}"], .m-label[data-q="${cell.q}"]`).forEach((t) => t.classList.add("is-on"));
+      },
+      draw() {
+        const d = mgrFrame().tab ? mgrCorrData() : null;
+        if (!d) {
+          this.plot.innerHTML = "";
+          this.geom = null;
+          this.readout.innerHTML = "Too few managers with a year of figures in common";
+          return;
+        }
+        const W = plotWidth(this);
+        const out = G.dotMatrix({ labels: d.labels, rho: d.rho, W, half });
+        this.plot.innerHTML = out.svg;
+        this.geom = out.geom;
+      },
+    });
+
+  // Each manager in each asset class with a relative benchmark and a year of figures, placed by its tracking error
+  // and `y`, coloured by the class's family; the eight largest by weight are named.
+  function mgrPoints(f, y, keep) {
+    const pts = mgrMapRows(f)
+      .filter((r) => keep(r) && C.isNum(r.fig.risk.te) && C.isNum(y(r)))
+      .map((r) => ({ row: r, x: r.fig.risk.te, y: y(r), cls: `fam-${MGR_MODEL.byKey.get(r.cls).family}`, label: "", pick: mgrPickKey(r) }));
+    const top = pts.slice(0, 8);
+    const said = new Map();
+    top.forEach((p) => said.set(mgrLabel(p.row), (said.get(mgrLabel(p.row)) || 0) + 1));
+    top.forEach((p) => {
+      const name = mgrLabel(p.row);
+      p.label = said.get(name) > 1 ? mgrClip(`${name} ${shortName(MGR_MODEL.byKey.get(p.row.cls))}`, 26) : mgrClip(name, 16);
+    });
+    return pts;
+  }
+  function mgrScatter(ch, pts, empty, opts) {
+    ch.pts = pts;
+    fencePoints(ch, pts);
+    if (!pts.length) {
+      ch.plot.innerHTML = "";
+      ch.geom = null;
+      ch.readout.innerHTML = empty;
+      return;
+    }
+    const W = plotWidth(ch);
+    const out = G.scatter({
+      points: pts.map((p) => ({ x: p.x, y: p.y, edgeX: p.edgeX, edgeY: p.edgeY, label: p.label, cls: p.cls })),
+      W, H: mapHeight(W), half, ...opts,
+    });
+    ch.plot.innerHTML = out.svg;
+    ch.geom = out.geom;
+  }
+
+  if ($("mgr-fee-map-chart"))
+    chart("mgrFeeMap", "mgr-fee-map", {
+      ...PICK,
+      pts: [],
+      off: false,
+      say(k) {
+        const p = this.pts[k];
+        const x = p.row.fig;
+        const out = [
+          { text: C.esc(mgrFull(p.row)) },
+          { text: `fee ${C.fmt(x.fee.pa, 2)}% a year` },
+          { text: `tracking error ${C.fmt(x.risk.te, 2)}%` },
+        ];
+        if (C.isNum(x.fee.breakEven)) out.push({ text: `needs an information ratio of ${C.fmt(x.fee.breakEven, 2)} to earn it` });
+        if (C.isNum(x.risk.alpha)) out.push({ text: `net alpha ${pp(x.risk.alpha)} a year`, tone: toneOf(x.risk.alpha, "period") });
+        out.push({ text: x.fee.band.word.toLowerCase(), tone: x.fee.band.tone });
+        if (p.off) out.push({ text: "off the scale, drawn at its edge" });
+        return out;
+      },
+      draw() {
+        mgrScatter(
+          this,
+          mgrPoints(mgrFrame(), (r) => r.fig.fee.pa, (r) => r.pkind === "external" && r.fig.fee.visible),
+          "No external manager shows a fee with a year of figures",
+          {
+            rays: [{ s: MGR.FAIR, label: "Fair fee" }, { s: MGR.RICH, label: "Rich fee" }],
+            zones: [{ text: "Rich for the risk", corner: "tl" }, { text: "Fair for the risk", corner: "br" }],
+            xTitle: "Tracking error, % a year",
+            yTitle: "Fee, % a year",
+          }
+        );
+      },
+    });
+
+  if ($("mgr-ir-map-chart"))
+    chart("mgrIrMap", "mgr-ir-map", {
+      ...PICK,
+      pts: [],
+      off: false,
+      say(k) {
+        const p = this.pts[k];
+        const x = p.row.fig.risk;
+        const out = [
+          { text: C.esc(mgrFull(p.row)) },
+          { text: MGR_KIND_SAY[p.row.pkind] || "manager" },
+          { text: `net alpha ${pp(x.alpha)} a year`, tone: toneOf(x.alpha, "period") },
+          { text: `tracking error ${C.fmt(x.te, 2)}%` },
+        ];
+        if (C.isNum(x.ir)) out.push({ text: `information ratio ${C.fmt(x.ir, 2)}` });
+        out.push({ text: `${x.n} months` });
+        if (p.off) out.push({ text: "off the scale, drawn at its edge" });
+        return out;
+      },
+      draw() {
+        mgrScatter(this, mgrPoints(mgrFrame(), (r) => r.fig.risk.alpha, () => true), "No manager has a year of figures against its own benchmark", {
+          rays: [0.5, -0.5],
+          xTitle: "Tracking error, % a year",
+          yTitle: "Net alpha against own benchmark, % a year",
+        });
+      },
+    });
+
+  const MGR_STORY = {
+    cum: { cls: "line-return", dot: "dot-return" },
+    roll: { cls: "line-return", dot: "dot-return" },
+    dd: { cls: "line-dd-alpha", dot: "dot-return", area: "dd-alpha-area" },
+  };
+  if ($("mgr-story-chart"))
+    chart("mgrStory", "mgr-story", {
+      ...mgrEnds,
+      kind: "line",
+      preview: true,
+      measure: "cum",
+      empty: MGR_NONE,
+      parts(j) {
+        const out = [{ text: C.monthLabel(months[j]) }];
+        const v = C.at(this.series && this.series[0], j);
+        if (!C.isNum(v)) return out;
+        if (this.measure === "cum") out.push({ text: `value added to the fund ${signedMoney(v * 1e6)}`, tone: signTone(v) });
+        else if (this.measure === "roll") out.push({ text: `12 months against its own benchmark ${pp(v)}`, tone: toneOf(v, "period") });
+        else out.push(v < -0.005 ? { text: `relative return ${C.fmt(-v, 2)}% below its high`, tone: "behind" } : { text: "relative return at its high" });
+        return out;
+      },
+      idle() {
+        return this.empty;
+      },
+      draw() {
+        const blank = (text) => {
+          this.empty = text;
+          mgrBlank(this, text);
+        };
+        const got = mgrPicked();
+        if (!got) return blank("No manager figures for this month");
+        const { row, all } = got;
+        const fig = row.fig;
+        let s = null;
+        try {
+          s = C.isNum(fig.from) ? MGR.story(MGR_MODEL, all.w, row.ids) : null;
+        } catch (err) {
+          console.error(err);
+          s = null;
+        }
+        if (!s) return blank(MGR_NONE);
+        const held = C.isNum(fig.wEnd) && fig.wEnd > 0;
+        const i0 = Math.max(0, Math.max(all.w.i0, fig.from) - 1);
+        const i1 = held ? all.w.i1 : Math.min(all.w.i1, fig.to);
+        this.measure = state.mgrStory;
+        let v;
+        if (this.measure === "cum") v = s.cum.map((x) => (C.isNum(x) ? x / 1e6 : null));
+        else if (this.measure === "roll") v = s.roll.slice();
+        else {
+          // The fall is from the best so far, which is where it stood before its first month.
+          v = s.dd.slice();
+          let k = i0;
+          while (k <= i1 && !C.isNum(v[k])) k++;
+          if (k <= i1 && k - 1 >= i0) v[k - 1] = 0;
+        }
+        let any = false;
+        for (let j = i0; j <= i1 && !any; j++) any = C.isNum(v[j]);
+        if (!any || i1 - i0 < 1)
+          return blank(
+            this.measure === "roll"
+              ? "Fewer than 12 months against its own benchmark, so no rolling year yet"
+              : this.measure === "dd"
+                ? "No months with both a return and its own benchmark"
+                : MGR_NONE
+          );
+        if (this.hover != null && (this.hover < i0 || this.hover > i1)) this.hover = null;
+        this.series = [v];
+        const W = plotWidth(this);
+        const H = chartHeight(W);
+        const ticks = windowTicks(i0, i1, W);
+        const st = MGR_STORY[this.measure];
+        let out;
+        if (this.measure === "dd") out = G.underwater({ series: [{ v, cls: st.cls, area: st.area, dot: st.dot }], i0, i1, W, H, ticks });
+        else {
+          const vals = [0];
+          for (let j = i0; j <= i1; j++) if (C.isNum(v[j])) vals.push(v[j]);
+          out = G.lines({ series: [{ v, cls: st.cls, label: "", dot: st.dot }], i0, i1, W, H, scale: C.niceScale(...C.extent(vals), 5), ticks, half });
+        }
+        this.empty = MGR_NONE;
+        this.plot.innerHTML = out.svg;
+        this.geom = out.geom;
+        this.unnamed = out.unnamed;
+      },
+    });
+
+  /* The Managers tab, drawn for the chosen month, window and asset class. */
+  function renderManagers() {
+    const M = MGR_MODEL;
+    if (state.mgrScope && !M.byKey.has(state.mgrScope)) state.mgrScope = "";
+    const f = mgrFrame();
+    [
+      ["mgr-window", "data-mwin", state.mgrWin],
+      ["mgr-level", "data-mlevel", state.mgrLevel],
+      ["mgr-league-level", "data-mlevel", state.mgrLevel],
+      ["mgr-risk-level", "data-mrlevel", state.mgrRiskLevel],
+      ["mgr-lens", "data-mlens", state.mgrLens],
+      ["mgr-story-measure", "data-mstory", state.mgrStory],
+    ].forEach(([id, attr, v]) => $(id) && press($(id), attr, v));
+    const sel = $("mgr-scope-select");
+    if (sel && !sel.options.length) {
+      const run = new Set(M.lines.map((l) => l.cls));
+      sel.innerHTML =
+        '<option value="">All asset classes</option>' +
+        M.classes.filter((c) => run.has(c.key)).map((c) => `<option value="${C.esc(c.key)}">${C.esc(c.name)}</option>`).join("");
+    }
+    if (sel) sel.value = state.mgrScope;
+    officialNote("mgr-provisional-note", f.e, "manager figures are measured to");
+    mgrWindowsTable(f);
+    mgrBasis(f);
+    const on = !!(f.w && f.tab);
+    MGR_SECTIONS.forEach((s) => {
+      const el = $(`mgr-${s}`);
+      if (el && s !== "brief") el.hidden = !on;
+    });
+    if (!on) {
+      put(
+        "mgr-statement",
+        `<p>${C.esc(
+          `No manager figures cover the ${MGR_WIN[state.mgrWin].toLowerCase()} to ${C.longMonth(months[f.e])}. They start in ${C.longMonth(months[M.first])}; choose a shorter window or a later month.`
+        )}</p>`
+      );
+      Object.keys(mgrBars).forEach((k) => delete mgrBars[k]);
+      return;
+    }
+    mgrBrief(f);
+    mgrBridge(f);
+    mgrClasses(f);
+    mgrRank(f);
+    mgrRisk(f);
+    mgrLeague(f);
+    mgrFees(f);
+    mgrLayers(f);
+    mgrDrill();
+    if ($("mgr-layers")) $("mgr-layers").hidden = !!f.scope;
+  }
+
+  /* The managers' bars, drawn once their cells have a width. */
+  function mgrFill(id, attr, draw, scale) {
+    const table = $(id);
+    if (!table) return;
+    const cells = table.querySelectorAll(`td.bar-cell[data-${attr}]`);
+    if (!cells.length) return;
+    const W = cellWidth(cells[0]);
+    cells.forEach((td) => (td.innerHTML = draw(td.getAttribute(`data-${attr}`), W) || ""));
+    const axis = table.querySelector(`td[data-${attr}-axis]`);
+    if (axis) axis.innerHTML = scale ? axisSvg(scale, W) : "";
+  }
+  const mgrScale = (vals) => C.niceScale(...C.extent([0, ...vals]), 4);
+  function fillManagerBars() {
+    const b = mgrBars.bridge;
+    if (b && b.length) {
+      const scale = mgrScale(b.flatMap((r) => [r.start, r.end]));
+      mgrFill("mgr-bridge-table", "mb", (k, W) => (b[Number(k)] ? G.waterfallBar(b[Number(k)], scale, W) : ""), scale);
+    }
+    const c = mgrBars.classes;
+    if (c) {
+      const scale = mgrScale([...c.rows, c.total]);
+      const bar = (v, W, total) => G.classBar({ v, scale, cls: `wf wf-${signTone(v) || "even"}`, W, total });
+      mgrFill("mgr-classes-table", "mc", (k, W) => (k === "total" ? bar(c.total, W, true) : bar(c.rows[Number(k)], W, false)), scale);
+    }
+    const r = mgrBars.rank;
+    if (r && r.scale) {
+      const bar = (k, W) =>
+        G.classBar({ v: (r[k[0]] || [])[Number(k.slice(1))], scale: r.scale, cls: `wf wf-${k[0] === "u" ? "ahead" : "behind"}`, W });
+      mgrFill("mgr-rank-up", "mr", bar, null);
+      mgrFill("mgr-rank-down", "mr", bar, null);
+    }
+    const t = mgrBars.risk;
+    if (t && t.scale) {
+      mgrFill(
+        "mgr-risk-table",
+        "mt",
+        (k, W) => {
+          const x = k === "total" ? { ...t.total, cls: "te-other", total: true } : t.rows[Number(k)];
+          return x ? G.teBar({ scaled: x.scaled, contribution: x.contribution, scale: t.scale, cls: x.cls, W, total: !!x.total }) : "";
+        },
+        t.scale
+      );
+    }
+  }
+
+  // The managers' charts name what they can; the legends key the rest.
+  const MGR_OPEN_HINT = '<span class="screen-only">Click a dot, or press Enter on it, to open that manager below.</span>';
+  function renderManagerLegends() {
+    const pin = (cls) => ICON(`<circle class="${cls}" cx="6" cy="6" r="4.5"/>`, 12);
+    const r = mgrBars.risk;
+    put(
+      "mgr-risk-legend",
+      r && r.scale
+        ? key(ICON('<rect class="te-scaled te-other" x="0.75" y="1.75" width="12.5" height="8.5"/>'), "On its own, scaled by weight") +
+            key(ICON('<rect class="te-part te-other" x="0" y="3.5" width="14" height="5"/>'), "Contribution to the total") +
+            (r.broken
+              ? key(ICON('<rect class="te-part te-other" x="0" y="3.5" width="22" height="5"/><path class="bar-break" d="M8 11 11 1M11.5 11 14.5 1"/>', 22), "Beyond the scale, cut short")
+              : "") +
+            "<span class=\"legend-note\">Both in percentage points a year, on the scale at the foot, coloured by the asset class's family, grey where a manager " +
+            "spans classes. A contribution left of zero offsets the rest.</span>"
+        : ""
+    );
+    if (charts.mgrPaths)
+      put(
+        "mgr-paths-legend",
+        `<span class="legend-note">Each line is named at its end: running totals in $m from the start of the window of what each added to the whole fund${
+          state.mgrScope ? " through this asset class" : ""
+        }. ${HINT}</span>`
+      );
+    if (charts.mgrCorr) {
+      const d = mgrFrame().tab ? mgrCorrData() : null;
+      const gaps = !!d && d.rho.some((row, p) => row.some((v, q) => q < p && !C.isNum(v)));
+      put(
+        "mgr-corr-legend",
+        key(pin("m-pos"), "Moved together") +
+          key(pin("m-neg"), "Moved apart") +
+          (gaps ? key(ICON('<line class="m-none" x1="3" x2="9" y1="6" y2="6"/>', 12), "Too few months in common") : "") +
+          `<span class="legend-note">Each manager's return less its own benchmark, month by month. A dot's area is the size of the correlation; one filling its cell is a correlation of 1. ${PICK_HINT}</span>`
+      );
+    }
+    const maps = [charts.mgrFeeMap, charts.mgrIrMap].filter(Boolean);
+    if (maps.length) {
+      const fams = new Set();
+      maps.forEach((ch) => (ch.pts || []).forEach((p) => fams.add(MGR_MODEL.byKey.get(p.row.cls).family)));
+      put(
+        "mgr-fees-legend",
+        [...fams].map((fm) => key(swatchSpan(fm), FAMILY[fm] || C.esc(fm))).join("") +
+          (maps.some((ch) => ch.off) ? key(pin("pt te-other pt-off"), "Off the scale, drawn at its edge") : "") +
+          '<span class="legend-note">Each dot is a manager in one asset class, coloured by the class&#39;s family; the largest are named. ' +
+          "Left, a fee under the fair line is at most a tenth of the tracking error and one over the rich line more than 0.15 of it. " +
+          `Right, the lines from zero mark information ratios of 0.5 and ${C.MINUS}0.5. ${PICK_HINT} ${MGR_OPEN_HINT}</span>`
+      );
+    }
+    if (charts.mgrStory) {
+      const m = state.mgrStory;
+      const k =
+        m === "dd"
+          ? key(box("dd-alpha-area") + sample("line-dd-alpha"), "Below its best relative return")
+          : key(sample("line-return"), m === "cum" ? "Value added to the whole fund, $m" : "Return less its own benchmark, 12 months, pp");
+      const note = {
+        cum: "Summed from the month before it was first held.",
+        roll: "Each point is the 12 months to that month.",
+        dd: "How far its return against its own benchmark is below its best so far; the dot marks the deepest fall.",
+      }[m];
+      put("mgr-story-legend", `${k}<span class="legend-note">${note} ${HINT}</span>`);
+    }
+  }
+
+  // Opens one manager's page, and takes the reader there when asked from elsewhere on the tab.
+  function mgrDrillTo(k, jump) {
+    if (!k) return;
+    state.mgrPick = k;
+    renderAll();
+    if (!jump) return;
+    const el = $("mgr-drill");
+    if (!el) return;
+    const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    const sel = $("mgr-pick-select");
+    if (sel) sel.focus({ preventScroll: true });
+  }
+
+  function bindManagers() {
+    const panel = $("panel-managers");
+    const group = (id, attr, field, motion) => {
+      if (!$(id)) return;
+      segmented($(id), attr, (v) => {
+        if (state[field] === v) return;
+        state[field] = v;
+        renderAll();
+        if (motion) settle();
+      });
+    };
+    group("mgr-window", "data-mwin", "mgrWin", true);
+    group("mgr-level", "data-mlevel", "mgrLevel", false);
+    group("mgr-league-level", "data-mlevel", "mgrLevel", false);
+    group("mgr-risk-level", "data-mrlevel", "mgrRiskLevel", false);
+    group("mgr-lens", "data-mlens", "mgrLens", true);
+    if ($("mgr-story-measure"))
+      segmented($("mgr-story-measure"), "data-mstory", (v) => {
+        if (state.mgrStory === v) return;
+        state.mgrStory = v;
+        renderCharts();
+      });
+    const scope = $("mgr-scope-select");
+    if (scope)
+      scope.addEventListener("change", () => {
+        state.mgrScope = scope.value;
+        state.mgrOpen.clear();
+        renderAll();
+        settle();
+      });
+    const pick = $("mgr-pick-select");
+    if (pick) pick.addEventListener("change", () => mgrDrillTo(pick.value, false));
+    // Buttons drawn into the tables: open a row, open a manager, show every row, look within a class, or change window.
+    const refocus = (sel) => {
+      const b = panel.querySelector(sel);
+      if (b) b.focus();
+    };
+    panel.addEventListener("click", (e) => {
+      const t = e.target.closest("button[data-open], button[data-pick], button[data-all], button[data-scope], button[data-mgo]");
+      if (!t || !panel.contains(t)) return;
+      const d = t.dataset;
+      if (d.open != null) {
+        if (state.mgrOpen.has(d.open)) state.mgrOpen.delete(d.open);
+        else state.mgrOpen.add(d.open);
+        renderAll();
+        refocus(`button[data-open="${CSS.escape(d.open)}"]`);
+      } else if (d.pick != null) {
+        mgrDrillTo(d.pick, true);
+      } else if (d.all != null) {
+        state.mgrAll = !state.mgrAll;
+        renderAll();
+        refocus("#mgr-league-more:not([hidden])");
+      } else if (d.scope != null) {
+        const k = d.scope;
+        state.mgrScope = state.mgrScope === k ? "" : k;
+        state.mgrOpen.clear();
+        renderAll();
+        settle();
+        refocus(`button[data-scope="${CSS.escape(k)}"]`);
+      } else if (d.mgo != null && MGR_WIN[d.mgo] && d.mgo !== state.mgrWin) {
+        const k = d.mgo;
+        state.mgrWin = k;
+        renderAll();
+        settle();
+        refocus(`button[data-mgo="${k}"]`);
+      }
+    });
+    // A dot on either map opens its manager: clicked, or chosen with the arrow keys and Enter.
+    ["mgrFeeMap", "mgrIrMap"].forEach((name) => {
+      const ch = charts[name];
+      if (!ch) return;
+      ch.plot.addEventListener("click", (e) => {
+        const p = ch.geom ? svgPoint(ch, e) : null;
+        const k = p ? ch.pickAt(p) : null;
+        if (k != null && ch.pts[k]) mgrDrillTo(ch.pts[k].pick, true);
+      });
+      ch.fig.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || ch.hover == null || !ch.pts[ch.hover]) return;
+        e.preventDefault();
+        mgrDrillTo(ch.pts[ch.hover].pick, true);
+      });
+    });
   }
 
   /* ---------- The asset mix: what to hold for more return at today's risk, within the IRMP's limits ---------- */
@@ -4553,6 +6124,7 @@
       classPeriod: (x) => x in C.PERIODS,
       feeWin: (x) => x in FEE_WIN,
       win: (x) => x in WIN_WORD,
+      mgrWin: (x) => x in MGR_WIN,
     };
     document.addEventListener("click", (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -4651,6 +6223,15 @@
     ["fees-brief-when", "fees-classes-when", "fees-bridge-when"].forEach((id) => $(id) && put(id, C.esc(fees)));
     const port = ` · ${C.longMonth(months[e])}, ${state.lens === "irmp" ? "long-term assumptions" : "our record"}`;
     ["port-brief-when", "port-moves-when", "port-budget-when"].forEach((id) => $(id) && put(id, C.esc(port)));
+    if (OFFERED.managers) {
+      const mf = mgrFrame();
+      const scope = state.mgrScope ? `, ${MGR_MODEL.byKey.get(state.mgrScope).name}` : "";
+      const mgr = ` · ${C.longMonth(months[mf.w ? mf.w.i1 : e])}, ${MGR_WIN[state.mgrWin].toLowerCase()}${scope}`;
+      MGR_SECTIONS.forEach((s) => $(`mgr-${s}-when`) && put(`mgr-${s}-when`, C.esc(mgr)));
+      // The manager page shows every window, so its printed heading names the manager instead of the window.
+      const pk = $("mgr-drill-when") ? mgrPicked() : null;
+      if (pk) put("mgr-drill-when", C.esc(` · ${pk.row.name}, ${C.longMonth(months[pk.all.w ? pk.all.w.i1 : pk.all.e])}`));
+    }
     if ($("ov-when")) put("ov-when", C.esc(base));
     if ($("ov-attr-when")) {
       const lead = { fytd: "FY to ", "1y": "year to " }[state.ovPeriod] || "";

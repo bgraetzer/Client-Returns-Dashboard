@@ -22,6 +22,7 @@ import fcim_checks as fc
 import fcim_daily as fd
 import fcim_fees as ff
 import fcim_irmp as fi
+import fcim_managers as fm
 import fcim_risk as fr
 import fcim_series as fs
 import fcim_vault as fv
@@ -113,6 +114,42 @@ ASSUMPTIONS = [
     "their fee when alpha before fees is at least the fee; only a verdict at least two standard errors from the fee "
     "takes a colour. The break-even information ratio is the fee over tracking error; above 0.5 a fee is hard to "
     "earn back.",
+    "The Managers tab splits each asset class's net alpha (Net of fees 2, before franking) into the managers and "
+    "strategies that run it, from FCIM's and VIF's holdings. Holdings in VFMC trusts are looked through to the "
+    "managers inside, up to three levels. What the managers leave of a trust's return is the trust's own costs and "
+    "timing, except in trusts hedged at the unit level, where it is mostly the currency hedge and is shared across "
+    "their managers by value. Only official months are built.",
+    "A holding's share of its class comes from its contribution, scaled so the holdings add to the attribution's own "
+    "figure; where that is unstable its share of opening value is used, and what is left goes to Flows and timing. "
+    "A class's lines add up to its alpha in the attribution every month and link over a window as the attribution "
+    "does, so the managers' bridge closes on the official net alpha.",
+    "A holding worth under $1m at the start of a month (being funded or wound up) has no weight to judge it by: that "
+    "month goes to Transitions and implementation, and a manager's record starts with its first full month. A "
+    "manager's last month, as it is wound up, goes there too. Currency hedging, futures and overlays (including "
+    "holdings named as a market exposure, which keep a class at its weight), transitions, trust costs and flows sit "
+    "together under Implementation and timing, apart from any manager.",
+    "A manager's value added is its contribution less its weight times its class's benchmark, in percentage points "
+    "of the fund (or of the class, for value added to the class). It splits into skill, against the manager's own "
+    "benchmark, and benchmark misfit, the manager's benchmark against the class's. In classes with absolute "
+    "benchmarks the split is not made: those managers are measured against the class benchmark alone. A manager's "
+    "own return and benchmark cover the months it holds money, a year once the window is over a year.",
+    "Lines merge across FCIM, VIF and sibling trusts by asset class and name. Each external line's parent manager "
+    "comes from data/manager_map.json if it names one (never committed; manager_map.template.json shows its shape), "
+    "then the Vault's manager for its holdings, then the first distinctive word of its name. Holdings the Vault "
+    "flags internal, whose names start with VFMC, or that describe a synthetic exposure are VFMC's own strategies.",
+    "A manager's fee is its gross (501) less Net of fees 2 return where the Vault shows both, and counts once at "
+    "least half its money shows one; otherwise it is not visible, not nil. The fee over tracking error is the "
+    "information ratio a manager needs just to pay it. A good active manager's information ratio before fees is "
+    "about 0.3, so a fee of at most a tenth of the tracking error is fair for the risk: it leaves the fund two-thirds "
+    "of such a manager's alpha. Above 0.15 of the tracking error the fee takes more than half, and is rich for the "
+    "risk. A fee under 0.05pp a year is low cost.",
+    "A manager's verdict rests on its whole record against its own benchmark and needs 36 months. Net alpha a year "
+    "at least two standard errors above nil is adding value, "
+    "one to two likely adding, within one unclear, and the same below nil likely costing or costing. Classes "
+    "measured against a cash-plus, inflation-plus or appraisal-based benchmark get no verdict on skill or on fee for "
+    "risk. Risk needs 12 months; a shorter window is judged on the 12 months to its end. Classes valued by appraisal "
+    "or with lagged marks also show risk with Geltner's correction, the measured spread times "
+    "root((1 + rho) / (1 - rho)), with rho the month-to-month persistence held between 0 and 0.8.",
     "The Portfolio tab finds the mix with the highest expected return, beta plus alpha, at the fund's risk today. "
     "Beta comes from the IRMP's capital market assumptions (the default, as the IRMP sets the fund's objectives) "
     "or from the fund's own record. Alpha always comes from the record, net of fees, shrunk towards no skill: a "
@@ -260,6 +297,9 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
     policy, problems, notes = fi.load()
     pol = fi.policy_saa(policy, frames_off, official, len(official) - 1, calc_off["505"]["total"])
     checks.append(fi.check(policy, problems, notes, pol))
+    mgr, mgr_check = fm.build(raw, months, np.array([m in on for m in months]), calc["505"]["attribution"],
+                              calc["505"]["total"]["b"], DATA)
+    checks.append(mgr_check)
     focus = next((s["month"] for s in reversed(spans) if s["complete"]), official[-1])
     data = {
         "generatedAt": dt.datetime.now().isoformat(timespec="seconds"), "latestMonth": official[-1],
@@ -284,6 +324,7 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
                                                                np.where(part, np.nan, c["total"]["b"])).items()}
                            for b, c in calc.items()}},
         "fees": fees_out(fee),
+        "managers": mgr,
         "policy": fi.page(policy, pol),
         "sources": [{k: p.get(k) for k in ("file", "tree", "returnType", "use", "sql", "rows", "lastMonth")}
                     for p in fv.pull_list(manifest, latest)],

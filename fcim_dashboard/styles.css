@@ -822,6 +822,7 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
 #insights-brief .section-head,
 #risk-brief .section-head,
 #fees-brief .section-head,
+#mgr-brief .section-head,
 #port-brief .section-head { border-top: 0; padding-top: 0; }
 #port-frontier-chart { margin-top: 2rem; }
 
@@ -855,6 +856,7 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
    faint rays from zero for information ratios. */
 .ray { stroke: var(--hair); stroke-width: 1; stroke-dasharray: 3 3; }
 .chart svg .label-ray { fill: var(--ink-3); }
+.chart svg .label-zone { fill: var(--ink-3); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
 .pt { fill: var(--sw, var(--ink-3)); stroke: var(--paper); stroke-width: 1; }
 .pt.pt-total { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
 .pt.pt-off { fill-opacity: 0.3; stroke: var(--sw, var(--ink-3)); stroke-width: 1.2; stroke-dasharray: 2 1.5; }
@@ -869,6 +871,8 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
 .te-part { fill: var(--sw, var(--ink-3)); }
 .te-part.te-total { fill: var(--ink); }
 .te-split .bar-cell { width: 26%; min-width: 8rem; }
+/* A bar longer than its scale stops at the end with a break cut across it in the paper's colour. */
+.bar-break { stroke: var(--paper); stroke-width: 2.5; fill: none; }
 
 /* Scorecard: the chosen window's column is shaded, with room either side of its figures. */
 table.data.scorecard { width: auto; min-width: min(100%, 44rem); }
@@ -950,6 +954,115 @@ table.data.scorecard { width: auto; min-width: min(100%, 44rem); }
 #fee-cum-chart .plot { cursor: crosshair; }
 .whisker { fill: none; stroke: var(--ink-3); stroke-width: 1; }
 .line-free { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 4 3; stroke-linejoin: round; }
+
+/* ---------- Managers ---------- */
+
+/* The brief's windows table has five figure columns, so its side of the hero is never narrower than the table and
+   the statement gives way instead; on paper too. */
+#mgr-brief .hero { grid-template-columns: minmax(0, 1.45fr) minmax(min-content, 1fr); }
+
+/* A manager's name opens it further down the tab; a window or class name chooses it. Both read as text with a quiet
+   underline, firmer on hover, and the chosen one is set bold. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--field-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.link-button:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+.link-button[aria-pressed="true"],
+.link-button[aria-current="true"] { font-weight: 700; text-decoration-color: var(--blue); text-decoration-thickness: 2px; }
+.mgr-more { margin-top: 0.75rem; font-size: var(--size-1); }
+
+/* Figures named in the ledes and in a manager's record stand out as they do in the statement. */
+.lede .fig,
+.mgr-record .fig { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.lede .fig.ahead,
+.mgr-record .fig.ahead { color: var(--ahead); }
+.lede .fig.behind,
+.mgr-record .fig.behind { color: var(--behind); }
+
+/* The league opens a manager into its asset classes and funds: a chevron that turns, and each layer set in. */
+.mgr-name { display: inline-flex; align-items: baseline; gap: 0.2rem; }
+.expander {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-block: -0.15rem;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.expander:hover { background: var(--hover); color: var(--ink); }
+.expander svg { transition: transform 120ms ease-out; }
+.expander[aria-expanded="true"] svg { transform: rotate(90deg); }
+.expander-gap { display: inline-block; flex: 0 0 auto; width: 1.5rem; }
+.data tr.depth-1 th,
+.data tr.depth-2 th { font-weight: 400; }
+.data tr.depth-1 .mgr-name { padding-left: 1.5rem; }
+.data tr.depth-2 .mgr-name { padding-left: 3rem; }
+
+/* Contributors and detractors side by side, each under its own caption, ranked down the left. */
+.pair.mgr-rank-pair { row-gap: 1.75rem; }
+.pair > .table-wrap { margin-top: 0; }
+.mgr-rank caption { color: var(--ink); font-size: var(--size-2); font-weight: 600; padding-bottom: 0.2rem; }
+.mgr-rank tbody th { white-space: normal; min-width: 11rem; }
+.mgr-rank .bar-cell { width: 32%; min-width: 7rem; }
+.data .rank { width: 1.5rem; padding-right: 0.6rem; color: var(--ink-3); font-weight: 400; }
+
+/* Where active risk comes from: the fund's own decisions and the managers beyond the largest sit quieter. A smoothed
+   class's tracking error carries an asterisk that hangs in the cell's padding, as the marks do. */
+.data tr.te-rest th { font-weight: 400; color: var(--ink-2); }
+.data td .sub-mark { display: inline-block; width: 0; margin-left: 0.1em; color: var(--ink-3); }
+#mgr-corr-chart { max-width: 46rem; margin-top: 2.25rem; }
+.mgr-corr-lede { margin: 0.3rem 0 0.4rem; }
+
+/* Managers across asset classes: a class a manager does not run is left as a quiet dash. Each class's swatch sits
+   on its own line above the name, so the narrow columns wrap the names alone; the total, in bold, carries its
+   dollars beneath. */
+.heat td.empty { color: var(--ink-3); }
+.heat td.empty::before { content: "\2013"; content: "\2013" / ""; }
+#mgr-layers-table thead .swatch { display: block; margin: 0 0 0.2rem auto; }
+#mgr-layers-table td.layer-total { font-weight: 600; }
+
+/* One manager up close: its facts in a row, then its record in sentences. */
+.mgr-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2.5rem;
+  margin: 1rem 0 0;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+.mgr-facts > div { max-width: 28rem; }
+.mgr-facts dt { color: var(--ink-2); font-size: var(--size-0); }
+.mgr-facts dd { margin: 0.05rem 0 0; color: var(--ink); font-weight: 600; }
+.mgr-record p {
+  margin: 1.1rem 0 0;
+  max-width: 75ch;
+  font-size: var(--size-3);
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* The running totals read months without choosing them. */
+#mgr-paths-chart .plot,
+#mgr-story-chart .plot { cursor: crosshair; }
 
 /* ---------- Overview: the one-page front sheet ---------- */
 
@@ -1437,14 +1550,14 @@ main [id] { scroll-margin-top: 0.75rem; }
 :root.ov-measure .ov-perf-body { grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); }
 :root.ov-measure .ov :is(.bar-cell, .bullet-cell, .rg-cell) svg { height: 16px; }
 
-@media (max-width: 960px) {
-  .hero, .pair { grid-template-columns: minmax(0, 1fr); }
+@media screen and (max-width: 960px) {
+  .hero, .pair, #mgr-brief .hero { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 720px) {
   .finding { grid-template-columns: minmax(0, 1fr); }
   .insight-list li { grid-template-columns: minmax(0, 1fr); }
-  /* Five tabs outgrow a phone's width; the strip scrolls sideways rather than wrapping under the rule. */
+  /* Seven tabs outgrow a phone's width; the strip scrolls sideways rather than wrapping under the rule. */
   .tabs { gap: 1.25rem; overflow-x: auto; scrollbar-width: none; }
   .tabs [role="tab"] { flex: 0 0 auto; }
   .method { grid-template-columns: minmax(0, 1fr); }
@@ -1457,6 +1570,24 @@ main [id] { scroll-margin-top: 0.75rem; }
   /* Client codes alone keep the pinned first column narrow; a line beneath the table names each client. */
   #clients-table tbody .sub { display: none; }
   .narrow-only { display: block; }
+  /* The managers' figure columns keep room for a signed figure, so their headings wrap by word, not by letter. */
+  #panel-managers .data:not(.heat) thead th:not(:first-child) { min-width: 4.75rem; }
+  /* A managers' table wider than the screen fades at its right edge while there is more to scroll to: an even shade
+     down the box's whole edge, however tall the table, and a cover that scrolls with the table hides it at the end. */
+  #panel-managers .table-wrap {
+    background:
+      linear-gradient(to left, var(--paper) 40%, transparent) right / 1.5rem 100% no-repeat local,
+      linear-gradient(to left, color-mix(in srgb, var(--ink) 16%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
+  }
+}
+
+/* On a phone the window's six choices take a line of their own under its name, each kept whole. The managers'
+   tables keep to their figures: the line under each name gives way, and long names wrap in a narrower column. */
+@media (max-width: 480px) {
+  .control-wide { flex-wrap: wrap; row-gap: 0.35rem; }
+  .control-wide .segmented button { padding-inline: 0.45rem; white-space: nowrap; }
+  #panel-managers .data tbody th[scope="row"] .sub { display: none; }
+  #panel-managers .data tbody th[scope="row"] { width: 8.5rem; white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1473,7 +1604,11 @@ main [id] { scroll-margin-top: 0.75rem; }
   .masthead { padding-top: 0; }
   section { margin-top: 1.5rem; break-inside: auto; }
   h2, .section-head { break-after: avoid; }
+  h3, .chart-head { break-after: avoid; }
+  .notes { break-before: avoid; }
   .finding, .chart, tr { break-inside: avoid; }
+  /* The managers' short tables print whole; the long ones break between rows. */
+  #mgr-windows-table, #mgr-bridge-table, #mgr-rank-up, #mgr-rank-down, #mgr-drill-windows, #mgr-drill-funds { break-inside: avoid; }
   .table-wrap { overflow: visible; }
   .chart .plot { margin-bottom: 1rem; }
   .statement p:first-child { font-size: 15pt; }
@@ -1482,6 +1617,9 @@ main [id] { scroll-margin-top: 0.75rem; }
   #year, #classes, #rolling { break-before: page; }
   #risk-sources, #risk-classes, #risk-corr, #risk-drawdowns, #risk-scorecard { break-before: page; }
   #insights-findings, #insights-scorecard, #fees-classes, #fees-bridge, #port-moves, #port-budget { break-before: page; }
+  #mgr-bridge, #mgr-rank, #mgr-league, #mgr-fees, #mgr-drill { break-before: page; }
+  .expander, .mgr-more { display: none !important; }
+  .link-button { text-decoration: none; }
   .scorecard .is-chosen, .heat { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #risk-tie-table thead { position: static; }
   a { text-decoration: none; }

@@ -9,7 +9,7 @@ related_targets: []
 
 ## Scope and mode
 
-The single page in this folder: `index.html` with `styles.css`, `app.js`, `fcim_calc.js`, `fcim_charts.js`, `fcim_risk.js`, `fcim_fees.js`, `fcim_portfolio.js`, `fcim_insights.js` and `fcim_overview.js`, in six tabs: Overview, Insights, Returns, Risk, Fees and Portfolio. Operate mode. The team reviews the pool's returns each month and takes decisions from them, so scanability, consistency and print fidelity come before expression.
+The single page in this folder: `index.html` with `styles.css`, `app.js`, `fcim_calc.js`, `fcim_charts.js`, `fcim_risk.js`, `fcim_fees.js`, `fcim_managers.js`, `fcim_portfolio.js`, `fcim_insights.js` and `fcim_overview.js`, in seven tabs: Overview, Insights, Returns, Risk, Fees, Managers and Portfolio. Operate mode. The team reviews the pool's returns each month and takes decisions from them, so scanability, consistency and print fidelity come before expression.
 
 ## Audience and job
 
@@ -20,6 +20,7 @@ Their job:
 - see which asset classes earned or cost net alpha, and by how much;
 - see how much active risk the pool takes, where it comes from, how the classes move together and how far net alpha has fallen;
 - see whether each asset class earns its fees, and where fees are worth paying;
+- see which managers add value to their asset class and to the whole fund, which take its active risk, and whether each one's fee is fair for that risk, by parent manager across funds and asset classes;
 - see how the asset mix could earn more for the same risk within the IRMP's limits and the pace unlisted assets can move;
 - leave with up to three decisions worth taking, how sure the record is, who decides and what would change the call;
 - take the whole picture into the committee on one screen or one printed page;
@@ -66,6 +67,17 @@ The Fees tab looks back from the last official month over a chosen window:
 3. **Is each asset class earning its fee?** A map of alpha before fees against the fee, with one standard error either side and a "Pays its fee" diagonal, and a table of fees, times covered, verdicts and evidence.
 4. **From alpha before fees to net alpha.** A bridge: less fees, plus the benchmark's fee allowance.
 
+The Managers tab looks back from the last official month over a chosen window, for the whole fund or one asset class:
+1. **Managers in brief.** What external managers, VFMC's own strategies and implementation and timing added, in pp and dollars, how many external managers beat their own benchmarks, the largest contributor and detractor and how much of tracking error the managers' positions make; a table of every window, and a chart of each one's dollars added through the window.
+2. **From the managers to net alpha.** A bridge through asset allocation and the benchmark mix to the official net alpha, or, for one class, to the class's alpha.
+3. **What the managers added in each asset class.** Each class's alpha split into its managers, VFMC and implementation, and what its managers added to the whole fund.
+4. **Largest contributors and detractors.** The ten that added most and the ten that cost most, by parent manager or by fund.
+5. **Where the active risk comes from.** The fifteen largest risk takers, the rest and the fund's own decisions: tracking error scaled by weight beside its contribution and how much other bets offset, with a matrix of how the ten largest move together.
+6. **Every manager.** Each parent manager or fund, largest first, through four lenses (value added, returns against its own benchmark, risk and fees); a parent manager opens to its asset classes or its funds.
+7. **Are the fees fair for the risk?** Maps of fee against tracking error and net alpha against tracking error, and a table of the fifteen largest fees.
+8. **Managers across asset classes.** A heat table of what each manager in more than one class added to the whole fund in each.
+9. **One manager up close.** Its facts, a verdict on its whole record, its value added, rolling 12-month relative return or drawdown month by month, every window, and each of its funds.
+
 The Portfolio tab works from the last official month:
 1. **The asset mix in brief.** A statement and a table that splits expected return into asset class returns, alpha and volatility drag, with volatility and tracking error, for today's mix and the suggested mix.
 2. **Expected return against volatility.** The frontier within this review's limits and within the ranges alone, with today's, the suggested and the strategic mixes.
@@ -75,28 +87,30 @@ The Portfolio tab works from the last official month:
 Below every tab: the data checks that tie the figures to the Vault, and the method and sources.
 
 Actions:
-- switch tabs; the Overview opens without a hash, and `#insights`, `#returns`, `#risk`, `#fees` and `#portfolio` open the others;
+- switch tabs; the Overview opens without a hash, and `#insights`, `#returns`, `#risk`, `#fees`, `#managers` and `#portfolio` open the others;
 - follow a figure, row, tile, finding, measure or decision to the tab that holds its evidence;
 - choose the month, which every tab shares;
 - switch ESS franking credits on or off (the default includes them);
 - choose the risk window: 1 year, 3 years (the default), 5 years or All;
 - switch the rolling risk chart between tracking error, information ratio and volatility;
 - choose the fee window: the financial year to date, 1 year, 3 years (the default) or All;
+- on the Managers tab, choose the window (the month, the financial year to date, 1 year, 3 years by default, 5 years or All) and the whole fund or one asset class; show the ranking and the risk table by parent manager or by fund; switch the league between value added, returns, risk and fees, open a parent manager to its classes or funds, and show every manager; pick a manager, or select one by its name in any table or by its point on either map (a click, or Enter), and switch its record between value added, rolling 12-month relative return and drawdown; select a class's name to look within it, or a window's name to move to it;
 - choose where expected returns come from: the IRMP's long-term assumptions (the default) or the record;
 - print or save as PDF (the tab on screen prints); download the Excel check file.
 
 ## Constraints
 
 - **Official figures only.** Every figure comes from the VFMC Data Layer and must tie to the official numbers. Figures live only in the git-ignored `data` folder.
-- **Decisions rest on official months.** Fees, the asset mix and the decisions use the last official month at or before the chosen one, never a provisional estimate.
+- **Decisions rest on official months.** Fees, the managers' figures, the asset mix and the decisions use the last official month at or before the chosen one, never a provisional estimate.
 - **The IRMP stays private.** Its limits are read from a git-ignored file in `data`, filled in from a committed template. No IRMP text or figure is committed.
+- **Manager names stay private.** Managers are named only from the Vault at refresh, in the git-ignored `data` folder; corrections to their grouping live in a git-ignored map filled in from a template of example names. No manager name or figure is committed, and the design system's samples use illustrative names.
 - **Feasible moves only.** A move keeps to the IRMP ranges, a step at each review, the pace unlisted assets can move at and the liquid reserve. A class needs 36 months of record before it is moved or judged.
 - **Fees as the Vault sees them.** A fee is the gap between the gross and Net of fees 2 returns. Fees taken inside a unit price do not show.
 - **Print.** A4 landscape, legible in black and white, so status always carries a sign or word. The Overview prints on one sheet at 72% scale, checked as a PDF from headless Chrome; the other tabs' print is unverified.
 - **One screen.** The Overview fits 1920 by 1080 without scrolling, full screen or in a maximised browser; on a smaller laptop it scrolls, or fits with the browser zoomed out.
 - **Phones.** The page is usable at 390px wide; the tab strip scrolls sideways and decisions stack.
 - **Self-contained.** No external scripts, fonts or chart libraries.
-- **Keyboard.** Arrow keys move the chosen month, Shift moves a year, Home and End jump to the first and last month, and Escape clears hover. The arrow keys, Home and End move between the tabs. On the Risk, Fees and Portfolio tabs' charts they read months, points or cells without changing the chosen month.
+- **Keyboard.** Arrow keys move the chosen month, Shift moves a year, Home and End jump to the first and last month, and Escape clears hover. The arrow keys, Home and End move between the tabs. On the Risk, Fees, Managers and Portfolio tabs' charts they read months, points or cells without changing the chosen month.
 
 ## Direction and memorable moment
 
@@ -111,6 +125,7 @@ The memorable moment is the front sheet itself: the financial year's net alpha a
 - The Overview's choices were the builder's: the financial year as the headline, the four tiles, three years in the record and the sparklines, the watch list's order and limits (near a range edge within 1 point, 40% of tracking error as a concentration, six items at most), and flagging a provisional class more than three standard deviations from its record or carrying more than half the month's net alpha.
 - The Risk tab's choices were the builder's: the 3-year default window, the 12-month minimum for a class, and drawing an outlier more than three interquartile ranges out at the scatter's edge.
 - The Fees, Portfolio and Insights tabs' choices were the builder's: the 3-year default fee window, the IRMP's assumptions as the default source of expected returns, 36 months of record, 70% of resamples agreeing, 0.05pp a year as the cost of indexing, and the least a decision must be worth.
+- The Managers tab's choices were the builder's: the 3-year default window; a fee up to a tenth of tracking error as fair for the risk and over 0.15 of it as rich, taking an information ratio of about 0.3 before fees as good; 36 months before a verdict on skill; a holding's first month under $1m and its last month counted as a transition, and holdings named as a market exposure counted as implementation; a class below 0.05% of the fund in most months left unsplit; ten contributors and detractors, fifteen risk takers and fifteen fees, and twenty managers before "Show all"; grouping by the local map, then the Vault's entity details, then the name; and no verdict on skill or on fee for the risk in classes measured against cash, inflation or appraisals.
 - Fee figures reach back only as far as the last refresh fetched them.
 - Attribution stops at one year.
 - The sub-label in the clients table total row wraps to three lines on a phone.

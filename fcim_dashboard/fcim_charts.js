@@ -481,8 +481,10 @@
   // beside its dot where the name fits clear of the others, and the geometry gives each dot's position. A point with
   // edgeX or edgeY of 1 or -1 is off the scale that way: the scale is drawn to fit its x and y, and the dot sits on the edge.
   // A point's `se` draws a whisker one standard error either side of its y. `diagonal`, if given, draws the line where y
-  // equals x, named with it, as where alpha before fees just pays the fee.
-  function scatter({ points, W, H, rays = [], half = guessHalf, xTitle = "", yTitle = "", diagonal = "" }) {
+  // equals x, named with it, as where alpha before fees just pays the fee. `zones` name regions of the plot, such as
+  // where a fee is rich or fair for the risk: each { text, corner } is set in its corner ("tl" or "br") where it keeps
+  // clear of the dots, or left out.
+  function scatter({ points, W, H, rays = [], half = guessHalf, xTitle = "", yTitle = "", diagonal = "", zones = [] }) {
     const m = { l: 44, r: 14, t: 22, b: 40 };
     const whisker = (p) => (isNum(p.se) && p.se > 0 && !p.edgeY ? p.se : 0);
     let xHi = 0, yLo = 0, yHi = 0;
@@ -501,16 +503,31 @@
     const xdp = tickDp(sx);
     const parts = [yAxis(sy, py, m, Math.min(0, ...ys), Math.max(0, ...ys)), xAxis(W, H, m, sx.ticks.map((t) => ({ j: t, text: fmt(t, xdp) })), px),
       zeroLine(sy, py, m.l, W - m.r)];
-    for (const s of rays) {
+    // A ray is a slope, named as an information ratio, or { s, label } to name it otherwise. Its name sits inside the
+    // plot at its end: to the left on the ray's outer side, else to the right, else to the left on its inner side,
+    // whichever first keeps clear of the dots; the dots' names keep clear of it.
+    const at = points.map((p) => ({ x: px(vx(p)), y: py(vy(p)) }));
+    const held = [];
+    const dotBoxes = at.map((d) => [d.x - 5, d.y - 5, d.x + 5, d.y + 5]);
+    const free = (b) => b[0] >= m.l && b[2] <= W - 2 && b[1] >= 2 && b[3] <= H - m.b
+      && dotBoxes.concat(held).every((o) => b[2] <= o[0] || b[0] >= o[2] || b[3] <= o[1] || b[1] >= o[3]);
+    for (const ray of rays) {
+      const s = typeof ray === "number" ? ray : ray.s;
+      const text = typeof ray === "number" ? `IR ${fmt(s, 1)}` : C.esc(ray.label);
       const yEnd = s > 0 ? sy.max : sy.min;
       const xEnd = Math.min(sx.max, yEnd / s);
       if (xEnd <= sx.min) continue;
       const x = px(xEnd);
       const y = py(xEnd * s);
+      const outer = y + (s > 0 ? 11 : -5);
+      const inner = y + (s > 0 ? -5 : 11);
+      const w = half(text) * 2;
+      const tries = [{ x0: x - 3 - w, ty: outer, left: true }, { x0: x + 4, ty: outer, left: false }, { x0: x - 3 - w, ty: inner, left: true }];
+      const spot = tries.find((t) => free([t.x0, t.ty - 9, t.x0 + w, t.ty + 3])) || (x - 3 - w >= m.l + 4 ? tries[0] : tries[1]);
       parts.push(`<line class="ray" x1="${f1(px(0))}" y1="${f1(py(0))}" x2="${f1(x)}" y2="${f1(y)}"/>`
-        + `<text class="label-ray" x="${f1(x - 3)}" y="${f1(y + (s > 0 ? 11 : -5))}" text-anchor="end">IR ${fmt(s, 1)}</text>`);
+        + `<text class="label-ray" x="${f1(spot.left ? x - 3 : x + 4)}" y="${f1(spot.ty)}" text-anchor="${spot.left ? "end" : "start"}">${text}</text>`);
+      held.push([spot.x0, spot.ty - 9, spot.x0 + w, spot.ty + 3]);
     }
-    const held = [];
     if (diagonal) {
       const lo = Math.max(sx.min, sy.min);
       const hi = Math.min(sx.max, sy.max);
@@ -525,7 +542,19 @@
     }
     if (xTitle) parts.push(`<text class="axis-title" x="${W - m.r}" y="${H - 3}" text-anchor="end">${xTitle}</text>`);
     if (yTitle) parts.push(`<text class="axis-title" x="${m.l - 9}" y="${m.t - 10}">${yTitle}</text>`);
-    const at = points.map((p) => ({ x: px(vx(p)), y: py(vy(p)) }));
+    // A corner's name tries the corner itself, then steps in from it, and is left out where the dots fill it.
+    for (const z of zones) {
+      const text = C.esc(z.text);
+      const w = half(z.text) * 2;
+      const top = z.corner === "tl";
+      const steps = [0, 14, 28];
+      const spot = steps
+        .map((d) => (top ? { x0: m.l + 6, ty: m.t + 10 + d } : { x0: W - m.r - 4 - w, ty: H - m.b - 6 - d }))
+        .find((t) => free([t.x0, t.ty - 9, t.x0 + w, t.ty + 3]));
+      if (!spot) continue;
+      parts.push(`<text class="label-zone" x="${f1(spot.x0)}" y="${f1(spot.ty)}">${text}</text>`);
+      held.push([spot.x0, spot.ty - 9, spot.x0 + w, spot.ty + 3]);
+    }
     points.forEach((p, k) => {
       const s = whisker(p);
       if (!s) return;
@@ -647,19 +676,26 @@
   }
 
   // A source's tracking error on the scale every row shares: a hollow bar for its own tracking error scaled by its
-  // weight, and inside it a solid bar for what it adds to the total's. A solid bar left of zero takes some off.
+  // weight, and inside it a solid bar for what it adds to the total's. A solid bar left of zero takes some off. A bar
+  // beyond the scale stops at its end with a break across it.
   function teBar({ scaled, contribution, scale, cls, W, H = 20, total = false }) {
     if (!scale) return "";
     const px = (x) => 6 + ((x - scale.min) / (scale.max - scale.min)) * (W - 12);
+    const cut = (x) => Math.min(scale.max, Math.max(scale.min, x));
+    const over = (x) => isNum(x) && x > scale.max + 1e-9;
+    const under = (x) => isNum(x) && x < scale.min - 1e-9;
     const parts = [`<line class="zero" x1="${f1(px(0))}" x2="${f1(px(0))}" y1="0" y2="${H}"/>`];
     if (isNum(scaled) && scaled > 0) {
-      parts.push(`<rect class="te-scaled ${cls}" x="${f1(px(0))}" y="3.5" width="${f1(Math.max(1, px(scaled) - px(0)))}" height="${H - 7}"/>`);
+      parts.push(`<rect class="te-scaled ${cls}" x="${f1(px(0))}" y="3.5" width="${f1(Math.max(1, px(cut(scaled)) - px(0)))}" height="${H - 7}"/>`);
     }
     if (isNum(contribution)) {
-      const x0 = px(Math.min(0, contribution));
-      const w = Math.max(1, px(Math.max(0, contribution)) - x0);
+      const x0 = px(cut(Math.min(0, contribution)));
+      const w = Math.max(1, px(cut(Math.max(0, contribution))) - x0);
       parts.push(`<rect class="te-part ${cls}${total ? " te-total" : ""}" x="${f1(x0)}" y="7" width="${f1(w)}" height="${H - 14}"/>`);
     }
+    const brk = (a) => `<path class="bar-break" d="M${f1(a)} ${H - 1}L${f1(a + 4)} 1M${f1(a + 3)} ${H - 1}L${f1(a + 7)} 1"/>`;
+    if (over(scaled) || over(contribution)) parts.push(brk(px(scale.max) - 10));
+    if (under(contribution)) parts.push(brk(px(scale.min) + 3));
     return `${svgOpen(W, H)}${parts.join("")}</svg>`;
   }
 

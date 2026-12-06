@@ -2,7 +2,7 @@
 
 A separate dashboard for VFMC's FCIM + VIF clients in aggregate: absolute returns, benchmark returns and net alpha, all after fees, month by month. Every figure comes from VFMC's BNY Data Vault, read through the VFMC Data Layer package, and the headline figures are the Vault's official ones.
 
-The page has six tabs. It opens on **Overview**, the front page: the whole fund on one screen and one printed A4 page, with net alpha for the month, FYTD, 1 year and 3 years, where it came from, each asset class against its IRMP range, the three decisions to weigh and what needs a look. Point at any figure for its basis, or click it for the detail. See [The Overview tab](#the-overview-tab). **Insights** sets out the decisions and findings in full; see [The Insights tab](#the-insights-tab).
+The page has seven tabs. It opens on **Overview**, the front page: the whole fund on one screen and one printed A4 page, with net alpha for the month, FYTD, 1 year and 3 years, where it came from, each asset class against its IRMP range, the three decisions to weigh and what needs a look. Point at any figure for its basis, or click it for the detail. See [The Overview tab](#the-overview-tab). **Insights** sets out the decisions and findings in full; see [The Insights tab](#the-insights-tab).
 
 On **Returns**, pick any month from January 2010 to the latest and the whole tab moves to it:
 
@@ -20,6 +20,8 @@ The **Risk** tab looks back from the chosen month over 1, 3 or 5 years or the wh
 
 The **Fees** tab sets what each asset class pays in fees against the alpha its managers earn before fees, to show whether the fund pays fees in the right places. See [The Fees tab](#the-fees-tab).
 
+The **Managers** tab splits net alpha into the managers and VFMC strategies that earn it: what each added to its asset class and to the whole fund, its return and risk against its own benchmark, the largest contributors to alpha and to tracking error, and whether its fee is fair for the risk it takes. A manager's funds, co-investments and mandates are grouped under its parent name, across every asset class it runs. See [The Managers tab](#the-managers-tab).
+
 The **Portfolio** tab looks for the asset mix with the highest expected return, from asset class returns (beta) and managers' alpha, within the IRMP's ranges and the pace unlisted assets can be bought or sold. It also shows where active risk is best spent. See [The Portfolio tab](#the-portfolio-tab).
 
 An **ESS franking credits** switch changes every figure between "Net of fees 4" (franking credits included, the default) and "Net of fees 2". Fee figures are the exception: they are always on Net of fees 2, as fees are charged on that basis.
@@ -28,7 +30,7 @@ Until the Vault has a month's official figures, the page shows it as a **provisi
 
 ## Keep the data private
 
-This repository is public. Official Vault figures are internal. Everything the refresh writes goes into `data/`, which is git-ignored, and the IRMP's own figures go there too, in `data/irmp_constraints.json` (see [IRMP limits and assumptions](#irmp-limits-and-assumptions)). Do not commit, upload or email anything from `data/`, and do not remove `data/` from `.gitignore`.
+This repository is public. Official Vault figures are internal. Everything the refresh writes goes into `data/`, which is git-ignored, and the IRMP's own figures go there too, in `data/irmp_constraints.json` (see [IRMP limits and assumptions](#irmp-limits-and-assumptions)), as do any corrections to how managers are grouped, in `data/manager_map.json` (see [Correct how managers are grouped](#correct-how-managers-are-grouped)). Do not commit, upload or email anything from `data/`, and do not remove `data/` from `.gitignore`.
 
 ## What you need (one-off)
 
@@ -55,14 +57,16 @@ Vault figures for a month usually arrive about two weeks after month end. If the
 
 The refresh also pulls the figures before fees (return type 501) over the same history as the figures after fees, for the Fees tab and provisional months. If that pull fails, the refresh carries on without both. If `data/irmp_constraints.json` exists, the refresh reads the IRMP's limits and assumptions from it.
 
+For the Managers tab, the refresh also pulls FCIM's and VIF's holdings and the VFMC trusts they invest in, before and after fees, a financial year at a time, and each holding's manager from the Vault's entity details. If that pull fails, the tab keeps the last pull, and the Checks section says how far it runs. If `data/manager_map.json` exists, the refresh reads it.
+
 The script prints the latest official month's total figures at both bases, then any provisional month's, how close the provisional method came on the last three official months, and a count of the checks. It writes:
 
 | File | Contents |
 |---|---|
 | `data/fcim_data.js` | Loaded by the page |
 | `data/fcim_data.json` | The same content, used by the tests |
-| `data/FCIM VIF returns check.xlsx` | Every monthly figure with its source mark, the attribution and its tie to official net alpha, asset classes, clients, the total's rolling risk, the risk tie-out, fees by asset class and by holding, the checks and the queries |
-| `data/raw/` | The raw pulls, including the figures before fees and State Street's daily figures, so `--offline` can rebuild without connecting |
+| `data/FCIM VIF returns check.xlsx` | Every monthly figure with its source mark, the attribution and its tie to official net alpha, asset classes, clients, the total's rolling risk, the risk tie-out, fees by asset class and by holding, the manager lines and their tie to the attribution, the checks and the queries |
+| `data/raw/` | The raw pulls, including the figures before fees, State Street's daily figures and the manager trees, so `--offline` can rebuild without connecting |
 
 The script only reads from the Vault. It never writes to it, and it stores no passwords or tokens.
 
@@ -78,7 +82,7 @@ Run the launcher in this folder:
 
 It starts a local web server on port 8082 (visible to this computer only) and opens `http://127.0.0.1:8082/index.html`. The server tells the browser to check each file for changes on every load, so a reload after a refresh always shows the new figures. Close the server window to stop it. If the page says there is no data, run the refresh first.
 
-The page opens on Overview. The address follows the tab you pick, so a link to `index.html#insights`, `#returns`, `#risk`, `#fees` or `#portfolio` opens on that tab, and the browser's back button returns to the last one.
+The page opens on Overview. The address follows the tab you pick, so a link to `index.html#insights`, `#returns`, `#risk`, `#fees`, `#managers` or `#portfolio` opens on that tab, and the browser's back button returns to the last one.
 
 In the month-by-month charts, point at a month to read its figures, or click it to move the whole page to that month. With a chart selected, the arrow keys step a month at a time (a year with Shift), and Home and End jump to the ends. To print or save as PDF, use the button at the top or the browser's print command (A4 landscape). It prints the tab you're on; the Overview prints on one page. Colour is never the only signal, so it reads in black and white.
 
@@ -88,7 +92,7 @@ In the month-by-month charts, point at a month to read its figures, or click it 
 node --test
 ```
 
-The calculation, risk, fee, portfolio, insights and chart tests use made-up figures. Two more tests check your local data: that the attribution adds up to net alpha every month and period, provisional months included, and that the page's rolling risk matches the refresh's and the tracking error contributions add up. They are skipped when `data/fcim_data.json` doesn't exist.
+The calculation, risk, fee, manager, portfolio, insights and chart tests use made-up figures. Two more tests check your local data: that the attribution adds up to net alpha every month and period, provisional months included, and that the page's rolling risk matches the refresh's and the tracking error contributions add up. They are skipped when `data/fcim_data.json` doesn't exist.
 
 ## How the numbers are worked out
 
@@ -153,6 +157,44 @@ How the fee numbers are worked out:
 - **Verdicts:** a verdict needs 36 months; before then it is "Too early to tell". A fee under 0.05pp a year is "Low cost" and isn't weighed. Otherwise a class is "Earning its fee" when alpha before fees is at least the fee, "Alpha below its fee" when it is positive but smaller, and "No alpha before fees" at zero or below.
 - **Evidence:** a yearly figure's standard error is tracking error over the root of the years it covers. A verdict's evidence is how far alpha before fees stands from the fee: strong at three standard errors, moderate at two and weak at one. A verdict takes a colour only when its evidence is moderate or strong. The break-even information ratio is the fee over tracking error; above 0.5 a fee is hard to earn back.
 - **Tie-out:** the Checks section adds up the classes' fees over the last 36 months against the total's own. The overlay accounts, fees charged at the fund level and rounding make up the gap, and a gap over 15% is flagged. It also names any class whose holdings with figures before fees make up under 95% of its value.
+
+## The Managers tab
+
+The Managers tab splits each asset class's net alpha into the managers and VFMC strategies that run it, and adds them up to the whole fund, to show who earns the fund's alpha, who takes its active risk and whether their fees are fair for that risk. The work is in `fcim_managers.js`, and `fcim_managers.py` does the refresh's part. Pick the month, the window (the month, FYTD, 1 year, 3 years, the default, 5 years or All) and the whole fund or one asset class. Only official months are split by manager, so a provisional month shows the last official month before it, and says so. A link to `index.html#managers` opens on this tab. If the refresh has no manager lines, the tab is left off the page.
+
+1. **Managers in brief:** what external managers, VFMC's own strategies and implementation and timing added over the window, in percentage points and dollars; how many external managers beat their own benchmarks after fees; the largest contributor and detractor; and how much of the tracking error comes from managers' positions. A table gives every window side by side, and a chart runs each one's dollars added through the window.
+2. **From the managers to net alpha:** a bridge from external managers (against their own benchmarks, then their benchmarks against the class's, then those in classes with absolute benchmarks against the class's alone), VFMC's overlay and its own portfolios, and implementation and timing, through asset allocation and the benchmark mix, to the official net alpha. For one asset class, it runs from the class's managers to the class's alpha.
+3. **What the managers added in each asset class:** each class's alpha split into what external managers, VFMC and implementation added within it, in percentage points of the class, and what the class's managers added to the whole fund, in points and dollars. A class held for only part of the window, or too small to split, says so. Select a class to see the whole tab for it alone.
+4. **Largest contributors and detractors:** the ten external managers that added the most and the ten that cost the most, to the whole fund or, for one class, to that class, by parent manager or by fund.
+5. **Where the active risk comes from:** the fifteen largest risk takers, the rest together, and the fund's own decisions (asset allocation and the benchmark mix): each one's tracking error on its own, scaled by its weight, beside what it contributes to the fund's tracking error, and how much of its risk other bets offset. A matrix shows how the ten largest risk takers' returns against their own benchmarks move together.
+6. **Every manager:** each parent manager, or fund, largest first, in four views: value added, returns against its own benchmark, risk and fees. The largest 20 show first, with a button for the rest, and a parent manager opens to its asset classes, where it runs more than one, or its funds.
+7. **Are the fees fair for the risk?** Two maps of each manager in each asset class with a relative benchmark and a year of figures: its fee against its tracking error, with lines for a fair and a rich fee, and its net alpha against its tracking error, with lines for information ratios of 0.5 and -0.5. A table gives the fifteen largest fees, with each one's tracking error, the information ratio it needs to earn its fee, its alpha before and after fees, and whether the fee is fair for the risk.
+8. **Managers across asset classes:** each manager with money in more than one class, and what it added to the whole fund in each.
+9. **One manager up close:** pick a manager here, or select one anywhere on the tab: its classes, funds, share of the fund and fee, a verdict on its whole record, its value added, rolling 12-month relative return and drawdown month by month, its figures over each window, and each of its funds.
+
+How the manager numbers are worked out:
+
+- **Basis:** Net of fees 2 (505), before franking credits, whatever the franking switch says, so each class's managers add up to its alpha in the attribution at that basis.
+- **Lines:** each FCIM and VIF holding in each asset class, with holdings in VFMC trusts looked through to the managers inside, up to three levels. What the managers leave of a trust's return is its own costs and timing, except in trusts that hedge their currency at the unit level, where it is mostly the hedge and is shared across their managers by value. A holding's share of its class comes from its contribution, scaled so the holdings add up to the attribution's figure for the class; where that is unstable, its share of opening value is used, and what is left goes to flows and timing.
+- **Implementation and timing:** currency hedging, futures and overlays, transitions, trust costs, flows and anything the Vault doesn't itemise sit together, apart from any manager. It is not judged. A holding worth under $1m at the start of a month (being funded or wound up) counts as a transition that month, so a manager's record starts with its first full month; a manager's last month, as it is wound up, counts as a transition too. A holding named as a market exposure (futures that keep a class at its weight) is futures and overlays; a synthetic exposure is VFMC's own strategy.
+- **Value added:** a manager's contribution less its weight times its class's benchmark, in percentage points of the fund (or of the class, for value added to the class). It splits into skill, its return against its own benchmark, and benchmark fit, its own benchmark against its class's; in classes with absolute benchmarks it is not split, and the manager is measured against the class benchmark alone. Each month is linked over the window as the attribution is, so the managers' bridge closes on the official net alpha. Windows over a year are a year.
+- **Parent managers:** lines merge across FCIM, VIF and sibling trusts by asset class and name. Each external line's parent comes from `data/manager_map.json` if it names one, then the manager the Vault's entity details give its holdings, then the first distinctive word of its name. Holdings the Vault flags internal, whose names start with VFMC, or that describe a synthetic exposure are VFMC's own strategies.
+- **Risk:** volatility, beta, tracking error and information ratio need 12 months; a shorter window is measured over the 12 months to its end. Where a manager's record is shorter than the window, its figures cover its record. A manager's contribution to the fund's tracking error is its tracking error on its own, scaled by its weight, times its correlation with the total, so contributions add up to the total. Unlisted classes valued with a lag also show tracking error with Geltner's correction, the measured figure times root((1 + rho) / (1 - rho)), where rho is how much each month echoes the last, held between 0 and 0.8.
+- **Fees:** a manager's fee is its return before fees (501) less its Net of fees 2 return, where the Vault shows both, and counts once at least half its money shows one; otherwise it is not visible, not nil. The fee over the tracking error is the information ratio a manager needs just to pay it. A good active manager's information ratio before fees is about 0.3, so a fee up to a tenth of the tracking error is fair for the risk: it leaves the fund two-thirds of such a manager's alpha. Over 0.15 of the tracking error is rich: the fee takes more than half. A fee under 0.05pp a year is low cost.
+- **Verdicts:** a verdict on a manager's whole record against its own benchmark needs 36 months. Net alpha a year at least two standard errors above nil is adding value, one to two likely adding, within one unclear, and the same below nil likely costing or costing value. Classes measured against cash or inflation plus a margin, or appraisals (infrastructure, property, hedge funds, private credit, insurance, private equity and other strategies), get no verdict on skill or on fee for the risk, as a gap to such a benchmark says as much about the market as the manager.
+
+### Correct how managers are grouped
+
+The Vault's entity details name most holdings' managers, but some are missing, out of date or spelt two ways. To correct them, without committing anything:
+
+1. Copy `manager_map.template.json` to `data/manager_map.json`.
+2. Fill in any of its three sections, and leave the others empty:
+   - `entities`: a holding's entity code and the parent manager it belongs to. This wins over the Vault's.
+   - `names`: words in a holding's name, in lower case, and the parent manager for any holding whose name contains them.
+   - `rename`: a parent manager's name as the tab shows it (or the Vault's, with its legal words) and the name to show instead. Two names renamed to one become a single manager.
+3. Run the refresh (`--offline` is enough).
+
+The Checks section says how much of the fund is grouped by name alone, with no manager in the Vault: those holdings are the first to check.
 
 ## The Portfolio tab
 
@@ -229,3 +271,5 @@ The refresh checks each part of the file on its own. A part that is missing or f
 - Fees a pooled fund charges inside its unit price are in both its returns, so the Fees tab can't see them, and that fund's alpha before fees is understated by the same amount.
 - Only official months have fees. Fee figures start with the first month of figures before fees in the raw pulls. Pulls saved before the Fees tab was added go back only three years; the next live refresh (not `--offline`) pulls the whole history, as far as the Vault has it.
 - The Portfolio tab and the decisions rest on past returns and the IRMP's assumptions, and count no transition costs or tax. On the long-term assumptions, unlisted classes' risk is the IRMP's own figure, not the desmoothed record.
+- Manager figures start in October 2019, with the asset class figures. Where the Vault's holding trees don't break a holding down in a month, that month's value added sits under Implementation and timing as "Not itemised", so a manager's record has a gap there.
+- A manager's own benchmark is the one the Vault holds for its holding. Where that is the class's benchmark, all of its value added is skill and none is benchmark fit.

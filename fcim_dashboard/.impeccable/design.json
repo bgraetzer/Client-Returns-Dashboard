@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-05T20:28:50.266Z",
+  "generatedAt": "2026-12-06T16:27:39.617Z",
   "title": "Design System: FCIM + VIF returns dashboard",
   "extensions": {
     "colorMeta": {
@@ -689,7 +689,18 @@
         "name": "settle",
         "value": "opacity 200ms cubic-bezier(0.22, 1, 0.36, 1)",
         "from": ".statement.settle { opacity: 0.15; transition: none; }",
-        "purpose": "The Returns tab's statement fades back in when the chosen month changes."
+        "purpose": "A tab's statement fades back in when its figures change: a new month, basis, window, lens or asset class."
+      },
+      {
+        "name": "expander",
+        "value": "transform 120ms ease-out",
+        "to": ".expander[aria-expanded=\"true\"] svg { transform: rotate(90deg); }",
+        "purpose": "The Managers league's chevron turns a quarter as a manager opens into its asset classes or funds."
+      },
+      {
+        "name": "drill-scroll",
+        "value": "scrollIntoView({ behavior: \"smooth\", block: \"start\" })",
+        "purpose": "A manager opened from a name or a dot on the Managers tab scrolls smoothly down to its own section; under reduced motion it jumps."
       },
       {
         "name": "control-hover",
@@ -711,7 +722,7 @@
         "value": "none",
         "query": "(prefers-reduced-motion: reduce)",
         "rule": "* { transition: none !important; } .flash { animation: none; }",
-        "purpose": "Reduced motion turns off the flash and every transition."
+        "purpose": "Reduced motion turns off the flash, the smooth scroll and every transition."
       }
     ],
     "breakpoints": [
@@ -755,7 +766,7 @@
         "name": "small",
         "value": "480px",
         "query": "screen and (max-width: 480px)",
-        "purpose": "The drawings that repeat a figure (the headline's bullets, the range glyphs and the class key) give way so no table scrolls sideways."
+        "purpose": "The drawings that repeat a figure (the headline's bullets, the range glyphs and the class key) give way so no table scrolls sideways. On the Managers tab the window's six choices take a line of their own under its name."
       },
       {
         "name": "headline-narrow",
@@ -803,9 +814,15 @@
         "details.fold > summary",
         ".flags-now",
         ".tabs",
+        ".expander",
+        ".mgr-more",
         ".ov-more",
         ".ov-tip",
         ".ov .readout"
+      ],
+      "undecorated": [
+        "a",
+        ".link-button"
       ],
       "shown": [
         ".print-only",
@@ -824,6 +841,11 @@
         "#insights-scorecard",
         "#fees-classes",
         "#fees-bridge",
+        "#mgr-bridge",
+        "#mgr-rank",
+        "#mgr-league",
+        "#mgr-fees",
+        "#mgr-drill",
         "#port-moves",
         "#port-budget"
       ],
@@ -835,8 +857,8 @@
       "name": "Masthead and Tabs",
       "kind": "nav",
       "refersTo": "masthead",
-      "description": "The full-width VFMC navy bar: the brand mark of three rising bars, the title in Raleway, the six tabs and the page's actions. The chosen tab is bold white over a 3px VFMC Blue rule, a hidden bold copy reserves each label's width, and focus on navy is a white ring.",
-      "html": "<header class=\"ds-mast\"><div class=\"ds-mast-row\"><h1 class=\"ds-mast-title\"><svg class=\"ds-mast-mark\" viewBox=\"0 0 34 24\" width=\"34\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><rect class=\"ds-mast-sky\" x=\"0\" y=\"14\" width=\"8\" height=\"10\"/><rect class=\"ds-mast-blue\" x=\"13\" y=\"7\" width=\"8\" height=\"17\"/><rect class=\"ds-mast-white\" x=\"26\" y=\"0\" width=\"8\" height=\"24\"/></svg><span>FCIM + VIF returns</span></h1><div class=\"ds-mast-tabs\" role=\"tablist\" aria-label=\"Views\"><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"true\" data-text=\"Overview\">Overview</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Insights\">Insights</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Returns\">Returns</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Risk\">Risk</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Fees\">Fees</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Portfolio\">Portfolio</button></div><button type=\"button\" class=\"ds-mast-button\">Print / PDF</button></div></header>",
+      "description": "The full-width VFMC navy bar: the brand mark of three rising bars, the title in Raleway, the seven tabs and the page's actions. The chosen tab is bold white over a 3px VFMC Blue rule, a hidden bold copy reserves each label's width, and focus on navy is a white ring.",
+      "html": "<header class=\"ds-mast\"><div class=\"ds-mast-row\"><h1 class=\"ds-mast-title\"><svg class=\"ds-mast-mark\" viewBox=\"0 0 34 24\" width=\"34\" height=\"24\" aria-hidden=\"true\" focusable=\"false\"><rect class=\"ds-mast-sky\" x=\"0\" y=\"14\" width=\"8\" height=\"10\"/><rect class=\"ds-mast-blue\" x=\"13\" y=\"7\" width=\"8\" height=\"17\"/><rect class=\"ds-mast-white\" x=\"26\" y=\"0\" width=\"8\" height=\"24\"/></svg><span>FCIM + VIF returns</span></h1><div class=\"ds-mast-tabs\" role=\"tablist\" aria-label=\"Views\"><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"true\" data-text=\"Overview\">Overview</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Insights\">Insights</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Returns\">Returns</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Risk\">Risk</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Fees\">Fees</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Managers\">Managers</button><button type=\"button\" role=\"tab\" class=\"ds-mast-tab\" aria-selected=\"false\" tabindex=\"-1\" data-text=\"Portfolio\">Portfolio</button></div><button type=\"button\" class=\"ds-mast-button\">Print / PDF</button></div></header>",
       "css": ".ds-mast { padding: 0 1.25rem; background: var(--ink, #003366); color: var(--on-navy, #ffffff); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); } .ds-mast-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.25rem 2rem; } .ds-mast-title { display: flex; align-items: center; gap: 0.6rem; align-self: center; margin: 0; padding: 0.6rem 0; color: var(--on-navy, #ffffff); font-family: var(--display, Raleway, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); font-size: 1.3125rem; font-weight: 700; line-height: 1.15; } .ds-mast-mark { display: block; flex: none; } .ds-mast-sky { fill: var(--sky, #53b7e8); } .ds-mast-blue { fill: var(--blue, #0098dd); } .ds-mast-white { fill: var(--on-navy, #ffffff); } .ds-mast-tabs { display: flex; gap: 1.6rem; } .ds-mast-tab { display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 2.6rem; padding: 0.3rem 0 0.5rem; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--on-navy-2, #c9d6e6); font: inherit; font-size: var(--size-2, 0.9375rem); cursor: pointer; transition: color 120ms ease-out, border-color 120ms ease-out; } .ds-mast-tab::after { content: attr(data-text); height: 0; overflow: hidden; visibility: hidden; font-weight: 700; pointer-events: none; user-select: none; } .ds-mast-tab:hover { color: var(--on-navy, #ffffff); border-bottom-color: rgba(255, 255, 255, 0.35); } .ds-mast-tab:active { color: var(--on-navy, #ffffff); } .ds-mast-tab[aria-selected=\"true\"] { color: var(--on-navy, #ffffff); font-weight: 700; border-bottom-color: var(--blue, #0098dd); } .ds-mast-tab:focus-visible { outline: 2px solid var(--on-navy, #ffffff); outline-offset: -2px; } .ds-mast-button { align-self: center; margin-left: auto; min-height: 2rem; padding: 0.25rem 0.7rem; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 2px; background: transparent; color: var(--on-navy, #ffffff); font: inherit; font-size: var(--size-0, 0.8125rem); cursor: pointer; transition: background-color 120ms ease-out; } .ds-mast-button:hover { background: rgba(255, 255, 255, 0.12); } .ds-mast-button:active { background: rgba(255, 255, 255, 0.2); } .ds-mast-button:focus-visible { outline: 2px solid var(--on-navy, #ffffff); outline-offset: 2px; }"
     },
     {
@@ -910,11 +932,19 @@
       "description": "The front page's compact ruled table: 13px tabular figures, a semibold Graphite head closed by a 1px navy rule, and a range glyph per class (a Mist band, a navy tick for the strategic weight, and the weight as a navy dot, an amber dot in an amber ring near an edge, or a red triangle outside, with an arrow to a suggested weight). The figures are illustrative, not the fund's.",
       "html": "<div class=\"ds-rt-wrap\"><table class=\"ds-rt\"><caption class=\"ds-rt-vh\">Asset classes at Oct</caption><thead><tr><th rowspan=\"2\" scope=\"col\" class=\"ds-rt-left\">Asset class</th><th rowspan=\"2\" scope=\"col\">Weight<span class=\"ds-rt-sub\">%</span></th><th rowspan=\"2\" scope=\"col\" class=\"ds-rt-glyph ds-rt-left\">Weight in IRMP range</th><th colspan=\"2\" scope=\"colgroup\" class=\"ds-rt-group\">Net alpha pp</th><th rowspan=\"2\" scope=\"col\" class=\"ds-rt-left\">Fees<span class=\"ds-rt-sub\">alpha vs fee</span></th><th rowspan=\"2\" scope=\"col\">Risk<span class=\"ds-rt-sub\">TE share</span></th></tr><tr><th scope=\"col\">FYTD</th><th scope=\"col\">3&nbsp;years<span class=\"ds-rt-sub\">a year</span></th></tr></thead><tbody><tr><th scope=\"row\" class=\"ds-rt-left\"><span class=\"ds-rt-sw ds-rt-eq\" aria-hidden=\"true\"></span><a href=\"#classes\">Australian equities</a></th><td>20.0<span class=\"ds-rt-vh\">, inside its range</span></td><td class=\"ds-rt-glyph\"><svg class=\"ds-rt-svg\" viewBox=\"0 0 120 20\" width=\"120\" height=\"20\" aria-hidden=\"true\" focusable=\"false\"><line class=\"ds-rt-track\" x1=\"6\" x2=\"114\" y1=\"10.0\" y2=\"10.0\"/><rect class=\"ds-rt-band\" x=\"24.0\" y=\"6.0\" width=\"72.0\" height=\"8\" rx=\"1\"/><line class=\"ds-rt-saa\" x1=\"57.6\" x2=\"57.6\" y1=\"3.0\" y2=\"17.0\"/><circle class=\"ds-rt-dot\" cx=\"48.0\" cy=\"10.0\" r=\"4\"/></svg></td><td class=\"ds-rt-ahead\">+0.30</td><td class=\"ds-rt-ahead\">+0.40</td><td class=\"ds-rt-left ds-rt-ahead\">Earning</td><td>30%</td></tr><tr><th scope=\"row\" class=\"ds-rt-left\"><span class=\"ds-rt-sw ds-rt-real\" aria-hidden=\"true\"></span><a href=\"#classes\">Property</a></th><td>8.5<span class=\"ds-rt-vh\">, near the top of its range</span></td><td class=\"ds-rt-glyph\"><svg class=\"ds-rt-svg\" viewBox=\"0 0 120 20\" width=\"120\" height=\"20\" aria-hidden=\"true\" focusable=\"false\"><line class=\"ds-rt-track\" x1=\"6\" x2=\"114\" y1=\"10.0\" y2=\"10.0\"/><rect class=\"ds-rt-band\" x=\"24.0\" y=\"6.0\" width=\"72.0\" height=\"8\" rx=\"1\"/><line class=\"ds-rt-saa\" x1=\"67.2\" x2=\"67.2\" y1=\"3.0\" y2=\"17.0\"/><circle class=\"ds-rt-ring\" cx=\"88.8\" cy=\"10.0\" r=\"6.5\"/><circle class=\"ds-rt-dot ds-rt-near\" cx=\"88.8\" cy=\"10.0\" r=\"4\"/></svg></td><td>+0.05</td><td class=\"ds-rt-behind\">−0.10</td><td class=\"ds-rt-left\">Too early</td><td>10%</td></tr><tr><th scope=\"row\" class=\"ds-rt-left\"><span class=\"ds-rt-sw ds-rt-alt\" aria-hidden=\"true\"></span><a href=\"#classes\">Private credit</a></th><td>12.0<span class=\"ds-rt-vh\">, outside its range; the suggested mix moves it back inside</span></td><td class=\"ds-rt-glyph\"><svg class=\"ds-rt-svg\" viewBox=\"0 0 120 20\" width=\"120\" height=\"20\" aria-hidden=\"true\" focusable=\"false\"><line class=\"ds-rt-track\" x1=\"6\" x2=\"114\" y1=\"10.0\" y2=\"10.0\"/><rect class=\"ds-rt-band\" x=\"22.2\" y=\"6.0\" width=\"64.8\" height=\"8\" rx=\"1\"/><line class=\"ds-rt-saa\" x1=\"54.6\" x2=\"54.6\" y1=\"3.0\" y2=\"17.0\"/><line class=\"ds-rt-move\" x1=\"97.8\" x2=\"85.6\" y1=\"10.0\" y2=\"10.0\"/><path class=\"ds-rt-head\" d=\"M81.6 10.0l5 -3.5v7z\"/><path class=\"ds-rt-dot ds-rt-out\" d=\"M97.8 5.0l5 9h-10z\"/></svg></td><td class=\"ds-rt-behind\">−0.30</td><td class=\"ds-rt-behind\">−0.20</td><td class=\"ds-rt-left ds-rt-behind\">Below fee</td><td>25%</td></tr></tbody></table><p class=\"ds-rt-key\">Fees in <span class=\"ds-rt-ahead\">blue</span> or <span class=\"ds-rt-behind\">red</span>: alpha before fees covered, or fell short of, the fee, on moderate or strong evidence.</p></div>",
       "css": ".ds-rt-wrap { max-width: 46rem; color: var(--ink, #003366); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); } .ds-rt { width: 100%; border-collapse: collapse; font-size: var(--size-0, 0.8125rem); font-variant-numeric: tabular-nums lining-nums; } .ds-rt th, .ds-rt td { padding: 0.26rem 0.6rem 0.26rem 0; border-bottom: 1px solid var(--hair-2, #e5e5e5); line-height: 1.3; text-align: right; vertical-align: baseline; white-space: nowrap; } .ds-rt th:last-child, .ds-rt td:last-child { padding-right: 0; } .ds-rt thead th { padding-top: 0; padding-bottom: 0.3rem; border-bottom: 1px solid var(--ink, #003366); color: var(--ink-2, #515254); font-weight: 600; vertical-align: bottom; white-space: normal; } .ds-rt thead th.ds-rt-group { border-bottom-color: var(--hair, #bfbfbf); text-align: center; } .ds-rt tbody th { font-weight: 400; } .ds-rt .ds-rt-left { text-align: left; } .ds-rt tbody tr:hover { background: var(--canvas, #f5f8fc); } .ds-rt a { color: inherit; text-decoration: none; } .ds-rt a:hover { text-decoration: underline; } .ds-rt a:focus-visible { outline: 2px solid var(--focus, var(--blue, #0098dd)); outline-offset: 2px; } .ds-rt-sub { display: block; color: var(--ink-2, #515254); font-weight: 400; } .ds-rt .ds-rt-glyph { width: 24%; min-width: 6.5rem; vertical-align: middle; } .ds-rt-svg { display: block; width: 100%; height: 18px; overflow: visible; } .ds-rt-sw { display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.4em; background: var(--sw, var(--ink-3, #6d6e71)); } .ds-rt-eq { --sw: var(--fam-equities, #33829f); } .ds-rt-real { --sw: var(--fam-real, #55995c); } .ds-rt-alt { --sw: var(--fam-alternatives, #624d63); } .ds-rt-ahead { color: var(--ahead, #0072bc); } .ds-rt-behind { color: var(--behind, #ac1f23); } .ds-rt-track { stroke: var(--hair, #bfbfbf); stroke-width: 1; } .ds-rt-band { fill: var(--mist, #badaf3); stroke: var(--ink-3, #6d6e71); stroke-width: 1; } .ds-rt-saa { stroke: var(--ink, #003366); stroke-width: 1.5; } .ds-rt-move { stroke: var(--ink-2, #515254); stroke-width: 1.2; } .ds-rt-head { fill: var(--ink-2, #515254); } .ds-rt-dot { fill: var(--ink, #003366); } .ds-rt-ring { fill: none; stroke: var(--watch, #a97c00); stroke-width: 1.5; } .ds-rt-dot.ds-rt-near { fill: var(--watch, #a97c00); } .ds-rt-dot.ds-rt-out { fill: var(--behind-bar, #d22627); } .ds-rt-key { margin: 0.4rem 0 0; color: var(--ink-2, #515254); font-size: var(--size-0, 0.8125rem); line-height: 1.4; } .ds-rt-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }"
+    },
+    {
+      "name": "Manager League",
+      "kind": "custom",
+      "refersTo": "expander",
+      "description": "The Managers tab's league, here in its value lens. A manager that runs more than one asset class, or more than one fund, leads with a chevron button that turns a quarter over 120ms as it opens; each layer under it is set in 1.5rem at regular weight, a class with its family swatch. A manager's name is a link button, a 1px Field Edge underline that firms to 2px on hover, that opens the manager further down the tab, with its kind and asset class under it in Graphite. Value added that rounds to at least 0.01pp is blue or red; the whole-record verdict is a word, coloured only at its two ends, with its evidence on hover. The fund's total closes the table over a 1px navy rule, and a link button below shows every manager. The figures are illustrative, not the fund's.",
+      "html": "<div class=\"ds-ml-wrap\"><table class=\"ds-ml\"><caption class=\"ds-ml-vh\">Every manager, largest first</caption><thead><tr><th scope=\"col\" class=\"ds-ml-left\">Manager</th><th scope=\"col\">Weight</th><th scope=\"col\">To the fund, pp a year</th><th scope=\"col\">From skill</th><th scope=\"col\">From benchmark fit</th><th scope=\"col\" class=\"ds-ml-left\">Whole record</th></tr></thead><tbody><tr><th scope=\"row\" class=\"ds-ml-left\"><span class=\"ds-ml-name\"><button type=\"button\" class=\"ds-ml-exp\" aria-expanded=\"true\" aria-label=\"Hide the asset classes of Example Partners\"><svg class=\"ds-ml-chev\" viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4.5 2.5 8.5 6l-4 3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button><span><button type=\"button\" class=\"ds-ml-link\">Example Partners</button><span class=\"ds-ml-sub\">External manager · 2 asset classes</span></span></span></th><td>9.0%</td><td class=\"ds-ml-ahead\">+0.06</td><td class=\"ds-ml-ahead\">+0.05</td><td class=\"ds-ml-ahead\">+0.01</td><td class=\"ds-ml-left\">Likely adding</td></tr><tr class=\"ds-ml-d1\"><th scope=\"row\" class=\"ds-ml-left\"><span class=\"ds-ml-name\"><span class=\"ds-ml-gap\" aria-hidden=\"true\"></span><span><span class=\"ds-ml-sw\" aria-hidden=\"true\"></span>Australian equities</span></span></th><td>5.5%</td><td class=\"ds-ml-ahead\">+0.05</td><td class=\"ds-ml-ahead\">+0.04</td><td class=\"ds-ml-ahead\">+0.01</td><td class=\"ds-ml-left ds-ml-ahead\" title=\"Its own net alpha a year, the months behind it and how many standard errors it sits from zero\">Adding value</td></tr><tr class=\"ds-ml-d1\"><th scope=\"row\" class=\"ds-ml-left\"><span class=\"ds-ml-name\"><span class=\"ds-ml-gap\" aria-hidden=\"true\"></span><span><span class=\"ds-ml-sw\" aria-hidden=\"true\"></span>Global equities</span></span></th><td>3.5%</td><td class=\"ds-ml-ahead\">+0.01</td><td class=\"ds-ml-ahead\">+0.01</td><td>0.00</td><td class=\"ds-ml-left\">Too early</td></tr><tr><th scope=\"row\" class=\"ds-ml-left\"><span class=\"ds-ml-name\"><button type=\"button\" class=\"ds-ml-exp\" aria-expanded=\"false\" aria-label=\"Show the funds of Example Capital\"><svg class=\"ds-ml-chev\" viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4.5 2.5 8.5 6l-4 3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button><span><button type=\"button\" class=\"ds-ml-link\">Example Capital</button><span class=\"ds-ml-sub\">External manager · Global equities</span></span></span></th><td>4.0%</td><td class=\"ds-ml-behind\">−0.03</td><td class=\"ds-ml-behind\">−0.02</td><td class=\"ds-ml-behind\">−0.01</td><td class=\"ds-ml-left ds-ml-behind\">Costing value</td></tr></tbody><tfoot><tr><th scope=\"row\" class=\"ds-ml-left\">FCIM + VIF</th><td>100.0%</td><td class=\"ds-ml-ahead\">+0.03</td><td class=\"ds-ml-ahead\">+0.04</td><td class=\"ds-ml-behind\">−0.01</td><td class=\"ds-ml-left\">Unclear</td></tr></tfoot></table><button type=\"button\" class=\"ds-ml-link ds-ml-more\">Show all 40</button></div>",
+      "css": ".ds-ml-wrap { max-width: 52rem; color: var(--ink, #003366); font-family: var(--font, Arial, Helvetica, \"Segoe UI\", system-ui, sans-serif); } .ds-ml { width: 100%; border-collapse: collapse; font-size: var(--size-1, 0.875rem); font-variant-numeric: tabular-nums lining-nums; } .ds-ml th, .ds-ml td { padding: 0.45rem 0.75rem 0.45rem 0; border-bottom: 1px solid var(--hair-2, #e5e5e5); text-align: right; vertical-align: baseline; white-space: nowrap; } .ds-ml th:last-child, .ds-ml td:last-child { padding-right: 0; } .ds-ml thead th { border-bottom: 1px solid var(--ink, #003366); color: var(--ink-2, #515254); font-size: var(--size-0, 0.8125rem); font-weight: 600; line-height: 1.3; vertical-align: bottom; white-space: normal; } .ds-ml .ds-ml-left { text-align: left; } .ds-ml tbody th { font-weight: 600; } .ds-ml tr.ds-ml-d1 th { font-weight: 400; } .ds-ml tr.ds-ml-d1 .ds-ml-name { padding-left: 1.5rem; } .ds-ml tfoot th, .ds-ml tfoot td { border-top: 1px solid var(--ink, #003366); border-bottom: 0; font-weight: 600; } .ds-ml-name { display: inline-flex; align-items: baseline; gap: 0.2rem; } .ds-ml-exp { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; margin-block: -0.15rem; padding: 0; border: 0; border-radius: 2px; background: none; color: var(--ink-2, #515254); cursor: pointer; } .ds-ml-exp:hover { background: var(--hover, #eef4fa); color: var(--ink, #003366); } .ds-ml-exp:focus-visible { outline: 2px solid var(--focus, var(--blue, #0098dd)); outline-offset: 2px; } .ds-ml-chev { transition: transform 120ms ease-out; } .ds-ml-exp[aria-expanded=\"true\"] .ds-ml-chev { transform: rotate(90deg); } .ds-ml-gap { display: inline-block; flex: 0 0 auto; width: 1.5rem; } .ds-ml-link { padding: 0; border: 0; background: none; color: var(--ink, #003366); font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--field-line, #9a9b9e); text-decoration-thickness: 1px; text-underline-offset: 0.2em; cursor: pointer; } .ds-ml-link:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; } .ds-ml-link:focus-visible { outline: 2px solid var(--focus, var(--blue, #0098dd)); outline-offset: 2px; } .ds-ml-sub { display: block; color: var(--ink-2, #515254); font-size: var(--size-0, 0.8125rem); font-weight: 400; white-space: normal; } .ds-ml-sw { display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.5em; background: var(--fam-equities, #33829f); } .ds-ml-ahead { color: var(--ahead, #0072bc); } .ds-ml-behind { color: var(--behind, #ac1f23); } .ds-ml-more { margin-top: 0.75rem; font-size: var(--size-1, 0.875rem); } .ds-ml-vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; } @media (prefers-reduced-motion: reduce) { .ds-ml-chev { transition: none; } }"
     }
   ],
   "narrative": {
     "northStar": "The Committee Front Sheet",
-    "overview": "The dashboard opens on one landscape page that an investment committee can read in a minute. It says how far ahead of its benchmark the fund is after fees, where that came from, what it cost in fees and risk, where each asset class sits in its IRMP range, and the three decisions worth making. Exceptions come first: the big figure, the red and blue marks and the watch list point at what needs a decision, and everything that is on track stays quiet. Every figure ties to the Vault, and every panel opens the tab that holds its detail.\n\nThe page wears VFMC's colours. A full-width navy bar carries the title, the tabs and the page's actions. On the front page, white panels sit on a pale blue-grey canvas with hairlines inside them; the three decisions sit on navy in a rail down the right. VFMC blue means net alpha ahead of the benchmark and VFMC red means behind, and each always comes with a sign or a word. The other five tabs keep the working-report form of earlier versions: white paper, navy ink, section rules and compact tables, now in the same VFMC colours. Charts are hand-built SVG with direct labels. The only motion is a short flash on a panel reached from the front page.\n\nThis is an unconfirmed builder direction. Ben asked for VFMC colours and styles; the specific choices below were made during the build without him, and he has not confirmed them. Everything below records what the build does.",
+    "overview": "The dashboard opens on one landscape page that an investment committee can read in a minute. It says how far ahead of its benchmark the fund is after fees, where that came from, what it cost in fees and risk, where each asset class sits in its IRMP range, and the three decisions worth making. Exceptions come first: the big figure, the red and blue marks and the watch list point at what needs a decision, and everything that is on track stays quiet. Every figure ties to the Vault, and every panel opens the tab that holds its detail.\n\nThe page wears VFMC's colours. A full-width navy bar carries the title, the tabs and the page's actions. On the front page, white panels sit on a pale blue-grey canvas with hairlines inside them; the three decisions sit on navy in a rail down the right. VFMC blue means net alpha ahead of the benchmark and VFMC red means behind, and each always comes with a sign or a word. The other six tabs keep the working-report form of earlier versions: white paper, navy ink, section rules and compact tables, now in the same VFMC colours. Charts are hand-built SVG with direct labels. Motion is kept to a short flash on a panel reached from the front page, a quick fade as a statement's figures change, and, on the Managers tab, a turning chevron and a smooth scroll to a chosen manager.\n\nThis is an unconfirmed builder direction. Ben asked for VFMC colours and styles; the specific choices below were made during the build without him, and he has not confirmed them. Everything below records what the build does.",
     "keyCharacteristics": [
       "One screen at 1920 by 1080, full screen or in a maximised browser, and one A4 landscape sheet in print, for the whole front page.",
       "VFMC navy carries the frame: the app bar, the decisions rail, the tooltips and the ink. VFMC blue and red carry net alpha, and nothing else carries them.",
@@ -927,7 +957,7 @@
     "rules": [
       {
         "name": "The Net-Alpha-Owns-the-Pair Rule",
-        "body": "Blue and red mark net alpha and its parts, and a class outside its range: never links, headings, buttons or decoration. VFMC Blue also draws the chosen tab's rule, the focus ring and the drill flash, which are brand marks, not figures.",
+        "body": "Blue and red mark net alpha and its parts, and a class outside its range: never links, headings, buttons or decoration. VFMC Blue also draws the chosen tab's rule, the focus ring, the drill flash and the underline beneath a chosen window or asset class name on the Managers tab, which are brand marks, not figures.",
         "section": "colors"
       },
       {
@@ -1007,7 +1037,7 @@
       },
       {
         "name": "The One-Chosen-Window Rule",
-        "body": "On the Risk and Fees tabs the chosen window joins the chosen month. It is marked by a heavier line in the rolling chart, the current-row wash in the windows tables and a shaded scorecard column, never by colour alone.",
+        "body": "On the Risk, Fees and Managers tabs the chosen window joins the chosen month. It is marked by a heavier line in the rolling chart, the current-row wash in the windows tables, a shaded scorecard column and, on the Managers tab, a bold window name, never by colour alone.",
         "section": "components"
       },
       {
@@ -1022,7 +1052,7 @@
       },
       {
         "name": "The Official-Month Rule",
-        "body": "Fees, the asset mix and the decisions rest on the last official month at or before the chosen one. A provisional month moves the returns and the statement, never a recommendation.",
+        "body": "Fees, the managers' figures, the asset mix and the decisions rest on the last official month at or before the chosen one. A provisional month moves the returns and the statement, never a recommendation.",
         "section": "components"
       },
       {
@@ -1037,7 +1067,7 @@
       },
       {
         "name": "The One-Motion Rule",
-        "body": "The only motion in the content is the drill flash on the front page and a 200ms fade of the statement when the month changes on the Returns tab. Controls, the tabs among them, ease their colour over 120ms on hover; nothing else moves. Reduced motion turns all of it off.",
+        "body": "The only motion in the content is the drill flash on the front page, a 200ms fade of a tab's statement when its figures change (a new month, basis, window, lens or asset class), and two on the Managers tab: the league's chevron, which turns a quarter over 120ms as a row opens, and the smooth scroll down to a manager opened from a name or a dot. Controls, the tabs among them, ease their colour over 120ms on hover; nothing else moves. Reduced motion turns all of it off.",
         "section": "components"
       }
     ],
@@ -1051,12 +1081,12 @@
       "**Do** draw charts as hand-built SVG, with direct labels."
     ],
     "donts": [
-      "**Don't** use drop or elevation shadows on panels, glows, or gradients as decoration. Hatching, which marks a provisional figure, is the one patterned fill, and it always carries meaning.",
+      "**Don't** use drop or elevation shadows on panels, glows, or gradients as decoration. Hatching, which marks a provisional figure, is the one patterned fill, and it always carries meaning. The fade on a Managers table that scrolls sideways is the one gradient, and it says there is more to see.",
       "**Don't** put content in cards on any tab but the front page.",
       "**Don't** use the blue or red for links, headings or buttons, or set small text in VFMC Blue, Watch Amber or Level Grey.",
       "**Don't** round corners past 4px, except the trust pill.",
       "**Don't** add a chart library, a font download or a script from the web, or ship the VFMC logo or font files in the repository.",
-      "**Don't** put real figures or IRMP text in the code, docs or design files; official figures and the IRMP's limits stay in the git-ignored `data` folder."
+      "**Don't** put real figures, manager names or IRMP text in the code, docs or design files; official figures, the manager map and the IRMP's limits stay in the git-ignored `data` folder."
     ],
     "openItems": [
       "The direction is unconfirmed with Ben: the colours, fonts and chart rules follow VFMC's Corporate Style Guide (March 2026) and its dashboard theme, and Raleway shows only where it is installed.",
@@ -1065,7 +1095,8 @@
       "In print the attribution and range bars have a 7rem minimum width, so long class names wrap.",
       "A provisional month can show a large outlier for an unlisted class, such as private credit, until the official figure arrives; the front page names it on the headline, the watch list and the trust pill, and asks for it to be confirmed before the month is quoted.",
       "Attribution stops at one year.",
-      "These choices on the Fees, Portfolio and Insights tabs were made without Ben and await confirmation: the 3 year default fee window; the IRMP's assumptions as the default source of expected returns; 36 months of record before a verdict, a move or a decision; 70% of resamples agreeing before a move is called sure; 0.05pp a year as the cost of indexing a listed class; and 0.005pp of the fund a year as the least a decision must be worth."
+      "These choices on the Fees, Portfolio and Insights tabs were made without Ben and await confirmation: the 3 year default fee window; the IRMP's assumptions as the default source of expected returns; 36 months of record before a verdict, a move or a decision; 70% of resamples agreeing before a move is called sure; 0.05pp a year as the cost of indexing a listed class; and 0.005pp of the fund a year as the least a decision must be worth.",
+      "These choices on the Managers tab were made without Ben and await confirmation: the 3 year default window; which funds count as one parent manager, which the manager map can correct; a holding's first month under $1m and its last month, as it is wound up, counted as a transition, and holdings named as a market exposure counted as implementation, rather than as a manager's; a class below 0.05% of the fund in most of its months left unsplit; a fair fee as up to a tenth of tracking error and a rich fee as over 0.15 of it, taking an information ratio of about 0.3 before fees as good; 36 months of record before a verdict; and no verdict for implementation or for managers in classes with absolute benchmarks."
     ],
     "notedWhileDocumenting": [
       "Field Edge is about 2.8:1 against the field, below the 3:1 guideline for a control boundary.",
