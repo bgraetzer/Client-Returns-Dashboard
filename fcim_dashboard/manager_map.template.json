@@ -1,0 +1,16 @@
+{
+  "_about": "Local corrections to how the Managers tab groups lines into parent managers. Copy this file to data/manager_map.json (never committed: data/ stays on this computer), edit it, and refresh. Leave a section empty to change nothing.",
+  "_entities": "A holding's entity code and the parent manager it belongs to. This wins over the manager DIM_ENTITY gives it, for example where DIM_ENTITY still names a manager that has since changed.",
+  "entities": {
+    "XXIN999E": "Example Infrastructure Partners"
+  },
+  "_names": "Words in a holding's name, in lower case, and the parent manager for any holding whose name contains them.",
+  "names": {
+    "example credit opportunities": "Example Credit Partners"
+  },
+  "_rename": "A parent manager as found (DIM_ENTITY's manager description, with or without its legal words, or a holding's own name where it has no manager) and the name to show instead. Renames apply before grouping, so two names renamed to one become a single parent.",
+  "rename": {
+    "Example Asset Management Pty Ltd": "Example Asset Management",
+    "Example Special Situations Partners LP": "Example Asset Management"
+  }
+}

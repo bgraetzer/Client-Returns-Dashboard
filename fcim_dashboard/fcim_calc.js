@@ -198,11 +198,18 @@
     return `${n}${tail}`;
   }
 
+  // A month estimated from State Street's daily figures until its official figures are in the Vault, or null.
+  function provisionalOf(data, m) {
+    return (data.provisional || []).find((p) => p.month === m) || null;
+  }
+
   // Each sentence comes as plain text and as HTML, where figures are wrapped so the page can set them apart
   // and net alpha takes the colour of its word.
   function statement(data, key, i) {
     const t = data.bases[key].total;
     const m = data.months[i];
+    const prov = provisionalOf(data, m);
+    const part = prov && !prov.complete;
     const a = diff(at(t.r, i), at(t.b, i));
     const cat = category(a, "month");
     const name = headlineName(data, m);
@@ -224,7 +231,8 @@
       if (c.key === "in-line") return ["in line (", { text: `${signed(v)}${unit}` }, ")"];
       return [{ text: `${c.word.toLowerCase()} by ${magnitude(v)}${unit}`, tone: TONE[c.key] }];
     };
-    add([`In ${longMonth(m)}, ${name} returned `, pct(t.r[i]), ` after fees, ${cat.phrase} its benchmark of `, pct(t.b[i]),
+    add([`${part ? `In the month to ${dateLabel(prov.asof)}` : `In ${longMonth(m)}`}${prov ? ", on provisional figures" : ""}, `
+      + `${name} returned `, pct(t.r[i]), ` after fees, ${cat.phrase} its benchmark of `, pct(t.b[i]),
       ": a net alpha of ", { text: `${signed(a)}pp`, tone: TONE[cat.key] }, "."]);
     const fy = diff(at(t.rFytd, i), at(t.bFytd, i));
     if (fy !== null && fyStart(m) !== m) {
@@ -238,13 +246,13 @@
     if (y3 !== null) longer.push([longer.length ? ", and over 3 years " : "Over 3 years it is ", ...gap(y3, "period", true)]);
     if (longer.length) add([...longer.flat(), "."]);
     // Like a climate statement: where the month sits in the record so far, once there are two years of it,
-    // said only when it is in the top or bottom tenth.
+    // said only when it is in the top or bottom tenth. A part month is not ranked against whole ones.
     const record = [];
     for (let j = 0; j <= i; j++) {
       const v = diff(at(t.r, j), at(t.b, j));
       if (v !== null) record.push({ j, v });
     }
-    if (cat.key !== "in-line" && record.length >= 24) {
+    if (!part && cat.key !== "in-line" && record.length >= 24) {
       const low = a < 0;
       const word = low ? "lowest" : "highest";
       const rank = 1 + record.filter((x) => (low ? x.v < a : x.v > a)).length;
@@ -273,7 +281,7 @@
       "FYTD net alpha (pp)", "1 year return (%)", "1 year benchmark (%)", "1 year net alpha (pp)",
       "3 years return (% a year)", "3 years benchmark (% a year)", "3 years net alpha (pp a year)",
       "Source codes (return, benchmark: month, FYTD, 1 year, 3 years)", "FCIM share (%)", "VIF share (%)",
-      "Cash account share (%)", "Opening value ($)"];
+      "Cash account share (%)", "Opening value ($)", "Figures"];
     const rows = data.months.map((m, i) => {
       const cells = [m];
       for (const p of ["month", "fytd", "1y", "3y"]) {
@@ -284,6 +292,8 @@
       cells.push(["r", "b", "rFytd", "bFytd", "r1y", "b1y", "r3y", "b3y"].map((k) => t.src[k][i]).join(""));
       cells.push(plain(at(t.share.FCIM, i), 4), plain(at(t.share.VIF, i), 4), plain(at(t.share.CASH, i), 4));
       cells.push(plain(at(t.bmv, i), 0));
+      const prov = provisionalOf(data, m);
+      cells.push(prov ? `Provisional, from State Street's daily figures to ${prov.asof}${prov.complete ? "" : " (part month)"}` : "Official");
       return cells;
     });
     return [head, ...rows];
@@ -292,6 +302,6 @@
   return {
     MINUS, DASH, STEPS, PERIODS, TONE, isNum, fixed, fmt, signed, magnitude, plain, diff, money, at, esc, ordinal,
     addMonths, monthLabel, longMonth, monthName, lastDay, fyStart, fyName, fyMonths, span, dateLabel,
-    category, attribution, waterfall, niceScale, extent, trailingMean, headlineName, statement, csvCell, toCsv, monthlyRows,
+    category, attribution, waterfall, niceScale, extent, trailingMean, headlineName, provisionalOf, statement, csvCell, toCsv, monthlyRows,
   };
 });

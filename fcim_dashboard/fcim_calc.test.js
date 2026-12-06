@@ -157,7 +157,23 @@ test("the statement ranks a month in the top or bottom tenth of the record, once
   assert.equal(last(25), "It is the highest monthly net alpha of the 26 months from January 2024 to February 2026.");
   assert.equal(C.statement(d, "509", 28).sentences.length, 1);
   assert.equal(C.statement(d, "509", 22).sentences.length, 1);
+  d.provisional = [{ month: months[29], asof: "2026-06-12", complete: false, share: 0.4, days: 9 }];
+  assert.equal(C.statement(d, "509", 29).sentences.length, 1, "a part month is not ranked against whole ones");
+  d.provisional[0].complete = true;
+  assert.match(last(29), /^It is the 2nd lowest/);
   assert.deepEqual([1, 2, 3, 11, 12, 22, 103].map(C.ordinal), ["1st", "2nd", "3rd", "11th", "12th", "22nd", "103rd"]);
+});
+
+test("a provisional month says so in the statement and in the download", () => {
+  const d = synthetic();
+  d.provisional = [{ month: "2026-08", asof: "2026-08-31", complete: true, share: 1, days: 21 }];
+  assert.match(C.statement(d, "509", 1).sentences[0], /^In August 2026, on provisional figures, FCIM \+ VIF returned /);
+  assert.match(C.statement(d, "509", 0).sentences[0], /^In July 2026, FCIM \+ VIF returned /);
+  assert.deepEqual(C.monthlyRows(d, "509").map((r) => r.at(-1)),
+    ["Figures", "Official", "Provisional, from State Street's daily figures to 2026-08-31"]);
+  d.provisional[0] = { month: "2026-08", asof: "2026-08-19", complete: false, share: 0.6, days: 14 };
+  assert.match(C.statement(d, "509", 1).sentences[0], /^In the month to 19 August 2026, on provisional figures, /);
+  assert.equal(C.monthlyRows(d, "509")[2].at(-1), "Provisional, from State Street's daily figures to 2026-08-19 (part month)");
 });
 
 test("CSV cells are quoted only when needed", () => {
