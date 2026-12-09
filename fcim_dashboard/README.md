@@ -81,7 +81,7 @@ Run the launcher in this folder:
 .\launch_fcim_dashboard.ps1
 ```
 
-It starts a local web server on port 8082 (visible to this computer only) and opens `http://127.0.0.1:8082/index.html`. The server tells the browser to check each file for changes on every load, so a reload after a refresh always shows the new figures. Close the server window to stop it. If the page says there is no data, run the refresh first.
+It starts a local web server on port 8082 (visible to this computer only) and opens `http://127.0.0.1:8082/index.html`. The server tells the browser to check each file for changes on every load, so a reload after a refresh always shows the new figures. Close the server window to stop it. If there is no data on this computer yet, the launcher first runs `python refresh_fcim_data.py` to create it. Later refreshes are still run by hand.
 
 The page opens on Overview. The address follows the tab you pick, so a link to `index.html#insights`, `#returns`, `#risk`, `#fees`, `#managers` or `#portfolio` opens on that tab, and the browser's back button returns to the last one.
 

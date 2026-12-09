@@ -6,8 +6,25 @@ $url = "http://127.0.0.1:$port/index.html"
 
 Write-Host "Starting the FCIM + VIF returns dashboard..." -ForegroundColor Cyan
 
-if (-not (Test-Path (Join-Path $PSScriptRoot "data\fcim_data.js"))) {
-    Write-Host "No Vault data on this computer yet. Run 'python refresh_fcim_data.py' in this folder first (see README.md)." -ForegroundColor Yellow
+$dataFile = Join-Path $PSScriptRoot "data\fcim_data.js"
+
+if (-not (Test-Path $dataFile)) {
+    Write-Host "No Vault data on this computer yet. Pulling it from the Data Vault now (first run only, this can take a few minutes)..." -ForegroundColor Yellow
+    Push-Location $PSScriptRoot
+    try {
+        python refresh_fcim_data.py
+    }
+    finally {
+        Pop-Location
+    }
+
+    # Check for the file rather than the exit code, which can be non-zero even when the refresh succeeds
+    if (Test-Path $dataFile) {
+        Write-Host "Vault data created." -ForegroundColor Green
+    }
+    else {
+        Write-Host "Couldn't create the Vault data. Check the messages above, then run 'python refresh_fcim_data.py' in this folder (see README.md)." -ForegroundColor Red
+    }
 }
 
 # Bind to 127.0.0.1 so the official figures are not served to other computers on the network. The server also tells
