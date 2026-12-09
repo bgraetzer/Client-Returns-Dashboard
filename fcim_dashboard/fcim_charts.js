@@ -704,8 +704,9 @@
   // A small line with no axes, for a front-page tile. `series` are { v, cls, dot } over months i0 to i1, each with a
   // dot at its last point where `dot` is set. `band` shades one series: against zero in two tones, ahead and behind,
   // or, given `against` and `cls`, the wedge between it and another series in one colour. `ref` is a dashed level,
-  // such as a target. `zero` keeps zero in view, with a hairline where it falls. `zone` hatches the provisional stretch.
-  function spark({ series, i0, i1, W, H, ref = null, refCls = "spark-ref", zero = true, band = null, zone = null }) {
+  // such as a target, and `refs` any more levels as { v, cls } (a limit and the share of it that calls for a look, say).
+  // `zero` keeps zero in view, with a hairline where it falls. `zone` hatches the provisional stretch.
+  function spark({ series, i0, i1, W, H, ref = null, refCls = "spark-ref", refs = [], zero = true, band = null, zone = null }) {
     const m = { l: 2, r: 5, t: 4, b: 4 };
     let lo = zero ? 0 : Infinity;
     let hi = zero ? 0 : -Infinity;
@@ -714,6 +715,7 @@
     };
     series.forEach((s) => { for (let j = i0; j <= i1; j++) take(s.v[j]); });
     take(ref);
+    refs.forEach((r) => take(r.v));
     if (!(hi >= lo) || i1 <= i0) return "";
     if (hi - lo < 1e-9) { lo -= 0.5; hi += 0.5; }
     const room = (hi - lo) * 0.06;
@@ -737,6 +739,9 @@
     }
     if (lo < 0 && hi > 0) parts.push(`<line class="zero" x1="${m.l}" x2="${W - m.r}" y1="${f1(py(0))}" y2="${f1(py(0))}"/>`);
     if (isNum(ref)) parts.push(`<line class="${refCls}" x1="${m.l}" x2="${W - m.r}" y1="${f1(py(ref))}" y2="${f1(py(ref))}"/>`);
+    refs.forEach((r) => {
+      if (isNum(r.v)) parts.push(`<line class="${r.cls || refCls}" x1="${m.l}" x2="${W - m.r}" y1="${f1(py(r.v))}" y2="${f1(py(r.v))}"/>`);
+    });
     series.forEach((s) => {
       const d = linePath(s.v, i0, i1, px, py);
       if (d) parts.push(`<path class="spark-line ${s.cls || ""}" d="${d}"/>`);

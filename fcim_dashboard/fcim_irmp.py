@@ -123,7 +123,9 @@ def _psd(r: np.ndarray) -> tuple[np.ndarray, bool]:
 
 def _cma(raw, problems: list[str], notes: list[str]):
     """Class-level expected returns, volatilities and correlations. A class can blend several of the CMAs' asset
-    classes: its return is the blend's, and its risk follows from their volatilities and correlations."""
+    classes: its return is the blend's, and its risk follows from their volatilities and correlations. The CMAs'
+    foreign-currency asset (named by `currency`, else one called FX), which no class maps to, comes back as `fx`: its
+    volatility and its correlation with each class, so a currency exposure can be added to the SAA's risk."""
     if raw is None:
         return None
     try:
@@ -168,7 +170,11 @@ def _cma(raw, problems: list[str], notes: list[str]):
             return None
         keys.append(k)
     keys = [k for k in KEYS if k in keys]
-    used = [p for p, a in enumerate(names) if any(cmap[k].get(a) for k in keys)]
+    cur = raw.get("currency") or ("FX" if "FX" in assets else None)
+    if cur is not None and cur not in assets:
+        problems.append(f"cma currency: {cur} is not one of the CMA assets")
+        cur = None
+    used = [p for p, a in enumerate(names) if any(cmap[k].get(a) for k in keys) or a == cur]
     names = [names[p] for p in used]
     raw_r = r[np.ix_(used, used)]
     r, fixed = _psd(raw_r)
@@ -185,8 +191,15 @@ def _cma(raw, problems: list[str], notes: list[str]):
     with np.errstate(divide="ignore", invalid="ignore"):
         rho = np.where(np.outer(sd, sd) > 0, cov / np.outer(sd, sd), 0.0)
     np.fill_diagonal(rho, 1.0)
-    return {"horizon": str(raw.get("horizon") or ""), "keys": keys, "ret": [round(float(x), 4) for x in mu],
-            "vol": [round(float(x), 4) for x in sd], "corr": [[round(float(x), 4) for x in row] for row in rho]}
+    out = {"horizon": str(raw.get("horizon") or ""), "keys": keys, "ret": [round(float(x), 4) for x in mu],
+           "vol": [round(float(x), 4) for x in sd], "corr": [[round(float(x), 4) for x in row] for row in rho]}
+    if cur is not None and assets[cur]["vol"] > 0:
+        f = names.index(cur)
+        cov_f = m @ (vol * vol[f] * r[:, f])
+        with np.errstate(divide="ignore", invalid="ignore"):
+            rf = np.where(sd > 0, cov_f / (sd * vol[f]), 0.0)
+        out["fx"] = {"asset": cur, "vol": round(float(vol[f]), 4), "corr": [round(float(x), 4) for x in rf]}
+    return out
 
 
 def load(path: Path = PATH) -> tuple[dict, list[str], list[str]]:

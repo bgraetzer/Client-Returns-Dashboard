@@ -127,6 +127,36 @@ body[data-tab="overview"] :is(.context, main, .footer) { max-width: 120rem; }
   clip-path: inset(0 -100vmax);
 }
 .masthead-text { padding: 0.55rem 0 0.35rem; }
+/* The navy bar stays at the top of the window as a long tab scrolls, so the tabs are always in reach; jumps land
+   below it. */
+.masthead { position: sticky; top: 0; z-index: 30; }
+html { scroll-padding-top: calc(var(--mast-h, 3rem) + 0.25rem); }
+/* After a jump to a detail, a way back to where it started: a small navy button at the foot of the window. */
+.back-link {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 31;
+  max-width: calc(100vw - 2rem);
+  padding: 0.45rem 0.85rem;
+  border: 0;
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--on-navy);
+  font: inherit;
+  font-size: var(--size-1);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 51, 102, 0.28);
+}
+.back-link:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.back-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media print {
+  .masthead { position: static; }
+  .back-link { display: none; }
+  /* Print what the screen shows: the folded text stays folded, and its links go. */
+  .fold-toggle, .notes-toggle { display: none !important; }
+}
 
 h1 {
   display: flex;
@@ -165,6 +195,9 @@ body:not([data-tab="overview"]) .ov-controls,
 .ov-controls .control { gap: 0.4rem; font-size: var(--size-0); }
 .ov-controls select { min-height: 1.9rem; padding: 0.15rem 0.4rem; font-size: var(--size-0); }
 .ov-controls .segmented button { min-height: 1.9rem; padding: 0.1rem 0.6rem; font-size: var(--size-0); }
+.ov-controls .ov-refresh { min-height: 1.9rem; padding: 0.15rem 0.7rem; font-size: var(--size-0); }
+.refresh-status { font-size: var(--size-0); max-width: 34rem; }
+.refresh-status[data-state="error"], .refresh-status[data-state="partial"] { color: var(--behind); }
 .ov-trust {
   display: inline-flex;
   align-items: center;
@@ -314,6 +347,68 @@ select {
 }
 select { padding: 0.3rem 0.5rem; }
 select:hover { border-color: var(--ink-2); }
+
+/* Choosing managers on the framework's tabs: a button that reads like the month list, opening a panel with a search
+   box, Select all and Clear, and a checkbox for each, its share of FUM in Margin Grey. */
+.mpick { position: relative; }
+.mpick-btn {
+  min-width: 11rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 2rem 0.3rem 0.6rem;
+  border: 1px solid var(--field-line);
+  border-radius: 2px;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23003366' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 0.65rem center;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--size-1);
+  text-align: left;
+  cursor: pointer;
+}
+.mpick-btn:hover { border-color: var(--ink-2); }
+.mpick.is-filtered .mpick-btn { border-color: var(--ink); box-shadow: inset 0 -2px 0 var(--blue); font-weight: 600; }
+.mpick-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  width: 22rem;
+  max-height: 26rem;
+  padding: 0.65rem;
+  border: 1px solid var(--hair);
+  border-radius: 2px;
+  background: var(--paper);
+  box-shadow: 0 8px 24px rgba(0, 51, 102, 0.16);
+}
+.mpick-panel[hidden] { display: none; }
+.mpick-search {
+  min-height: 2.1rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--field-line);
+  border-radius: 2px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--size-1);
+}
+.mpick-acts { display: flex; gap: 1.1rem; font-size: var(--size-1); }
+.mpick-list { overflow-y: auto; margin: 0 -0.65rem; padding: 0 0.65rem; border-top: 1px solid var(--hair-2); }
+.mpick-item { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid var(--hair-2); color: var(--ink); font-size: var(--size-1); cursor: pointer; }
+.mpick-item[hidden] { display: none; }
+.mpick-item input { accent-color: var(--ink); }
+.mpick-name { flex: 1; }
+.mpick-sub { color: var(--ink-3); font-size: var(--size-0); white-space: nowrap; }
+.mpick-none { margin: 0.4rem 0; color: var(--ink-3); }
+
+/* A table heading that sorts: the heading itself is the button, with an arrow once it sorts by that column. */
+.th-sort { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+.th-sort:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.sort-mark { display: inline-block; width: 0.8em; margin-left: 0.15em; color: var(--blue); font-size: 0.8em; text-align: left; }
+th[aria-sort="descending"] > .th-sort .sort-mark::after { content: "\25BC"; }
+th[aria-sort="ascending"] > .th-sort .sort-mark::after { content: "\25B2"; }
+th:not([aria-sort]) > .th-sort:hover .sort-mark::after { content: "\21C5"; color: var(--ink-3); }
 
 /* Tables */
 
@@ -492,6 +587,7 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
   max-width: 90ch;
 }
 .legend svg { vertical-align: middle; margin: 0 0.3em 0 0.15em; }
+/* A key keeps to one line; the page writes a space between keys, so a line of them wraps between keys. */
 .legend .key { margin-right: 1em; white-space: nowrap; }
 .legend-note { display: block; margin-top: 0.2rem; }
 
@@ -552,7 +648,8 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
 .dot-benchmark { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.2; }
 .chart svg .label-benchmark { fill: var(--ink-2); }
 
-/* Statement: the month said in sentences, as a climate statement would, with its figures set apart. */
+/* Statement: the brief's headline in one sentence at a modest size, its figures set apart by weight, and the rest
+   folded behind "More": the tables and charts carry the numbers. */
 
 .hero {
   display: grid;
@@ -564,18 +661,30 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
 .statement { transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1); }
 .statement.settle { opacity: 0.15; transition: none; }
 .statement p {
-  margin: 0 0 0.7rem;
-  max-width: 52ch;
-  font-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.25rem);
-  line-height: 1.45;
+  margin: 0 0 0.55rem;
+  max-width: 68ch;
+  font-size: var(--size-2);
+  line-height: 1.5;
   color: var(--ink-2);
   text-wrap: pretty;
 }
 .statement p:first-child {
-  max-width: 40ch;
-  font-size: clamp(1.3rem, 1.05rem + 1.1vw, 1.95rem);
-  line-height: 1.28;
+  max-width: 60ch;
+  font-size: var(--size-3);
+  line-height: 1.42;
   color: var(--ink);
+}
+/* Progressive disclosure: a brief's later paragraphs, a long lede past two lines and a section's notes wait behind a
+   small link, so the numbers lead. The Overview keeps its own one-page layout. */
+.fold-x { display: none !important; }
+.clamp-2:not([hidden]) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.fold-toggle { margin: -0.6rem 0 0.9rem; font-size: var(--size-0); color: var(--ink-2); }
+.statement .fold-toggle { display: inline-block; margin: 0; }
+.notes-toggle { display: inline-block; margin: 0.5rem 0 0; font-size: var(--size-0); color: var(--ink-2); }
+.fold-toggle::after, .notes-toggle::after { content: " \25BE"; text-decoration: none; display: inline-block; margin-left: 0.15rem; transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+.fold-toggle[aria-expanded="true"]::after, .notes-toggle[aria-expanded="true"]::after { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .fold-toggle::after, .notes-toggle::after { transition: none; }
 }
 .statement .fig { font-family: var(--display); font-weight: 600; color: var(--ink); white-space: nowrap; }
 .statement .fig.ahead { color: var(--ahead); }
@@ -616,7 +725,16 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
 }
 .provisional[hidden] { display: none; }
 .provisional p { margin: 0; max-width: 95ch; }
+.estimate-list { margin: 0; padding-left: 1.1rem; max-width: 95ch; color: var(--ink-2); font-size: var(--size-1); line-height: 1.45; }
+.estimate-list li { margin: 0 0 0.4rem; }
+.estimate-list strong { color: var(--ink); font-weight: 600; }
 .provisional p + p { margin-top: 0.3rem; }
+/* Inside a statement, a note that qualifies the sentences after it (provisional alpha on the MCRF tabs), in the
+   "As at" note's form, so the statement's first sentence stays its headline. */
+.statement .stmt-note { margin: 0 0 0.7rem; padding: 0.45rem 0; }
+.statement .stmt-note p,
+.statement .stmt-note p:first-child { margin: 0; max-width: 95ch; color: var(--ink-2); font-size: var(--size-1); line-height: 1.45; }
+.stmt-note .lim-mark { margin-left: 0; }
 .prov-label {
   margin-right: 0.5em;
   font-family: var(--display);
@@ -766,6 +884,7 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
 
 .print-only { display: none; }
 .narrow-only { display: none; }
+.mast-src { display: none; }
 
 /* Tabs, in the navy bar: the chosen tab takes white bold text over a VFMC blue rule along the bar's foot. A hidden
    bold copy of each label reserves its width, as in the segmented controls. */
@@ -804,9 +923,28 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
 .tabs [role="tab"]:hover { color: var(--on-navy); border-bottom-color: rgba(255, 255, 255, 0.35); }
 .tabs [role="tab"][aria-selected="true"] { color: var(--on-navy); font-weight: 700; border-bottom-color: var(--blue); }
 .tabs [role="tab"]:focus-visible { outline-offset: -2px; }
+/* The framework's three tabs carry a small "MCRF" above their names, which groups them without widening the strip.
+   It sits in the room the tab keeps above its label, so the bar keeps its height. */
+.tabs [role="tab"] { position: relative; white-space: nowrap; }
+.tabs .tab-kicker {
+  position: absolute;
+  top: 0.05rem;
+  left: 0;
+  right: 0;
+  color: var(--on-navy-2);
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-align: center;
+  opacity: 0.8;
+  pointer-events: none;
+}
+.tabs [role="tab"]:hover .tab-kicker,
+.tabs [role="tab"][aria-selected="true"] .tab-kicker { color: var(--on-navy); opacity: 1; }
 
 /* Wide windows take the bar in one row: title, tabs, actions. */
-@media screen and (min-width: 1300px) {
+@media screen and (min-width: 1560px) {
   .masthead {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -815,7 +953,7 @@ h3.sub-head { margin: 2.75rem 0 0; font-size: var(--size-3); font-weight: 600; l
     padding-top: 0;
   }
   .masthead-text { grid-row: 1; grid-column: 1; align-self: center; padding: 0.7rem 0 0.75rem; }
-  .tabs { grid-row: 1; grid-column: 2; overflow-x: auto; scrollbar-width: none; }
+  .tabs { grid-row: 1; grid-column: 2; overflow-x: auto; scrollbar-width: none; gap: clamp(0.9rem, 1.6vw - 0.6rem, 1.6rem); }
   .actions { grid-row: 1; grid-column: 3; align-self: center; flex-wrap: nowrap; }
 }
 .panel[hidden] { display: none; }
@@ -977,6 +1115,8 @@ table.data.scorecard { width: auto; min-width: min(100%, 44rem); }
   text-underline-offset: 0.2em;
 }
 .link-button:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+/* A placeholder that still leads somewhere (an unscored 5) reads in Margin Grey. */
+.link-button.is-muted { color: var(--ink-3); }
 .link-button[aria-pressed="true"],
 .link-button[aria-current="true"] { font-weight: 700; text-decoration-color: var(--blue); text-decoration-thickness: 2px; }
 .mgr-more { margin-top: 0.75rem; font-size: var(--size-1); }
@@ -1064,6 +1204,546 @@ table.data.scorecard { width: auto; min-width: min(100%, 44rem); }
 #mgr-paths-chart .plot,
 #mgr-story-chart .plot { cursor: crosshair; }
 
+/* ---------- Manager limits and team limits ---------- */
+
+/* Use of a limit: a navy bar on a pale track, Watch Amber from the share that calls for an assessment and Behind Red
+   over the limit. A Watch Amber tick marks that share, a navy rule the limit, and a dashed Graphite rule the limit a
+   score moves it to. The shapes beside the words say the same: an amber ring to assess, a red diamond over. */
+.ub-track { fill: var(--hair-2); }
+.ub-fill { fill: var(--ink); }
+.ub-fill.ub-amber { fill: var(--watch); }
+.ub-fill.ub-over { fill: var(--behind-bar); }
+.ub-amber { stroke: var(--watch); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.ub-limit { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.ub-adj { stroke: var(--ink-2); stroke-width: 1.25; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+.ub-seg { stroke: var(--paper); stroke-width: 0.75; vector-effect: non-scaling-stroke; }
+.ub-direct { fill: var(--ink); }
+.ub-deriv { fill: var(--blue); }
+.ub-issue { fill: var(--mist); }
+.ub-edge { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.ub-edge.ub-amber { stroke: var(--watch); }
+.ub-edge.ub-over { stroke: var(--behind-bar); }
+.lim-swatch { display: inline-block; width: 0.75em; height: 0.75em; margin-right: 0.35em; vertical-align: -0.05em; border-radius: 1px; }
+.lim-swatch.ub-direct { background: var(--ink); }
+.lim-swatch.ub-deriv { background: var(--blue); }
+.lim-swatch.ub-issue { background: var(--mist); }
+.lim-table .bar-cell { width: 16%; min-width: 7.5rem; }
+.lim-status .bar-cell { width: 45%; min-width: 7rem; }
+.bar-cell svg[preserveAspectRatio="none"] { height: 16px; }
+.lim-table td, .lim-status td { white-space: nowrap; }
+/* The assessment under a status reads on two lines at most. */
+.data td.lim-as-cell { min-width: 12.5rem; }
+.data .sub.nw { white-space: nowrap; }
+/* Alpha and tracking error beside the limits: as wide as their figures need, the name column holding its sub-line. */
+table.data.lim-perf { width: auto; min-width: min(100%, 52rem); }
+.lim-perf tbody th[scope="row"] { min-width: 13rem; }
+.lim-perf thead th { white-space: normal; max-width: 7.5rem; vertical-align: bottom; }
+.lim-perf thead th.group-head { max-width: none; }
+/* Each column group (contribution, scaled tracking error, alpha, tracking error) starts a little apart from the last. */
+.lim-perf .grp { padding-left: 1.15rem; }
+/* Return and risk contributions of the largest, as paired bars. */
+.lim-cc { margin: 1.1rem 0 1.4rem; }
+.lim-cc .plot { cursor: default; margin-bottom: 0; }
+.lim-cc .chart-head h4 { margin: 0; font-size: var(--size-1); font-weight: 600; }
+.chart svg .cc-head { fill: var(--ink-2); font-weight: 600; }
+.chart svg .cc-name { fill: var(--ink); font-size: 12px; }
+.chart svg .cc-share { fill: var(--ink-3); }
+.chart svg .cc-fig { fill: var(--ink-2); }
+.chart svg .cc-fig.ahead { fill: var(--ahead); font-weight: 600; }
+.chart svg .cc-fig.behind { fill: var(--behind); font-weight: 600; }
+.chart svg .cc-none { fill: var(--ink-3); }
+.cc-zero { stroke: var(--ink-3); stroke-width: 1; }
+.cc-risk { fill: var(--ink); }
+.cc-band { fill: var(--canvas); }
+.ov-mark.lim-mark { display: inline-block; width: 0.6rem; height: 0.6rem; margin: 0 0.45em 0 0.1em; vertical-align: 0; }
+.lim-state { white-space: nowrap; }
+.data td.behind { color: var(--behind); font-weight: 600; }
+
+/* A figure that explains itself on hover or focus carries a dotted underline. */
+.tipped { cursor: help; text-decoration: underline dotted var(--field-line); text-underline-offset: 0.22em; }
+.tipped:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 1px; }
+.statement .lim-name { color: var(--ink); font-weight: 600; }
+.lim-status td .lim-mark { margin-right: 0.3em; }
+
+/* One group up close: its facts in a row, as on the Managers tab; where its exposure sits beside the what-if scores. */
+.lim-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 2.5rem;
+  margin: 1rem 0 0;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+.lim-facts dt { color: var(--ink-2); font-size: var(--size-0); }
+.lim-facts dd { margin: 0.05rem 0 0; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.lim-facts dd.behind { color: var(--behind); }
+.lim-sub { margin: 2.25rem 0 0.5rem; font-size: var(--size-3); font-weight: 600; line-height: 1.3; }
+.lim-drill-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 1fr);
+  gap: 1.5rem 3rem;
+  align-items: start;
+}
+.lim-drill-grid .lim-sub { margin-top: 1.75rem; }
+.lim-whatif { padding-left: 1.5rem; border-left: 1px solid var(--hair-2); }
+.lim-whatif-lede { margin: 0 0 0.9rem; color: var(--ink-2); font-size: var(--size-1); max-width: 46ch; }
+.lim-slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.25rem;
+  grid-template-areas: "name name" "range out";
+  align-items: center;
+  gap: 0.1rem 0.6rem;
+  margin: 0 0 0.85rem;
+}
+.lim-slider-name { grid-area: name; color: var(--ink-2); font-size: var(--size-1); }
+.lim-slider input { grid-area: range; width: 100%; margin: 0; accent-color: var(--ink); }
+.lim-slider output { grid-area: out; color: var(--ink); font-weight: 600; text-align: right; }
+.lim-whatif-foot { margin: 0.35rem 0 0; font-size: var(--size-1); }
+.data tr.lim-direct th { font-weight: 400; color: var(--ink-2); }
+.data tr.lim-direct td { color: var(--ink-2); }
+.data tr.lim-struct th { font-weight: 400; color: var(--ink-2); padding-left: 1rem; }
+.data tr.lim-more td { padding-top: 0.65rem; font-size: var(--size-1); }
+.data td.wrap, .data th.wrap { white-space: normal; }
+
+/* A figure that opens to what it is made of: a chevron before it, so the digits stay aligned, that turns as it opens.
+   Open, the figure's row and what it is made of sit together on the canvas tint, the rows of its own table beneath. */
+.lim-xbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  margin: -0.1rem -0.25rem;
+  padding: 0.1rem 0.25rem;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.lim-xbtn span { text-decoration: underline; text-decoration-color: var(--field-line); text-underline-offset: 0.2em; }
+.lim-xbtn svg { flex: 0 0 auto; color: var(--ink-3); transition: transform 120ms ease-out; }
+.lim-xbtn:hover { background: var(--hover); }
+.lim-xbtn:hover span { text-decoration-color: currentColor; }
+.lim-xbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.lim-xbtn[aria-expanded="true"] { font-weight: 600; }
+.lim-xbtn[aria-expanded="true"] span { text-decoration-color: var(--blue); text-decoration-thickness: 2px; }
+.lim-xbtn[aria-expanded="true"] svg { color: var(--ink); transform: rotate(90deg); }
+.lim-xbtn.is-nil { color: var(--ink-3); }
+/* A figure button that keeps its cell's tone (ahead or behind), as the Managers tab's figures do. */
+.lim-xbtn.is-tone { color: inherit; }
+/* Implementation and timing's parts, set in beneath it in Graphite: always in the bridge, and in the asset classes
+   table once a class's figure is opened, where they sit with it on the canvas tint. */
+.data tr.mgr-part > th { color: var(--ink-2); }
+.data tr.mgr-part.is-sub > th,
+.data tr.mgr-part.is-sub > td { background: var(--canvas); }
+.data tr.is-open > th,
+.data tr.is-open > td { background: var(--canvas); border-bottom-color: transparent; }
+.data tr.lim-x-row > td { padding: 0 0 1rem; background: var(--canvas); text-align: left; white-space: normal; border-bottom: 1px solid var(--hair); }
+/* Beneath a row it takes the row's width without widening it: its own table scrolls, if it must. */
+.lim-x.is-inline { width: 0; min-width: 100%; padding: 0.1rem 1rem 0 1.5rem; }
+.lim-x-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 1.5rem; }
+.lim-x-title { margin: 0; max-width: 100ch; color: var(--ink-2); font-size: var(--size-1); line-height: 1.45; text-wrap: pretty; }
+.lim-x-title strong { color: var(--ink); font-weight: 600; }
+.lim-x-acts { display: flex; gap: 1.25rem; font-size: var(--size-1); white-space: nowrap; }
+.lim-x .table-wrap { margin-top: 0.55rem; }
+table.lim-xt { font-size: var(--size-0); }
+.data .lim-xt thead th { font-weight: 600; }
+.data .lim-xt tbody th { min-width: 9rem; max-width: 17rem; font-weight: 600; white-space: normal; }
+/* Its words wrap, so the table fits beside its row's at 1366px; figures stay on one line. */
+.lim-xt td.who { min-width: 8rem; max-width: 14rem; white-space: normal; }
+.lim-xt td.kind { min-width: 6rem; white-space: normal; }
+.lim-xt td.und { min-width: 6.5rem; white-space: normal; }
+.lim-xt td.cls { min-width: 8rem; white-space: normal; }
+.lim-xt td.held { min-width: 9rem; max-width: 15rem; white-space: normal; }
+/* The cash held against derivative contracts sits beneath them under its own Graphite head. */
+.data .lim-xt tr.lim-x-subhead th { padding-top: 0.9rem; border-bottom: 1px solid var(--hair); color: var(--ink-2); font-size: var(--size-0); font-weight: 600; }
+.data .lim-xt tr.is-out th,
+.lim-xt tr.is-out td { color: var(--ink-3); }
+.data .lim-xt tr.lim-cash th { font-weight: 400; }
+table.lim-xt tfoot th,
+table.lim-xt tfoot td { border-top: 0; color: var(--ink-2); font-weight: 400; }
+table.lim-xt tfoot tr:first-child th,
+table.lim-xt tfoot tr:first-child td { border-top: 1px solid var(--ink); }
+table.lim-xt tr.total th,
+table.lim-xt tr.total td { border-top: 1px solid var(--ink); color: var(--ink); font-weight: 600; }
+.data table.lim-xt tfoot tr.lim-x-step th,
+.data table.lim-xt tfoot tr.lim-x-step td { color: var(--ink); }
+.data table.lim-xt tfoot tr.lim-x-shown th { color: var(--ink-2); font-weight: 400; white-space: normal; }
+/* Sums above a table of positions: each asset class or type with its count and value, a button that shows its rows
+   alone; the one shown is set semibold over a 2px VFMC Blue underline, as the asset class picker's is. */
+.lim-x-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1.1rem; margin: 0.65rem 0 0; font-size: var(--size-0); }
+.lim-x-sum-label { color: var(--ink-2); font-weight: 600; }
+.lim-x-chip { padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--field-line); text-underline-offset: 0.2em; }
+.lim-x-chip:hover { text-decoration-color: currentColor; }
+.lim-x-chip[aria-pressed="true"] { font-weight: 600; text-decoration-color: var(--blue); text-decoration-thickness: 2px; }
+.lim-x-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lim-x-sum-n,
+.lim-x-sum-v { color: var(--ink-2); font-weight: 400; }
+.lim-x-sum-note { color: var(--ink-3); font-weight: 400; }
+.lim-x-note { margin: 0.5rem 0 0; max-width: 110ch; color: var(--ink-3); font-size: var(--size-0); line-height: 1.45; }
+.lim-x-none { margin: 0.4rem 0 0; color: var(--ink-2); font-size: var(--size-1); }
+/* Beneath a framework table, a link to save it as it reads. */
+.tbl-csv { margin: 0.3rem 0 0; font-size: var(--size-0); text-align: right; }
+@media print {
+  .tbl-csv { display: none; }
+}
+
+/* Risk ex-ante: RiskManager's forecasts and the Tracking Error dashboard's active risk, in the working-report form. */
+.xa-range-row { display: flex; justify-content: flex-end; margin: 1rem 0 0.25rem; }
+.xa-empty { margin: 1.5rem 0; color: var(--ink-3); font-size: var(--size-1); }
+.xa-chosen,
+.xa-chosen-key { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+.xa-bridge-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.xa-bridge-grid > .table-wrap:first-child { max-width: 62rem; }
+.xa-steps .bar-cell { width: 55%; min-width: 10rem; }
+.xa-steps tr.xa-step-sum th,
+.xa-steps tr.xa-step-sum td { color: var(--ink); font-weight: 600; }
+.xa-steps tr.xa-step-ref th,
+.xa-steps tr.xa-step-ref td { border-top: 1px solid var(--hair); color: var(--ink-2); }
+.xa-bar-total { fill: var(--ink); }
+.xa-bar-step { fill: var(--ink-3); }
+.xa-bar-ref { fill: none; stroke: var(--ink-3); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.xa-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.75rem; margin: 0.6rem 0 0.4rem; }
+.xa-find input {
+  font: inherit;
+  font-size: var(--size-1);
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 2px;
+  min-height: 2.25rem;
+  width: 15rem;
+  padding: 0.3rem 0.5rem;
+}
+.xa-find input:hover { border-color: var(--ink-2); }
+.xa-find input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.xa-crumbs { margin: 0.7rem 0 0.25rem; font-size: var(--size-1); color: var(--ink-2); }
+.xa-crumbs [aria-current] { color: var(--ink); font-weight: 600; }
+.xa-sep { margin: 0 0.45rem; color: var(--ink-3); }
+.xa-where .bar-cell { width: 22%; min-width: 8rem; }
+.xa-bm { fill: var(--even); }
+.xa-br { fill: var(--ink); }
+.xa-brn { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; }
+.data tr.xa-rest th,
+.data tr.xa-rest td { color: var(--ink-2); }
+.xa-cellbtn { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.xa-cellbtn:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.xa-cellbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.xa-types-table td.xa-h1 { background: rgba(0, 51, 102, 0.05); }
+.xa-types-table td.xa-h2 { background: rgba(0, 51, 102, 0.1); }
+.xa-types-table td.xa-h3 { background: rgba(0, 51, 102, 0.17); }
+.xa-types-table td.xa-h4 { background: rgba(0, 51, 102, 0.26); color: var(--ink); font-weight: 600; }
+.xa-types-table td.xa-hn { background: var(--canvas); color: var(--ink-2); }
+.xa-types-table { margin-bottom: 1.25rem; }
+.xa-sp { fill: var(--ink); }
+.xa-sb { fill: var(--even); }
+.xa-stress-table .bar-cell { width: 26%; min-width: 8rem; }
+.xa-sub { margin: 2.25rem 0 0.5rem; font-size: var(--size-3); font-weight: 600; line-height: 1.3; }
+.xa-kr .plot { margin-bottom: 0.5rem; }
+.xa-kr svg text { fill: var(--ink-2); font-size: 11px; }
+.xa-teams-table .xa-spark { width: 18%; min-width: 7rem; }
+.xa-chev::before { content: "\203A"; display: inline-block; margin-right: 0.4rem; color: var(--ink-3); transition: transform 120ms ease-out; }
+.xa-chev[aria-expanded="true"]::before { transform: rotate(90deg); }
+.data td.xa-off { color: var(--ink); font-weight: 700; }
+#xa-tetype-table caption { caption-side: top; text-align: left; margin-bottom: 0.4rem; font-weight: 600; color: var(--ink); }
+/* While a date loads, its sections keep their place but show no figures, so nothing reads under the wrong date. */
+#panel-exante.xa-loading section > :not(.section-head):not(h2):not(#xa-note) { visibility: hidden; }
+.xa-note p + p { margin-top: 0.35rem; }
+.xa-hero-main { min-width: 0; }
+/* The brief's key figures need more room than the other tabs' side tables. */
+#xa-brief .hero { grid-template-columns: minmax(0, 1.15fr) minmax(24rem, 1fr); }
+.xa-col { min-width: 0; }
+.xa-col > .legend { margin-top: 0.4rem; }
+/* The decisions the brief points to: a ruled list, each item a line of figures and a link to its section. */
+.xa-att-head { margin: 1.2rem 0 0.3rem; font-size: var(--size-1); font-weight: 600; color: var(--ink); }
+/* Key risks: one line each, name and figures; the sentence behind it opens in place. */
+.xa-att { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--hair-2); }
+.xa-att li { border-bottom: 1px solid var(--hair-2); max-width: 78ch; color: var(--ink-2); font-size: var(--size-1); line-height: 1.5; }
+.xa-att li b { color: var(--ink); }
+.xa-att-row { margin: 0; }
+.xa-att-row > summary {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 1rem;
+  width: auto;
+  padding: 0.42rem 0.35rem 0.42rem 1.4rem;
+  font-size: var(--size-1);
+  text-decoration: none;
+  list-style: none;
+}
+.xa-att-row > summary::-webkit-details-marker { display: none; }
+.xa-att-row > summary::before {
+  content: "";
+  position: absolute;
+  left: 0.35rem;
+  top: 0.8rem;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-right: 1.5px solid var(--ink-2);
+  border-bottom: 1.5px solid var(--ink-2);
+  transform: rotate(-45deg);
+  transition: transform 120ms ease-out;
+}
+.xa-att-row[open] > summary::before { transform: rotate(45deg); top: 0.68rem; }
+.xa-att-row > summary:hover { background: var(--hover); }
+.xa-att-row > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.xa-att-name { min-width: 10.5rem; color: var(--ink); font-weight: 600; }
+.xa-att-key { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.xa-att-key .fig { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.xa-att-key .fig.behind { color: var(--behind); }
+.xa-att-row > p { margin: 0 0 0.6rem 1.4rem; font-size: var(--size-0); }
+.xa-att-row > p .fig { color: var(--ink); font-weight: 600; }
+.xa-recon-d { margin-top: 0.5rem; }
+.xa-recon-d > summary { font-size: var(--size-0); color: var(--ink-2); }
+.xa-att-link { margin-left: 0.2rem; font-size: var(--size-0); }
+.xa-key td.xa-rng { white-space: nowrap; }
+.xa-rng svg { margin-right: 0.35rem; vertical-align: middle; }
+.xa-rng-line { stroke: var(--hair); stroke-width: 2; stroke-linecap: round; }
+.xa-rng-dot { fill: var(--ink); }
+.xa-realised { margin-top: 0.35rem; }
+.xa-recon p { max-width: 72ch; margin: 0.6rem 0 0; color: var(--ink-2); font-size: var(--size-0); line-height: 1.5; }
+.xa-nodetail { fill: var(--canvas); }
+.xa-mark { fill: var(--ink-3); cursor: help; }
+.xa-mark-note { color: var(--ink-3); }
+.xa-line-raw { fill: none; stroke: var(--ink-3); stroke-width: 1.3; stroke-dasharray: 1.5 3; stroke-linecap: round; }
+/* A filter to one kind of risk shows beside the crumbs, and clears with its cross. */
+.xa-chip { display: inline-flex; align-items: center; gap: 0.2rem; margin-left: 0.9rem; padding: 0.05rem 0.1rem 0.05rem 0.55rem; border: 1px solid var(--field-line); border-radius: 2px; color: var(--ink); font-size: var(--size-0); }
+.xa-chip-x { min-width: 1.6rem; min-height: 1.6rem; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
+.xa-chip-x:hover { color: var(--ink); }
+.xa-chip-x:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.xa-from { display: block; margin-bottom: 0.3rem; color: var(--ink-3); font-size: var(--size-0); }
+.xa-step-btn[aria-pressed="true"] { font-weight: 600; text-decoration-color: var(--ink); text-decoration-thickness: 2px; }
+#xa-bridge-table [data-hot] { background: var(--hover); }
+.xa-te-pair { display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: 1.5rem 2.5rem; align-items: start; margin-top: 1.25rem; }
+@media (max-width: 900px) {
+  .xa-te-pair { grid-template-columns: minmax(0, 1fr); }
+}
+.xa-corr summary { padding: 0.3rem 0; color: var(--ink); font-size: var(--size-1); font-weight: 600; cursor: pointer; }
+.xa-corr summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.xa-stale { margin-left: 0.4rem; color: var(--watch); font-weight: 400; }
+.xa-corr-table td { text-align: center; }
+.xa-corr-table td.xa-c1 { background: rgba(0, 51, 102, 0.05); }
+.xa-corr-table td.xa-c2 { background: rgba(0, 51, 102, 0.12); }
+.xa-corr-table td.xa-c3 { background: rgba(0, 51, 102, 0.22); color: var(--ink); font-weight: 600; }
+.xa-corr-table td.xa-cn { background: var(--canvas); color: var(--ink-2); font-style: italic; }
+.xa-teams-table .xa-use { width: 8rem; min-width: 7rem; }
+.xa-stress-pair { margin-top: 1.5rem; }
+.xa-fit { fill: none; stroke: var(--ink-3); stroke-width: 1.2; }
+.xa-fx-pt { fill: var(--paper); stroke: var(--ink); stroke-width: 1.4; }
+.xa-fx-pt.is-best { fill: var(--ink); }
+.xa-held { fill: var(--ink); }
+.xa-saa-mark { fill: var(--benchmark); }
+/* The cash for the derivatives in a crisis: a narrow ruled table under the liquidity sentence. */
+.xa-liq-wrap { max-width: 52rem; margin: 0.6rem 0 1.2rem; }
+.xa-liq-table th.text .sub { max-width: 34rem; white-space: normal; }
+/* How RiskManager models the unlisted classes: a quieter line under the stress tests' sentence. */
+.xa-model { display: block; margin-top: 0.5rem; color: var(--ink-2); font-size: var(--size-0); }
+/* The tab's sections, as a ruled row of links under the brief's figures. */
+.xa-index { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1.1rem; margin: 1.1rem 0 0.3rem; padding: 0.5rem 0; border-top: 1px solid var(--hair-2); border-bottom: 1px solid var(--hair-2); font-size: var(--size-0); }
+.xa-index-head { color: var(--ink-3); font-weight: 600; }
+#xa-fx-plot .grid { stroke: var(--hair-2); stroke-width: 1; }
+#xa-fx-plot .tick { fill: var(--ink-2); font-size: 11px; font-weight: 400; }
+#xa-whatif-table tr.xa-best th,
+#xa-whatif-table tr.xa-best td { color: var(--ink); font-weight: 600; }
+#xa-whatif-table tr.xa-pick th,
+#xa-whatif-table tr.xa-pick td { background: var(--hover); }
+#xa-fx-plot svg { cursor: pointer; }
+.xa-kr-terms { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 0.25rem 0 0.4rem; color: var(--ink-2); font-size: var(--size-0); }
+.xa-kr-hit { fill: transparent; cursor: pointer; }
+.xa-kr-on { fill: var(--hover); }
+.xa-kr-slot:hover .xa-kr-hit { fill: var(--hover); }
+#xa-kr-table { max-width: 36rem; margin-bottom: 1.5rem; }
+.xa-st-ok { color: var(--ink-3); }
+.xa-st-fixed { color: var(--ink-2); font-weight: 600; }
+.xa-st-warn { color: var(--watch); font-weight: 700; }
+#xa-ties-table th.wrap { max-width: 46rem; white-space: normal; }
+@media (prefers-reduced-motion: reduce) {
+  .xa-chev::before { transition: none; }
+}
+@media print {
+  .xa-range-row,
+  .xa-toolbar .xa-find,
+  .xa-kr-terms,
+  .xa-att-link,
+  .xa-index,
+  .xa-chip-x { display: none; }
+  /* On a landscape page the key figures keep their past year's range in view. */
+  #xa-brief .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .xa-key th, .xa-key td { padding-left: 0.3rem; padding-right: 0.3rem; }
+  .xa-key .sub { font-size: 7.5pt; }
+  /* The brief prints on its own page: statement, decisions, key figures and the two charts; each section after it
+     starts a page of its own. */
+  #xa-brief { break-after: page; }
+  #xa-brief .notes { display: none; }
+  #panel-exante section + section { break-before: page; }
+}
+@media print {
+  .lim-x-acts,
+  .lim-xbtn svg { display: none; }
+}
+
+/* The asset class picker: the classes in a row of link buttons, each followed by the marks it holds. */
+.lim-class-pick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.45rem; margin: 0.9rem 0 1.1rem; }
+.lim-sep { color: var(--hair); }
+.lim-pick-marks .lim-mark { margin: 0 0.1em 0 0.2em; }
+
+/* Every asset-class limit at once: a cell for each manager in each class, tinted by its use. */
+.lim-map-lede { margin: 0 0 0.6rem; color: var(--ink-2); font-size: var(--size-1); max-width: 75ch; }
+.lim-map { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lim-map thead th { min-width: 5.25rem; vertical-align: bottom; white-space: normal; font-size: var(--size-0); }
+.lim-map thead th.is-current { color: var(--ink); }
+.lim-map td { padding: 0; border-left: 2px solid var(--paper); border-bottom: 2px solid var(--paper); }
+.lim-map td:last-child { padding-right: 0; }
+.lm-cell {
+  display: block;
+  width: 100%;
+  padding: 0.32rem 0.55rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+.lm-cell:hover, .lm-cell:focus-visible { box-shadow: inset 0 0 0 1.5px var(--ink); outline: none; }
+.lm-low { background: var(--canvas); }
+.lm-mid { background: color-mix(in srgb, var(--mist) 55%, var(--paper)); }
+.lm-amber { background: color-mix(in srgb, var(--watch) 24%, var(--paper)); }
+.lm-over { background: var(--behind-fill); color: var(--behind); font-weight: 600; }
+.lm-none { text-align: center; }
+.lim-map td.is-current { box-shadow: inset 0 -2px 0 var(--blue); }
+
+/* Use of a limit over time: one line for each group or team, the amber share dashed and the limit in Behind Red.
+   Series take navy, the family hues and Margin Grey, never VFMC Blue, which belongs to net alpha; names on white use
+   darker shades of the green, teal and ochre so they read at 4.5:1. */
+.lim-hist { margin-top: 1rem; }
+.lim-hist .plot svg { display: block; overflow: visible; }
+.chart svg .lh-ax { fill: var(--ink-3); }
+.chart svg .lh-limit-t { fill: var(--behind); }
+.lh-grid { stroke: var(--hair-2); stroke-width: 1; }
+.lh-amber { stroke: var(--watch); stroke-width: 1.25; stroke-dasharray: 5 3; }
+.lh-limit { stroke: var(--behind-bar); stroke-width: 1.5; }
+.lh-sel { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+.lh-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lh-pt { fill: var(--paper); stroke-width: 1.5; }
+.lh-pt.is-current { stroke-width: 2.25; }
+path.lh-s0, circle.lh-s0 { stroke: var(--ink); }
+path.lh-s1, circle.lh-s1 { stroke: var(--fam-equities); }
+path.lh-s2, circle.lh-s2 { stroke: var(--fam-real); }
+path.lh-s3, circle.lh-s3 { stroke: var(--fam-alternatives); }
+path.lh-s4, circle.lh-s4 { stroke: var(--fam-defensive); }
+path.lh-s5, circle.lh-s5 { stroke: var(--ink-3); }
+.chart svg .lh-name { font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 3px; stroke-linejoin: round; }
+.chart svg text.lh-s0 { fill: var(--ink); }
+.chart svg text.lh-s1 { fill: #2a6d85; }
+.chart svg text.lh-s2 { fill: #3f7745; }
+.chart svg text.lh-s3 { fill: var(--fam-alternatives); }
+.chart svg text.lh-s4 { fill: #7a5f10; }
+.chart svg text.lh-s5 { fill: var(--ink-2); }
+
+/* How the exposures add up: who holds FUM beside whose money it is, then by class. */
+.lim-recon-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 1.25rem 4rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+.lim-recon-grid > .table-wrap { margin-top: 0; }
+#lim-recon .data caption { color: var(--ink); font-size: var(--size-2); font-weight: 600; }
+#lim-recon-classes { margin-top: 1.5rem; }
+.lim-needs th.wrap { min-width: 13rem; max-width: 18rem; }
+.lim-needs td.wrap { min-width: 16rem; max-width: 34rem; }
+.lim-suggest { margin: 0.3rem 0 0; padding-left: 1.2rem; color: var(--ink-2); }
+
+/* Teams: the measure that sets a team's use is semibold. */
+.lim-bind { color: var(--ink); font-weight: 600; }
+#team-out-table thead th { white-space: nowrap; }
+
+/* Qualitative assessments. A group's assessments are a ruled list of disclosures, one for each manager and asset
+   class: the class, the manager, the score in Raleway, when it was made and when its annual review falls due. Open,
+   each gives its considerations, scores and commentary, with any versions it replaced set in beneath a Faint Rule. The
+   chevron turns a quarter as it opens, as the league's does. */
+.lim-as { margin-top: 0; border-top: 1px solid var(--hair-2); }
+.lim-as:last-of-type { border-bottom: 1px solid var(--hair-2); }
+.lim-as > summary {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 1.75rem;
+  width: auto;
+  padding: 0.6rem 0.35rem 0.6rem 1.65rem;
+  font-size: var(--size-2);
+  text-decoration: none;
+  cursor: pointer;
+  list-style: none;
+}
+.lim-as > summary:hover { text-decoration: none; }
+/* The criteria read in full: none of the folds' scrolling box or sticky head. */
+.lim-as .table-wrap { max-height: none; overflow-y: visible; }
+.lim-as table.data { width: 100%; }
+.lim-as thead th { position: static; }
+.lim-as > summary::-webkit-details-marker { display: none; }
+.lim-as > summary::before {
+  content: "";
+  position: absolute;
+  left: 0.45rem;
+  top: 1rem;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-right: 1.5px solid var(--ink-2);
+  border-bottom: 1.5px solid var(--ink-2);
+  transform: rotate(-45deg);
+  transition: transform 120ms ease-out;
+}
+.lim-as[open] > summary::before { transform: rotate(45deg); top: 0.85rem; }
+.lim-as > summary:hover { background: var(--hover); }
+.lim-as > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lim-as-what { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.75rem; min-width: min(100%, 24rem); }
+.lim-as-cls { min-width: 9.5rem; color: var(--ink-2); font-size: var(--size-1); }
+.lim-as-who { color: var(--ink); font-weight: 600; }
+.lim-as-score { color: var(--ink-2); font-size: var(--size-1); white-space: nowrap; }
+.lim-as-score .fig { font-family: var(--display); font-size: var(--size-3); font-weight: 700; color: var(--ink); }
+.lim-as-when, .lim-as-due { color: var(--ink-2); font-size: var(--size-1); white-space: nowrap; }
+.lim-as.is-later > summary .lim-as-due { color: var(--ink-3); }
+.lim-as-meta, .lim-as-src, .lim-as-old, .lim-as > .table-wrap { margin-left: 1.65rem; }
+.lim-as-meta { margin-top: 0.15rem; margin-bottom: 0.6rem; max-width: 96ch; color: var(--ink-2); font-size: var(--size-1); }
+.lim-as > .table-wrap, .lim-as-prev > .table-wrap { margin-top: 0; }
+.lim-as-src { margin-top: 0.45rem; margin-bottom: 0.95rem; max-width: 96ch; color: var(--ink-3); font-size: var(--size-0); }
+.lim-as-old { margin-bottom: 0.95rem; padding-left: 1rem; border-left: 1px solid var(--hair-2); }
+.lim-as-oldhead { margin: 0.35rem 0 0.15rem; color: var(--ink-3); font-size: var(--size-0); }
+.lim-as-prev > summary { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+.lim-as-prev .lim-as-meta, .lim-as-prev .lim-as-src, .lim-as-prev > .table-wrap { margin-left: 1.65rem; }
+.lim-as-lead { margin: 0 0 0.8rem; max-width: 96ch; color: var(--ink-2); }
+.lim-as-none { margin: 0; color: var(--ink-2); }
+.lim-crit th[scope="row"] { min-width: 12rem; max-width: 17rem; font-weight: 400; }
+.lim-crit td.wrap { min-width: 22rem; max-width: 62rem; }
+.lim-crit-score { white-space: nowrap; }
+.lim-crit-score .sb { margin-left: 0.45rem; vertical-align: 1px; }
+.lim-crit-score .lim-mark { margin-right: 0.3em; }
+.lim-crit td.lim-crit-note { min-width: 10rem; max-width: 17rem; color: var(--ink-3); font-size: var(--size-0); }
+.sb-track { fill: var(--hair-2); }
+.sb-fill { fill: var(--ink); }
+.sb-mid { stroke: var(--ink-3); stroke-width: 1; }
+.lim-register tr.lim-old th, .lim-register tr.lim-old td { color: var(--ink-3); }
+.lim-register td .sub { white-space: nowrap; }
+.lim-register td.lim-reg-src { min-width: 14rem; max-width: 22rem; font-size: var(--size-1); }
+.lim-as-check { margin: 0.15rem 0 0.6rem 1.65rem; max-width: 96ch; padding: 0.45rem 0.7rem; border-left: 3px solid var(--watch); background: var(--canvas); color: var(--ink-2); font-size: var(--size-1); }
+.lim-as-check strong { color: var(--ink); font-weight: 600; }
+.lim-matrix th[scope="row"] { min-width: 13rem; max-width: 18rem; font-weight: 400; white-space: normal; }
+#lim-register-legend .key { white-space: normal; }
+.lim-matrix thead th { min-width: 4.6rem; max-width: 7rem; white-space: normal; vertical-align: bottom; }
+.lim-matrix td { text-align: center; font-variant-numeric: tabular-nums; }
+.lim-matrix td.lim-mx-hi { background: color-mix(in srgb, var(--blue) 16%, transparent); }
+.lim-matrix td.lim-mx-mid { background: color-mix(in srgb, var(--blue) 6%, transparent); }
+.lim-matrix td.lim-mx-lo { background: color-mix(in srgb, var(--watch) 22%, transparent); }
+.lim-matrix td.lim-mx-none { color: var(--ink-3); }
+#lim-matrix-heading { margin-top: 1.4rem; }
+
 /* ---------- Overview: the one-page front sheet ---------- */
 
 /* White panels on a pale canvas, hairlines inside, no shadows. The long-form checks and method stay with the Returns
@@ -1119,6 +1799,8 @@ body[data-tab="overview"] :is(#checks, #method, .footer) { display: none; }
   font-weight: 700;
   line-height: 1.25;
 }
+/* Ben asked for the attribution panel's title in italic. */
+#ov-attr-heading { font-style: italic; }
 .ov-more {
   margin-left: auto;
   color: var(--ink-2);
@@ -1227,10 +1909,10 @@ body[data-tab="overview"] :is(#checks, #method, .footer) { display: none; }
   .ov .ov-score :is(th, td):last-child { padding-right: 0; }
 }
 
-/* Four tiles: each a figure, its line over time and one line of context, opening the tab behind it. */
+/* Five tiles: each a figure, its line over time and one line of context, opening the tab behind it. */
 .ov-tiles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.75rem;
 }
 a.ov-tile {
@@ -1275,6 +1957,9 @@ a.ov-tile:hover .ov-tile-go { color: var(--ink); }
   white-space: nowrap;
 }
 .ov-tile-fig small { margin-left: 0.15em; font-size: 0.55em; }
+/* The manager limits tile's figure carries the limit's mark: a red diamond over it, an amber ring from the share that
+   calls for an assessment. */
+.ov-tile-fig .lim-mark { margin: 0 0.3em 0 0; vertical-align: 0.18em; }
 .ov-tile-spark { grid-area: spark; min-width: 0; height: 34px; }
 .ov-tile-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .ov-tile-note {
@@ -1287,6 +1972,18 @@ a.ov-tile:hover .ov-tile-go { color: var(--ink); }
   color: var(--ink-2);
   font-size: var(--size-0);
   line-height: 1.35;
+}
+/* A note in two lines keeps each to its line, so the second (the official figure) is never cut away. */
+.ov-tile-note.is-lines { display: block; -webkit-line-clamp: none; line-clamp: none; }
+.ov-tile-line { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Under 1600 pixels wide, where the page scrolls anyway, the notes wrap rather than being cut. */
+@media screen and (max-width: 1599px) {
+  .ov-tile-note { display: block; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+  .ov-tile-line { white-space: normal; }
+}
+/* The Overview's as-at line keeps to one line on screen; the whole of it is on hover, and on paper. */
+@media screen {
+  body[data-tab="overview"] #asat-line { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
 
 .ov-attr-table .bar-cell { width: 48%; min-width: 7rem; }
@@ -1310,6 +2007,11 @@ a.ov-tile:hover .ov-tile-go { color: var(--ink); }
 a.drill-name { color: inherit; text-decoration: underline; text-decoration-color: var(--ink-3, currentColor); text-underline-offset: 2px; }
 a.drill-name:hover { text-decoration-color: currentColor; }
 #class-drill-table th.text .muted { color: var(--ink-2); font-weight: 400; }
+
+/* Client Returns Forecast: the client returns dashboard in a frame that grows to fit it. The FCIM checks and method
+   belong to the other tabs; the page inside has its own. */
+.cf-frame { display: block; width: 100%; min-height: 40rem; border: 0; border-top: 1px solid var(--hair-2); }
+body[data-tab="client-forecast"] :is(#checks, #method) { display: none; }
 .ov-foot { margin: 0.4rem 0 0; color: var(--ink-2); font-size: var(--size-0); line-height: 1.4; }
 
 /* The rail: three decisions on VFMC navy, then the watch list and where the figures come from. */
@@ -1351,6 +2053,8 @@ a.drill-name:hover { text-decoration-color: currentColor; }
   line-height: 1.1;
 }
 .ov-dec-title { margin: 0; color: var(--on-navy); font-size: var(--size-1); font-weight: 600; line-height: 1.35; }
+/* A hold runs its reason on after its title, at the weight of the figures beneath a decision. */
+.ov-dec-holdwhy { color: var(--on-navy-2); font-size: var(--size-0); font-weight: 400; }
 .ov-dec-title a { color: inherit; text-decoration: none; }
 .ov-dec-title a:hover { text-decoration: underline; }
 .ov-dec-worth { margin: 0.2rem 0 0; color: var(--on-navy-2); font-size: var(--size-0); line-height: 1.4; }
@@ -1435,6 +2139,7 @@ a.drill-name:hover { text-decoration-color: currentColor; }
 
 /* The page's one motion: a panel reached from the Overview flashes its outline once. */
 main [id] { scroll-margin-top: 0.75rem; }
+.lim-as { scroll-margin-top: 0.75rem; }
 .flash {
   outline: 2px solid transparent;
   outline-offset: 6px;
@@ -1451,6 +2156,8 @@ main [id] { scroll-margin-top: 0.75rem; }
 .spark-dot { fill: var(--ink); }
 .spark-dot.gross { fill: var(--ink-3); }
 .spark-ref { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 2; }
+.spark-limit { stroke: var(--behind-bar); stroke-width: 1; }
+.spark-amber { stroke: var(--watch); stroke-width: 1; stroke-dasharray: 3 2; }
 .spark-wedge { fill: var(--hair-2); }
 .bullet-track { fill: var(--hair-2); }
 .bullet-ahead { fill: var(--ahead-bar); }
@@ -1475,9 +2182,9 @@ main [id] { scroll-margin-top: 0.75rem; }
 
 /* A short wide window, such as a maximised browser on a 1080p screen: the same page, set tighter so it still fits
    without scrolling. The roomier setting needs about 1040px, so it is kept for a full 1080px screen. */
-@media screen and (min-width: 1280px) and (max-height: 1079px) {
+@media screen and (min-width: 1280px) and (max-height: 1080px) {
   .masthead-text { padding-top: 0.45rem; padding-bottom: 0.5rem; }
-  .tabs [role="tab"] { min-height: 2.3rem; padding-bottom: 0.4rem; }
+  .tabs [role="tab"] { min-height: 2.4rem; padding-bottom: 0.4rem; }
   .context { padding-top: 0.3rem; }
   .ov,
   .ov-main,
@@ -1499,6 +2206,15 @@ main [id] { scroll-margin-top: 0.75rem; }
   .ov-decisions li { padding: 0.3rem 0; }
   .ov-watch-list li { padding: 0.2rem 0; }
   :is(.ov-dec-worth, .ov-dec-meta, .ov-decide .ov-foot, .ov-watch-list li) { line-height: 1.35; }
+}
+/* A maximised browser on a 1080-line screen leaves about 930 to 960 lines: rows and lists close up a little more. */
+@media screen and (min-width: 1280px) and (max-height: 960px) {
+  .ov .data th,
+  .ov .data td { padding-top: 0.1rem; padding-bottom: 0.1rem; }
+  .ov .ov-attr-table td.bar-cell { padding-block: 0.08rem; }
+  .ov-tile-spark { height: 22px; }
+  .ov-watch-list li { padding: 0.08rem 0; }
+  .ov-decisions li { padding: 0.25rem 0; }
 }
 
 /* Narrower windows: the rail moves under the panels, then the panels stack. None of this applies while the script
@@ -1555,6 +2271,8 @@ main [id] { scroll-margin-top: 0.75rem; }
 
 @media screen and (max-width: 960px) {
   .hero, .pair, #mgr-brief .hero { grid-template-columns: minmax(0, 1fr); }
+  .lim-drill-grid, .lim-recon-grid { grid-template-columns: minmax(0, 1fr); }
+  .lim-whatif { padding-left: 0; border-left: 0; }
 }
 
 @media (max-width: 720px) {
@@ -1595,6 +2313,7 @@ main [id] { scroll-margin-top: 0.75rem; }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
+  .lim-as > summary::before { transition: none !important; }
   .flash { animation: none; }
 }
 
@@ -1602,7 +2321,7 @@ main [id] { scroll-margin-top: 0.75rem; }
   @page { size: A4 landscape; margin: 12mm; }
   :root { --paper: #ffffff; }
   body { font-size: 10pt; }
-  .actions, .skip, .segmented, .control, .screen-only, details.print-skip, details.fold > summary, .flags-now, .tabs { display: none !important; }
+  .actions, .skip, .segmented, .control, .screen-only, details.print-skip, details.fold > summary, .flags-now, .tabs, .ov-refresh, .refresh-status { display: none !important; }
   .print-only { display: inline; }
   .masthead { padding-top: 0; }
   section { margin-top: 1.5rem; break-inside: auto; }
@@ -1614,8 +2333,8 @@ main [id] { scroll-margin-top: 0.75rem; }
   #mgr-windows-table, #mgr-bridge-table, #mgr-rank-up, #mgr-rank-down, #mgr-drill-windows, #mgr-drill-funds { break-inside: avoid; }
   .table-wrap { overflow: visible; }
   .chart .plot { margin-bottom: 1rem; }
-  .statement p:first-child { font-size: 15pt; }
-  .statement p { font-size: 11pt; }
+  .statement p:first-child { font-size: 12.5pt; }
+  .statement p { font-size: 10.5pt; }
   .record .plot, .bar-cell svg, .chart .plot svg, .legend svg, .prov-label svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #year, #classes, #rolling { break-before: page; }
   #risk-sources, #risk-classes, #risk-corr, #risk-drawdowns, #risk-scorecard { break-before: page; }
@@ -1627,8 +2346,9 @@ main [id] { scroll-margin-top: 0.75rem; }
   #risk-tie-table thead { position: static; }
   a { text-decoration: none; }
   /* The Overview prints as one A4 landscape sheet: the desktop layout at a laptop's width, set tight, on white.
-     The script draws its figures at the width they print at; OV_PRINT_ZOOM in app.js matches the zoom here. */
-  body[data-tab="overview"] { zoom: 0.72; background: #ffffff; }
+     The script draws its figures at the width they print at and sets the zoom: OV_PRINT_ZOOM in app.js, or less
+     when a month's wording would run onto a second page. */
+  body[data-tab="overview"] { zoom: var(--ov-print-zoom, 0.72); background: #ffffff; }
   /* Chrome keeps a box's bottom padding on the page with its content, so the sheet's padding would push the
      whole Overview, which does not break, onto a second page. */
   body[data-tab="overview"] main { padding-bottom: 0; }
@@ -1636,7 +2356,13 @@ main [id] { scroll-margin-top: 0.75rem; }
   body[data-tab="overview"] .context { flex-wrap: nowrap; padding-top: 0.35rem; }
   body[data-tab="overview"] .asat { flex: 1 1 auto; line-height: 1.35; }
   .ov-more, .ov-tip, .ov .readout { display: none !important; }
+  /* On paper the Overview's sources line sits at the right of the title bar, where the buttons are on screen, so the
+     rail is shorter and the sheet prints larger. */
+  body[data-tab="overview"] .mast-src { display: block; flex: 1 1 0; min-width: 14rem; margin: 0; color: inherit; font-size: var(--size-0); line-height: 1.3; text-align: right; }
+  body[data-tab="overview"] .ov-sources { display: none; }
   .ov .legend .ov-legend-text.print-only { display: block; }
+  /* The fee key follows the keys on their line, so the legend takes a line less on paper. */
+  .ov .legend .ov-legend-text:not(.print-only) { display: inline; margin-top: 0; }
   .ov { margin-top: 0.45rem; }
   .ov,
   .ov-main,
@@ -1651,8 +2377,11 @@ main [id] { scroll-margin-top: 0.75rem; }
   .ov .statement.ov-statement { margin-top: 0.4rem; padding-top: 0.35rem; }
   a.ov-tile { padding: 0.4rem 0.65rem 0.45rem; }
   .ov-tile-spark { height: 26px; }
-  .ov-decide { padding: 0.5rem 0.75rem 0.55rem; }
-  .ov-decisions li { padding: 0.4rem 0; }
-  .ov-watch-list li { padding: 0.25rem 0; }
+  /* Paper has no tooltip to finish a clipped note, so each prints in full. */
+  .ov-tile-note { display: block; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+  .ov-tile-line { white-space: normal; }
+  .ov-decide { padding: 0.45rem 0.75rem 0.5rem; }
+  .ov-decisions li { padding: 0.2rem 0; }
+  .ov-watch-list li { padding: 0.08rem 0; }
   .ov svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

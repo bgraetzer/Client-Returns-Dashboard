@@ -160,7 +160,7 @@ test("the statement ranks a month in the top or bottom tenth of the record, once
   d.provisional = [{ month: months[29], asof: "2026-06-12", complete: false, share: 0.4, days: 9 }];
   assert.equal(C.statement(d, "509", 29).sentences.length, 1, "a part month is not ranked against whole ones");
   d.provisional[0].complete = true;
-  assert.match(last(29), /^It is the 2nd lowest/);
+  assert.equal(C.statement(d, "509", 29).sentences.length, 1, "nor is a whole provisional month, an estimate");
   assert.deepEqual([1, 2, 3, 11, 12, 22, 103].map(C.ordinal), ["1st", "2nd", "3rd", "11th", "12th", "22nd", "103rd"]);
 });
 
@@ -197,6 +197,12 @@ test("refreshed data: attribution adds up to official net alpha every month and 
     const basis = d.bases[key];
     for (let i = first; i < d.months.length; i++) {
       const a = C.attribution(basis, "month", i);
+      if (C.provisionalOf(d, d.months[i])?.incomplete) {
+        assert.equal(a, null, `${key} ${d.months[i]} incomplete attribution`);
+        assert.equal(basis.total.r[i], null);
+        assert.equal(basis.total.b[i], null);
+        continue;
+      }
       assert.ok(a, `${key} ${d.months[i]} month attribution`);
       assert.ok(Math.abs(a.gap) < 2e-5, `${key} ${d.months[i]} month gap ${a.gap}`);
       for (const p of ["fytd", "1y"]) {

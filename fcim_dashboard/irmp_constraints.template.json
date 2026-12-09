@@ -27,9 +27,10 @@
     "VMIA": [{"from": null, "label": "SAA", "saa": {"AE": null, "IE": null, "PT": null, "IN": null, "HF": null, "PC": null, "ED": null, "IB": null, "AB": null, "UB": null, "CH": null, "OP": null}}],
     "VWA": [{"from": null, "label": "SAA", "saa": {"AE": null, "IE": null, "PT": null, "IN": null, "HF": null, "PC": null, "ED": null, "IB": null, "AB": null, "UB": null, "CH": null, "OP": null}}]
   },
-  "_cma": "Capital market assumptions: each asset's expected return and volatility, their correlations as a lower triangle (row k has k + 1 figures, ending with 1, in the order of 'keys'), and how each dashboard asset class maps to them. A class can blend several assets, such as \"IE\": {\"DME\": 0.8, \"EME\": 0.2}; the weights add up to 1.",
+  "_cma": "Capital market assumptions: each asset's expected return and volatility, their correlations as a lower triangle (row k has k + 1 figures, ending with 1, in the order of 'keys'), and how each dashboard asset class maps to them. A class can blend several assets, such as \"IE\": {\"DME\": 0.8, \"EME\": 0.2}; the weights add up to 1. 'currency' optionally names the asset for foreign currency against the Australian dollar (an asset called FX is used if it is left null); the Risk ex-ante tab adds it at the SAA benchmark's currency exposure when it checks the SAA's volatility.",
   "cma": {
     "horizon": null,
+    "currency": null,
     "assets": {
       "Cash": {"return": null, "vol": null},
       "AEQ": {"return": null, "vol": null},

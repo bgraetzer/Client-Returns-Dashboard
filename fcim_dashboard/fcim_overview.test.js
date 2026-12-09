@@ -137,6 +137,46 @@ test("the watch list puts limits first, then what to watch, then notes, and keep
   assert.deepEqual(O.watchList({}), []);
 });
 
+test("manager limits join the watch list: over is acted on, several of a kind share a line, and managers costing value are watched", () => {
+  const limits = {
+    amber: 70,
+    wop: [
+      { name: "Alpha Group", use: 104, status: "over", assessed: false, overdue: false, pick: 2 },
+      { name: "Beta Group", use: 98, status: "amber", assessed: true, overdue: true, pick: 5 },
+    ],
+    cls: [
+      { name: "Gamma", use: 90, status: "amber", assessed: false, overdue: false, pick: 7, cls: "PC", clsName: "Private credit" },
+      { name: "Delta", use: 81, status: "amber", assessed: true, overdue: false, pick: 8, cls: "AE", clsName: "Australian equities" },
+      { name: "Epsilon", use: 76, status: "amber", assessed: false, overdue: false, pick: 9, cls: "PT", clsName: "Property" },
+    ],
+    teams: [],
+  };
+  const list = O.watchList({ limits, managers: [{ name: "Zeta", net: -1.2 }] });
+  assert.deepEqual(list.map((x) => [x.key, x.level]), [["lim-wop-2", "act"], ["lim-wop-5", "watch"], ["lim-cls-amber", "watch"], ["mgr-Zeta", "watch"]]);
+  // One limit names its manager and links to it; the figure over the limit is red.
+  assert.match(words(list[0]), /^Alpha Group is at 104% of its whole-of-portfolio limit, with no qualitative assessment on file\.$/);
+  assert.deepEqual([list[0].tab, list[0].drill, list[0].set], ["mcrf-wop", "lim-drill", "limPick=2"]);
+  assert.equal(list[0].parts[1].tone, "behind");
+  assert.match(words(list[1]), /its qualitative assessment is past the annual review\.$/);
+  // Several asset-class limits share one line, led by the most used, and open its class.
+  assert.equal(words(list[2]), "Three asset-class limits are at 70% or more, led by Gamma at 90% in private credit; two have no assessment on file.");
+  assert.deepEqual([list[2].drill, list[2].set], ["lim-classes", "limCls=PC"]);
+  assert.match(words(list[3]), /^Zeta is costing value: −1\.20pp a year/);
+  // A group another Count would put over its limit is a note, after what needs a look.
+  const flips = O.watchList({ limits: { ...limits, flips: [{ as: "With cash counted", name: "Theta", use: 110, status: "over", pick: 4 }] } });
+  const flip = flips.find((x) => x.key === "lim-flip-4");
+  assert.equal(flip.level, "note");
+  assert.equal(words(flip), "With cash counted, Theta would be over its whole-of-portfolio limit, at 110%.");
+  // A group already on a limit's line carries its figure there instead, so the note is not repeated.
+  const own = O.watchList({ limits: { ...limits, flips: [{ as: "With cash counted", name: "Beta Group", use: 112, status: "over", pick: 5 }] } });
+  assert.ok(!own.some((x) => x.key === "lim-flip-5"));
+  assert.equal(words(own.find((x) => x.key === "lim-wop-5")), "Beta Group is at 98% of its whole-of-portfolio limit (112% with cash counted); its qualitative assessment is past the annual review.");
+  // Assessments past their annual review are watched, with how many still raise a limit.
+  const late = O.watchList({ limits: { amber: 70, overdue: { n: 8, oldest: "November 2024", raise: 5 } } });
+  assert.deepEqual(late.map((x) => [x.key, x.level, x.tab, x.drill]), [["lim-overdue", "watch", "mcrf-ac", "lim-register"]]);
+  assert.equal(words(late[0]), "Eight qualitative assessments are past the annual review, the longest since November 2024; five of them still raise limits.");
+});
+
 test("a class measured partly against inflation or cash plus a margin is not laid at its managers' door", () => {
   const verdict = { word: "No alpha before fees", tone: "behind" };
   const rows = [
@@ -168,6 +208,9 @@ test("in a provisional month the target is judged on official figures, with the 
   assert.match(words(met[0]), /; the official figure meets the IRMP's 1\.00pp target\.$/);
   // Outside a provisional month the official figure is the month's own, so it changes nothing.
   assert.equal(O.watchList({ kpis: kpis.slice(0, 1), official3y })[0].level, "act");
+  // The ratio needed and achieved come from the official 3 years too, where those are judged.
+  const own = O.watchList({ kpis, provisional, official3y: { ...official3y, te: 2.5, ir: 0.2 } });
+  assert.match(words(own[0]), /information ratio of 0\.40 at 2\.50% tracking error, about 2 times the 0\.20 achieved: /);
 });
 
 // Twenty months from July 2023, the last provisional: private credit, unlisted, far below its record and most of the

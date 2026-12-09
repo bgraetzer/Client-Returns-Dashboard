@@ -82,6 +82,9 @@ def provisional(spans: list[dict], bt: list[dict], acc: dict) -> dict | None:
     for s in spans:
         text = (f"{label(s['month'])} is provisional: State Street's daily figures to {_day(s['asof'])}"
                 + (" (the whole month)" if s["complete"] else f" ({s['days']} business days so far)") + ".")
+        if s.get("incomplete"):
+            text += (" Required fund aggregates are missing; whole-fund figures and attribution are unavailable. "
+                    "Only individual holdings available on the stated date are estimated.")
         mended = s.get("mended") or {}
         if mended:
             days = sorted({d for v in mended.values() for d in v})
