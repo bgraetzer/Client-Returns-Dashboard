@@ -123,7 +123,7 @@ if (-not $NoBrowser) {
     $query = ""
     if (-not $pulled -and -not (Test-Path (Join-Path $here "data\refresh.log"))) {
         $query = "?update=1"
-        Write-Host "This computer hasn't pulled the MCRF tree or RiskManager's forecasts yet, so the page starts Update data by itself. The first takes about 25 minutes; the page reloads with every tab when it is done." -ForegroundColor Yellow
+        Write-Host "This computer hasn't pulled the MCRF tree or RiskManager's forecasts yet, so the page starts Update data by itself. The first takes 45 minutes or so; the page reloads with every tab when it is done." -ForegroundColor Yellow
     }
     Start-Process "$url$query"
 }
