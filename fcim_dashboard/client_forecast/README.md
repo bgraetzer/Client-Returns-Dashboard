@@ -1,17 +1,16 @@
 # Client returns forecast (Vault returns dashboard)
 
-This dashboard is the **Client Returns Forecast** tab of the FCIM + VIF returns dashboard (`../index.html#client-forecast`), which shows it in a frame. It still works on its own page too. It moved here from the repository's `vault_dashboard` folder; its data check reads `../../client_data.json`.
+This dashboard is the **Client Returns Forecast** tab of the FCIM + VIF returns dashboard (`../index.html#client-forecast`), which shows it in a frame. It still works on its own page too. It used to be a separate dashboard (`vault_dashboard`), and before it the repository held a manually maintained client returns dashboard (`dashboard.html`), now retired; that dashboard's data, `client_data.json`, is kept in this folder for the data check.
 
 A separate dashboard that shows each client's returns against its official objective, using official monthly figures from VFMC's BNY Data Vault (read through the VFMC Data Layer package) and inflation forecasts from Bloomberg.
 
 It does four things:
 
 1. **Standings:** each client's rolling return, official objective and excess for the latest month, checked against the Vault's official objective results (SIMCO). The ESS funds (ESSDB and ESSSF) include franking credits by default, as in the client performance team's reporting; a switch on the page turns them off.
-2. **Data check:** compares every monthly return and objective in the existing dashboard's data (`../../client_data.json`) with the Vault, and explains each group of differences in plain English.
+2. **Data check:** compares every monthly return and objective in the retired manual dashboard's data (`client_data.json`) with the Vault, and explains each group of differences in plain English.
 3. **History:** rolling return against objective for each client, on a shared scale.
 4. **Forecasts:** editable inflation and return assumptions, with projected excess and the return each client needs from now to meet its objective.
 
-The existing dashboard (`../../dashboard.html`) is not changed or used by this one, apart from reading `../../client_data.json` for the data check.
 
 ## Keep the data private
 
@@ -31,7 +30,7 @@ This repository is public. Official Vault figures and Bloomberg values are inter
 
 ## Refresh the data
 
-Open PowerShell in this folder and run, using the Python environment that has the Data Layer installed:
+**Update data** on the FCIM + VIF dashboard's Overview tab refreshes this tab too: after the FCIM refresh it runs `python refresh_vault_data.py` here (without `--bloomberg`), and reports a partial update if it fails, keeping the last data (`../data/refresh_forecast.log` has its output). To also refresh the inflation figures from Bloomberg, open PowerShell in this folder and run, using the Python environment that has the Data Layer installed:
 
 ```powershell
 python refresh_vault_data.py --bloomberg
@@ -59,13 +58,7 @@ The script only reads from the Vault and Bloomberg. It never writes to them, and
 
 ## Open the dashboard
 
-Run the launcher in this folder:
-
-```powershell
-.\launch_vault_dashboard.ps1
-```
-
-It starts a local web server on port 8081 (visible to this computer only) and opens `http://127.0.0.1:8081/index.html`. Close the server window to stop it. If there is no Vault data on this computer yet, the launcher first runs `python refresh_vault_data.py` to create it (without `--bloomberg`, so the forecasts use saved or default inflation figures). Later refreshes are still run by hand.
+Open the FCIM + VIF dashboard with `..\open_dashboard.cmd` and select the **Client Returns Forecast** tab, or go to `index.html#client-forecast` on its server. This page also opens on its own from the same server at `client_forecast/index.html`. If there is no data for this tab on this computer yet, the launcher first runs `python refresh_vault_data.py` here to create it (without `--bloomberg`, so the forecasts use saved or default inflation figures).
 
 To print or save as PDF, use the browser's print command (A4 landscape). Colour is never the only signal, so it reads in black and white.
 
@@ -75,7 +68,7 @@ To print or save as PDF, use the browser's print command (A4 landscape). Colour 
 node --test
 ```
 
-The calculation tests use made-up figures. Two more tests check that the page reproduces, from your local data, the official SIMCO figures and the Vault's ESS figures including franking credits; they are skipped when `data/vault_data.json` doesn't exist.
+Run it in this folder, or in `fcim_dashboard`, which runs these tests with the rest. The calculation tests use made-up figures. Two more tests check that the page reproduces, from your local data, the official SIMCO figures and the Vault's ESS figures including franking credits; they are skipped when `data/vault_data.json` doesn't exist.
 
 ## How the numbers are worked out
 

@@ -87,6 +87,8 @@ class RefreshTests(unittest.TestCase):
 
     def test_success_and_partial_publish_outputs_and_report_warning(self):
         def run(command, **kwargs):
+            if command[-1].endswith("refresh_vault_data.py"):
+                return type("Result", (), {"returncode": 1, "stdout": "", "stderr": "SystemExit: Missing raw\n"})()
             out = Path(command[-1])
             for name in ("FCIM VIF returns check.xlsx", "fcim_data.json", "fcim_data.js"):
                 (out / name).write_text("new")
@@ -99,8 +101,25 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(state["status"], "partial")
         self.assertIn("required aggregates are incomplete", state["message"])
         self.assertIn("fees and provisional returns (RuntimeError: 503 (busy))", state["message"])
+        self.assertIn("the Client Returns Forecast tab (SystemExit: Missing raw)", state["message"])
         self.assertEqual((self.root / "data" / "fcim_data.js").read_text(), "new")
         self.assertIn("Gross figures could not be pulled", (self.root / "data" / "refresh.log").read_text(encoding="utf-8"))
+
+    def test_an_update_also_refreshes_the_client_returns_forecast(self):
+        calls = []
+
+        def run(command, **kwargs):
+            calls.append((command[-1], kwargs.get("cwd")))
+            if not command[-1].endswith("refresh_vault_data.py"):
+                for name in ("FCIM VIF returns check.xlsx", "fcim_data.json", "fcim_data.js"):
+                    (Path(command[-1]) / name).write_text("new")
+            return type("Result", (), {"returncode": 0, "stderr": "", "stdout": ""})()
+
+        with patch.object(dashboard.subprocess, "run", side_effect=run):
+            self.request("POST", "http://" + self.host)
+            state = self.wait()
+        self.assertEqual(state["status"], "success")
+        self.assertEqual(calls[-1], (str(self.root / "client_forecast" / "refresh_vault_data.py"), self.root / "client_forecast"))
 
 
 if __name__ == "__main__":

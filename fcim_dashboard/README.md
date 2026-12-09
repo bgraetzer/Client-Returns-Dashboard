@@ -43,15 +43,15 @@ This repository is public. Official Vault figures are internal. Everything the r
 
 - A VFMC Windows computer with Data Vault access. The script signs in with your Windows account. If that isn't available, a browser sign-in window opens.
 - A Python environment with the **VFMC Data Layer** package (`VFMCDataLayer`) installed, plus `pandas`, `numpy` and `openpyxl`. Ask Digital & Technology for the standard package if you don't have it.
-- The `vault_dashboard` folder next to this one: the refresh reuses its Vault sign-in and date helpers.
+- The `client_forecast` folder in this one: the refresh reuses its Vault sign-in and date helpers (`client_forecast/refresh_vault_data.py`).
 - To run the tests: Node.js 18 or later.
 
 ## Refresh the data
 
 Open the dashboard with `open_dashboard.cmd` (see [Open the dashboard](#open-the-dashboard)), then on the Overview
 tab select **Update data**. The local dashboard server pulls the latest available Vault figures (official, daily
-provisional, managers, the MCRF tree, RiskManager and the Tracking Error dashboard) and reloads the dashboard and
-its commentary. A sign-in window may open. The button only works through the local server: on a page opened
+provisional, managers, the MCRF tree, RiskManager and the Tracking Error dashboard), then rebuilds the Client Returns
+Forecast tab's data, and reloads the dashboard and its commentary. A sign-in window may open. The button only works through the local server: on a page opened
 straight from the file it looks for a running server and opens the dashboard there, starting the update, or says
 to run `open_dashboard.cmd` if none is running. The button reports a
 partial update if an optional pull fails; check Data checks for details. Official month-end figures and
@@ -115,7 +115,8 @@ Double-click `open_dashboard.cmd` in this folder, or run the launcher in PowerSh
 It finds a Python with the Data Layer (`FCIM_PYTHON`, the one saved in `data/local_settings.json`, a `.venv` in
 this folder or the one above, `python` on the path, then any `.venv` one level under `C:\Dev` or your user folder),
 saves it to `data/local_settings.json`. On the first run on a computer, with no `data/fcim_data.js` yet, it pulls
-the Vault data with that Python before going on (this can take a few minutes). It then starts a local web server with it on port 8082, or the next free port
+the Vault data with that Python before going on (this can take a few minutes), and likewise the Client Returns
+Forecast tab's data if `client_forecast/data/vault_data.js` is missing. It then starts a local web server with it on port 8082, or the next free port
 up to 8090 (visible to this computer only), in its own window. It then opens the dashboard. If this folder's server
 is already running, it opens that one instead of starting another. The server tells the browser to check each file for changes on every load, so a reload after a refresh always shows the new figures. Close the server window to stop it. If the page says there is no data, run the refresh first.
 
@@ -129,7 +130,7 @@ In the month-by-month charts, point at a month to read its figures, or click it 
 node --test
 ```
 
-The calculation, risk, fee, manager, manager-limit, portfolio, insights and chart tests use made-up figures, and the limit tests made-up framework parameters. Two more tests check your local data: that the attribution adds up to net alpha every month and period, provisional months included, and that the page's rolling risk matches the refresh's and the tracking error contributions add up. They are skipped when `data/fcim_data.json` doesn't exist.
+Run it in this folder. It also runs the Client Returns Forecast tab's tests in `client_forecast`. The calculation, risk, fee, manager, manager-limit, portfolio, insights and chart tests use made-up figures, and the limit tests made-up framework parameters. Two more tests check your local data: that the attribution adds up to net alpha every month and period, provisional months included, and that the page's rolling risk matches the refresh's and the tracking error contributions add up. They are skipped when `data/fcim_data.json` doesn't exist.
 
 The Python tests (provisional months, the refresh server, how the manager-limit exposures are built, how the assessment workbooks are read and how the ex-ante figures are built) run with:
 
@@ -359,7 +360,7 @@ How the mix is worked out:
 
 ## The Client Returns Forecast tab
 
-This tab is the client returns dashboard (formerly `vault_dashboard`), now kept in the `client_forecast` folder. The tab shows it in a frame, loaded the first time the tab is opened; `client_forecast/index.html` also opens on its own page. It has its own data, in `client_forecast/data/` (git-ignored), and its own refresh, so the dashboard's Refresh button and its month and franking switches don't change it. To refresh it, open PowerShell in `client_forecast` and run `python refresh_vault_data.py --bloomberg` with the Python that has the VFMC Data Layer (leave out `--bloomberg` without a Terminal), then reload. Its data check reads `client_data.json` at the repository root. See `client_forecast/README.md`. A link to `index.html#client-forecast` opens on this tab.
+This tab is the client returns dashboard, kept in the `client_forecast` folder. The tab shows it in a frame, loaded the first time the tab is opened; `client_forecast/index.html` also opens on its own page. It has its own data, in `client_forecast/data/` (git-ignored), and the dashboard's month and franking switches don't change it. **Update data** refreshes it after the FCIM figures, without Bloomberg; if that part fails, the update says so and the tab keeps its last data (`data/refresh_forecast.log` has the detail). To also refresh its inflation figures from a Bloomberg Terminal, open PowerShell in `client_forecast` and run `python refresh_vault_data.py --bloomberg` with the Python that has the VFMC Data Layer, then reload. Its data check reads `client_forecast/client_data.json`, the data of the retired manual client returns dashboard. See `client_forecast/README.md`. A link to `index.html#client-forecast` opens on this tab.
 
 ## The Overview tab
 

@@ -58,6 +58,19 @@ if (-not (Test-Path $dataFile)) {
         Write-Host "Couldn't create the Vault data. Check the messages above, then select Update data once the page opens (see README.md)." -ForegroundColor Red
     }
 }
+# The same for the Client Returns Forecast tab, which has its own data in client_forecast\data.
+$forecastDir = Join-Path $here "client_forecast"
+$forecastFile = Join-Path $forecastDir "data\vault_data.js"
+if (-not (Test-Path $forecastFile)) {
+    Write-Host "No Client Returns Forecast data on this computer yet. Pulling it from the Data Vault now (first run only)..." -ForegroundColor Yellow
+    Push-Location $forecastDir
+    try { & $python refresh_vault_data.py } finally { Pop-Location }
+    if (Test-Path $forecastFile) {
+        Write-Host "Client Returns Forecast data created." -ForegroundColor Green
+    } else {
+        Write-Host "Couldn't create the Client Returns Forecast data. Select Update data once the page opens (see README.md)." -ForegroundColor Red
+    }
+}
 
 # A server already showing this folder is reused; one showing something else keeps its port, and this one takes the
 # next free port.
