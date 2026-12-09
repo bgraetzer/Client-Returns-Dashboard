@@ -63,7 +63,7 @@ Run the launcher in this folder:
 .\launch_vault_dashboard.ps1
 ```
 
-It starts a local web server on port 8081 (visible to this computer only) and opens `http://127.0.0.1:8081/index.html`. Close the server window to stop it. If the page says there is no Vault data, run the refresh first.
+It starts a local web server on port 8081 (visible to this computer only) and opens `http://127.0.0.1:8081/index.html`. Close the server window to stop it. If there is no Vault data on this computer yet, the launcher first runs `python refresh_vault_data.py` to create it (without `--bloomberg`, so the forecasts use saved or default inflation figures). Later refreshes are still run by hand.
 
 To print or save as PDF, use the browser's print command (A4 landscape). Colour is never the only signal, so it reads in black and white.
 

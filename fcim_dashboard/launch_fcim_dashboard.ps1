@@ -10,10 +10,6 @@ $needs = "import VFMCDataLayer, pandas, numpy, openpyxl"
 
 Write-Host "Starting the FCIM + VIF returns dashboard..." -ForegroundColor Cyan
 
-if (-not (Test-Path (Join-Path $here "data\fcim_data.js"))) {
-    Write-Host "No Vault data on this computer yet: select Update data once the page opens." -ForegroundColor Yellow
-}
-
 function Test-DataLayer([string]$python) {
     if (-not $python -or -not (Test-Path $python)) { return $false }
     try {
@@ -47,6 +43,20 @@ if ($python) {
     Write-Host "No Python with the VFMC Data Layer was found, so Update data can't reach the Vault." -ForegroundColor Yellow
     Write-Host "Install the Data Layer (see README.md) or set FCIM_PYTHON to its Python, then run this again." -ForegroundColor Yellow
     if (-not $python) { Write-Host "No Python was found at all." -ForegroundColor Red; exit 1 }
+}
+
+# First run on this computer: pull the Vault data with the Python found above, so the page opens with figures.
+$dataFile = Join-Path $here "data\fcim_data.js"
+if (-not (Test-Path $dataFile)) {
+    Write-Host "No Vault data on this computer yet. Pulling it from the Data Vault now (first run only, this can take a few minutes)..." -ForegroundColor Yellow
+    Push-Location $here
+    try { & $python refresh_fcim_data.py } finally { Pop-Location }
+    # Check for the file rather than the exit code, which can be non-zero even when the refresh succeeds.
+    if (Test-Path $dataFile) {
+        Write-Host "Vault data created." -ForegroundColor Green
+    } else {
+        Write-Host "Couldn't create the Vault data. Check the messages above, then select Update data once the page opens (see README.md)." -ForegroundColor Red
+    }
 }
 
 # A server already showing this folder is reused; one showing something else keeps its port, and this one takes the

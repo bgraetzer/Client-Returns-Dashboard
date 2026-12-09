@@ -114,7 +114,8 @@ Double-click `open_dashboard.cmd` in this folder, or run the launcher in PowerSh
 
 It finds a Python with the Data Layer (`FCIM_PYTHON`, the one saved in `data/local_settings.json`, a `.venv` in
 this folder or the one above, `python` on the path, then any `.venv` one level under `C:\Dev` or your user folder),
-saves it to `data/local_settings.json`, and starts a local web server with it on port 8082, or the next free port
+saves it to `data/local_settings.json`. On the first run on a computer, with no `data/fcim_data.js` yet, it pulls
+the Vault data with that Python before going on (this can take a few minutes). It then starts a local web server with it on port 8082, or the next free port
 up to 8090 (visible to this computer only), in its own window. It then opens the dashboard. If this folder's server
 is already running, it opens that one instead of starting another. The server tells the browser to check each file for changes on every load, so a reload after a refresh always shows the new figures. Close the server window to stop it. If the page says there is no data, run the refresh first.
 
