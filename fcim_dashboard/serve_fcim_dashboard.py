@@ -96,6 +96,29 @@ def keep_log(data: Path, result) -> None:
         pass
 
 
+def refresh_forecast(python: str) -> str | None:
+    """Rebuilds the Client Returns Forecast tab's data (client_forecast/data), which has its own Vault pull. It writes
+    its files only once the build has worked, so a failure leaves the last ones. None if it worked, else the reason."""
+    forecast = HERE / "client_forecast"
+    try:
+        result = subprocess.run(
+            [python, "-u", str(forecast / "refresh_vault_data.py")],
+            cwd=forecast, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return str(exc)[:90]
+    try:
+        (HERE / "data" / "refresh_forecast.log").write_text(
+            f"Update of {time.strftime('%Y-%m-%d %H:%M:%S')}, exit code {result.returncode}\n\n--- output ---\n{result.stdout or ''}"
+            f"\n--- errors ---\n{result.stderr or ''}", encoding="utf-8")
+    except OSError:
+        pass
+    if result.returncode:
+        print("Client Returns Forecast refresh failed:\n" + (result.stderr or "")[-4000:], flush=True)
+        return reason(result.stderr or "")[:90] or f"exit code {result.returncode}"
+    return None
+
+
 def refresh() -> None:
     global STATE
     try:
@@ -132,6 +155,9 @@ def refresh() -> None:
                         os.replace(data / "exante", old)
                     os.replace(Path(out) / "exante", data / "exante")
                     shutil.rmtree(old, ignore_errors=True)
+                failed = refresh_forecast(python)
+                if failed is not None:
+                    warnings.append(f"the Client Returns Forecast tab ({failed})")
                 state = {"status": "partial" if warnings else "success",
                          "message": ("Updated, but these could not be refreshed: " + "; ".join(warnings) +
                                      ". Where it can, the last pull stands; data\\refresh.log has the detail."

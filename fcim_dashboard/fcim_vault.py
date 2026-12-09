@@ -14,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "vault_dashboard"))
+sys.path.insert(0, str(HERE / "client_forecast"))
 from refresh_vault_data import CLIENTS, Vault, add_months, label  # noqa: E402,F401  (shared helpers)
 
 START = "2010-01-31"

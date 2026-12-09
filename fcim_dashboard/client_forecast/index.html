@@ -38,7 +38,7 @@ Data: official figures load from data/vault_data.js, which is generated locally 
 <main id="main">
   <section class="empty" id="empty" hidden aria-labelledby="empty-heading">
     <h2 id="empty-heading">No Vault data on this computer yet</h2>
-    <p>This page reads <code>data/vault_data.js</code>, which is created on your computer from the Data Vault and kept out of the repository. To create it, open PowerShell in the <code>fcim_dashboard\client_forecast</code> folder and run:</p>
+    <p>This page reads <code>data/vault_data.js</code>, which is created on your computer from the Data Vault and kept out of the repository. To create it, select <strong>Update data</strong> on the dashboard's Overview tab, or open PowerShell in the <code>fcim_dashboard\client_forecast</code> folder and run:</p>
     <pre><code>python refresh_vault_data.py --bloomberg</code></pre>
     <p>You need Data Vault access (your Windows sign-in) and, for the inflation forecasts, a Bloomberg Terminal signed in on the same computer. Leave out <code>--bloomberg</code> to reuse the Bloomberg figures saved by the last refresh, or the team's saved assumptions if there are none. Then reload this page. The README in the same folder has the full steps.</p>
   </section>

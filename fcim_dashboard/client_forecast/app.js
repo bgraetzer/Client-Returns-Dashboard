@@ -1224,7 +1224,7 @@
       ]],
       ["Differences from the existing dashboard", [], differences],
       ["Keeping it current", [
-        `When the Vault has the new month's official figures, open PowerShell in the ${code("fcim_dashboard\\client_forecast")} folder, run ${code("python refresh_vault_data.py --bloomberg")} and reload this page. Without a Bloomberg Terminal, leave out ${code("--bloomberg")}: the Bloomberg figures last saved on this computer are reused (their date is shown at the top of the page), or the team's saved assumptions if there are none.`,
+        `When the Vault has the new month's official figures, select Update data on the dashboard's Overview tab: it refreshes this tab too. To also refresh the inflation inputs from a Bloomberg Terminal, open PowerShell in the ${code("fcim_dashboard\\client_forecast")} folder, run ${code("python refresh_vault_data.py --bloomberg")} and reload this page. Without ${code("--bloomberg")}, the Bloomberg figures last saved on this computer are reused (their date is shown at the top of the page), or the team's saved assumptions if there are none.`,
         "The data files stay on this computer. They are kept out of the repository so that official figures are never published with the code.",
       ]],
       ["Sources", [], Object.keys(sources).map((key) => `${esc(sourceNames[key] || key)}: ${esc(sources[key])}`)],

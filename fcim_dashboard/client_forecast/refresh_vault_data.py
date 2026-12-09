@@ -3,7 +3,7 @@
 Pulls official monthly returns, objectives and market values from VFMC's BNY Data Vault
 through the VFMC Data Layer package (for the ESS funds, also returns including franking credits),
 optionally refreshes inflation inputs from a local
-Bloomberg Terminal, checks the existing dashboard's history (../../client_data.json) against
+Bloomberg Terminal, checks the existing dashboard's history (client_data.json) against
 the Vault, and writes:
 
     data/vault_data.js             loaded by index.html
@@ -39,7 +39,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 DATA_DIR = HERE / "data"
 RAW_DIR = DATA_DIR / "raw"
-LEGACY_FILE = HERE.parent.parent / "client_data.json"  # fcim_dashboard/client_forecast sits two levels below it
+LEGACY_FILE = HERE / "client_data.json"  # the retired manual dashboard's data, kept for the data check
 
 CLIENTS = [
     # The performance team reports the ESS funds including franking credits, so these two also get the
