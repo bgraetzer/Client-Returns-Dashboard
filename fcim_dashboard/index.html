@@ -307,6 +307,34 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
       <div class="notes" id="classes-notes"></div>
     </section>
 
+    <section id="class-drill" aria-labelledby="class-drill-heading">
+      <div class="section-head">
+        <h2 id="class-drill-heading">Inside an asset class<span class="print-only" id="class-drill-when"></span></h2>
+        <div class="section-controls">
+          <label class="control" for="class-drill-select">Asset class
+            <select id="class-drill-select"></select>
+          </label>
+          <span class="segmented" role="group" aria-label="Period shown" id="class-drill-period">
+            <button type="button" data-period="month" data-text="Month" aria-pressed="true">Month</button>
+            <button type="button" data-period="fytd" data-text="Financial year to date" aria-pressed="false">Financial year to date</button>
+            <button type="button" data-period="1y" data-text="1 year" aria-pressed="false">1 year</button>
+            <button type="button" data-period="3y" data-text="3 years" aria-pressed="false">3 years</button>
+          </span>
+          <span class="segmented" role="group" aria-label="Order rows by" id="class-drill-order">
+            <button type="button" data-order="size" data-text="Largest" aria-pressed="true">Largest</button>
+            <button type="button" data-order="cc" data-text="Most return" aria-pressed="false">Most return</button>
+            <button type="button" data-order="cva" data-text="Most value added" aria-pressed="false">Most value added</button>
+          </span>
+        </div>
+      </div>
+      <div class="notes" id="class-drill-official" hidden></div>
+      <p class="lede" id="class-drill-lede"></p>
+      <div class="table-wrap">
+        <table class="data class-drill" id="class-drill-table"></table>
+      </div>
+      <div class="notes" id="class-drill-notes"></div>
+    </section>
+
     <section id="rolling" aria-labelledby="rolling-heading">
       <div class="section-head">
         <h2 id="rolling-heading">Rolling returns against benchmark</h2>
