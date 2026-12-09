@@ -24,6 +24,8 @@ from functools import partial
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import fcim_shared
+
 
 HERE = Path(__file__).resolve().parent
 LOCK = threading.Lock()
@@ -119,6 +121,21 @@ def refresh_forecast(python: str) -> str | None:
     return None
 
 
+def sync_settings(data: Path) -> list[str]:
+    """Brings data/ and the team's shared settings into step (fcim_shared), so every computer shows the same tabs;
+    what the page should hear about."""
+    try:
+        done = fcim_shared.sync(data)
+    except Exception as exc:  # noqa: BLE001 - the settings stay as they are, and the update carries on
+        return [f"the team's shared settings ({str(exc)[:90]})"]
+    for line in done.lines():
+        print(line, flush=True)
+    found = [f"the team's shared settings ({p[:90]})" for p in done.problems]
+    if done.folder is None and not (data / "mcrf_config.json").exists():
+        found.append("the MCRF tabs (the team's shared settings folder is not synced to this computer; see README.md)")
+    return found
+
+
 def refresh() -> None:
     global STATE
     try:
@@ -132,6 +149,8 @@ def refresh() -> None:
             with LOCK:
                 STATE = state
             return
+        # Before the pull, so the rebuild uses the team's latest settings.
+        shared = sync_settings(data)
         with tempfile.TemporaryDirectory(prefix=".refresh-", dir=data) as out:
             result = subprocess.run(
                 [python, "-u", str(HERE / "refresh_fcim_data.py"), "--out-dir", out],
@@ -158,6 +177,10 @@ def refresh() -> None:
                 failed = refresh_forecast(python)
                 if failed is not None:
                     warnings.append(f"the Client Returns Forecast tab ({failed})")
+                # After it, so the team gets any assessments this update found.
+                for w in shared + sync_settings(data):
+                    if w not in warnings:
+                        warnings.append(w)
                 state = {"status": "partial" if warnings else "success",
                          "message": ("Updated, but these could not be refreshed: " + "; ".join(warnings) +
                                      ". Where it can, the last pull stands; data\\refresh.log has the detail."

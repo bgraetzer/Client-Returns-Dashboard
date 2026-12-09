@@ -39,6 +39,7 @@ import pandas as pd
 import fcim_assess as fas
 import fcim_attrib as fa
 import fcim_managers as fm
+import fcim_shared
 import fcim_vault as fv
 from fcim_vault import label
 
@@ -290,7 +291,9 @@ def load_config(folder: Path) -> tuple[dict | None, list[str]]:
     """The framework's parameters, scores, classifications and teams, and anything wrong with them."""
     path = folder / CONFIG_FILE
     if not path.exists():
-        return None, [f"data/{CONFIG_FILE} is missing: copy mcrf_config.template.json there and fill it in."]
+        return None, [f"data/{CONFIG_FILE} is missing. It comes from the team's shared settings folder "
+                      f"({fcim_shared.WHERE}) when OneDrive syncs it to this computer (see README.md, Share the "
+                      "settings with the team); otherwise copy mcrf_config.template.json there and fill it in."]
     try:
         cfg = json.loads(path.read_text(encoding="utf-8-sig"))
     except ValueError as exc:
