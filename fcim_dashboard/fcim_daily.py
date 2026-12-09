@@ -2,8 +2,8 @@
 
 The Vault's official monthly figures arrive some weeks after each month end. Until then SSC_PERFORMANCE_VDM
 has daily rows (status P, preliminary) for every holding: the gross month-to-date return (fees are not taken
-off daily) and each day's benchmark return. Each provisional month is built from the latest day that the
-total, FCIM and VIF all have, as monthly rows shaped like the official ones, so the rest of the dashboard
+off daily) and each day's benchmark return. Each provisional month is built to the latest good day (below)
+that the total, FCIM and VIF all have, as monthly rows shaped like the official ones, so the rest of the dashboard
 works on them unchanged:
   return     the gross month-to-date return, plus the holding's usual gap between its official return at
              the basis (Net of fees 2 or 4) and its official gross return: the average of the last 12
@@ -24,6 +24,13 @@ made of are final for that day, and does not compute it again. Such a day - writ
 parts, and more than 0.01pp away from them - is replaced by its parts' day returns weighted by the previous
 day's closing values, and the combined month-to-date return and closing value move with it. FCIM's parts are
 its five client accounts, VIF's the bottom holdings of its fund tree, and the total's FCIM, VIF and cash.
+A combined holding State Street has not yet worked out for a day (FCIM and the total, early in a month, are
+often the last it computes) is built the same way, from the first set of parts with nearly all their value
+priced: FCIM from its client accounts, else the bottom holdings of its asset class tree.
+The latest day or two are often not final: State Street writes a first figure the next business day and
+corrects most of them the business day after. A provisional month runs to the latest good day, one on which
+FCIM's and VIF's bottom holdings are nearly all priced and at least SETTLED_SHARE of their value was written
+SETTLE_BDAYS or more business days after the day. Later days are left out, each with its reason.
 The same build run on recent official months, from their own daily rows, measures how close it gets.
 A provisional month drops out by itself once the Vault has the official month.
 """
@@ -45,6 +52,9 @@ KEY = (fs.TOTAL, fs.FCIM, fs.VIF)  # a provisional month runs to the latest day 
 MEND_LAG_HOURS = 1  # a combined day written this long before its parts was computed too early...
 MEND_TOLERANCE = 0.01  # ...if it is also more than this far (pp) from its parts' return that day
 MEND_COVER = 0.99  # share of the parts' value that must have a figure that day before it is used
+SETTLE_BDAYS = 2  # State Street's first figure for a day lands the next business day; the corrected one after
+SETTLED_SHARE = 0.75  # share of FCIM's and VIF's bottom holdings past the first pass for a day to count (every
+                      # official day since daily rows began has been at least 0.79)
 R, B = "ONE_MONTH_ROR", "Return - 1 Month"
 FCIM_CLASSES = tuple(e for k, _, _, f, _ in fa.CLASSES if k != "OV" for e in f)
 VIF_CLASSES = tuple(e for k, _, _, _, v in fa.CLASSES if k != "OV" for e in v)
@@ -77,27 +87,82 @@ def read(raw: Path) -> dict | None:
     return {"perf": perf, "gross": gross, "daily": daily}
 
 
-def span_of(daily: pd.DataFrame, month: str) -> dict | None:
-    """How far a month's daily rows go: the latest day KEY all have, whether that is the month's last
-    business day, and the share of the month gone."""
-    d = daily[(daily["m"] == month) & daily["entityId"].isin(KEY)]
-    days = d.groupby("day")["entityId"].nunique()
-    days = days[days == len(KEY)]
-    if days.empty:
+def prepare(data: dict, month: str, cap: str) -> tuple[pd.DataFrame, dict, dict]:
+    """A month's daily rows with missing combined days rebuilt from their parts, then too-early days mended.
+    Returns the rows, the days rebuilt and the days mended, each by holding."""
+    d = data["daily"][data["daily"]["m"] == month]
+    d, rebuilt = fill(d, data["daily"], sources(data, cap))
+    d, mended = mend(d, composites(data, cap))
+    return d, rebuilt, mended
+
+
+def _quality(d: pd.DataFrame, members: tuple) -> pd.DataFrame | None:
+    """Per day, the share of the parts' value (at the previous day's close) with a figure, and the share
+    whose figure was written at least SETTLE_BDAYS business days after the day, so is past the first pass."""
+    x = d[d["entityId"].isin(members)].sort_values("day")
+    if x.empty:
         return None
-    asof = str(days.index.max())
+    parts = _parts_days(d, members)
+    emv = x.pivot(index="day", columns="entityId", values="EMV_WITH_ACCRUALS").apply(pd.to_numeric, errors="coerce")
+    opening = pd.to_numeric(x.groupby("entityId")["BMV_WITH_ACCRUALS"].first(), errors="coerce")
+    w = emv.shift(1).ffill().fillna(opening).fillna(0.0)
+    written = pd.to_datetime(x["updateTimestamp"], format="mixed").dt.strftime("%Y-%m-%d")
+    lag = np.busday_count(np.array(x["day"].tolist(), dtype="datetime64[D]"),
+                          np.array(written.tolist(), dtype="datetime64[D]"))
+    ok = x.assign(ok=(lag >= SETTLE_BDAYS).astype(float)).pivot(index="day", columns="entityId", values="ok")
+    settled = (w * ok.reindex_like(w).fillna(0.0)).sum(axis=1) / w.sum(axis=1).replace(0.0, np.nan)
+    return pd.DataFrame({"cover": parts["cover"], "settled": settled})
+
+
+def span_of(data: dict, month: str, cap: str) -> dict | None:
+    """How far a month's daily rows go: the latest good day, whether that is the month's last business day,
+    and the share of the month gone. A day is good once KEY all have it (rebuilt from parts where State
+    Street has not yet computed a combined holding) and FCIM's and VIF's bottom holdings are near fully
+    priced (MEND_COVER) and mostly past State Street's first pass (SETTLED_SHARE). The latest day or two
+    usually fail: State Street writes a first figure the next business day and corrects most of them the day
+    after. Bad days at the end of the month are left out, each with its reason."""
+    d, rebuilt, _ = prepare(data, month, cap)
+    k = d[d["entityId"].isin(KEY)]
+    have = k.groupby("day")["entityId"].agg(set)
+    names = {fs.TOTAL: "total", fs.FCIM: "FCIM", fs.VIF: "VIF"}
+    days = sorted(x for x, s in have.items() if len(s) == len(KEY))
+    if not days:
+        return None
+    excluded = [{"day": str(x), "reason": "too few holdings priced yet for "
+                 + ", ".join(names[e] for e in KEY if e not in have.get(x, set()))}
+                for x in sorted(d["day"].unique()) if x > days[-1]]
+    checks = [(name, _quality(d, leaves)) for name, leaves in
+              (("FCIM", _leaves(data, fa.FCIM_TREE, cap)), ("VIF", _leaves(data, fa.VIF_TREE, cap)))]
+    while days:
+        day = days[-1]
+        why = []
+        for name, q in checks:
+            row = q.loc[day] if q is not None and day in q.index else None
+            if row is None or not row["cover"] >= MEND_COVER:
+                why.append(f"{name}: only {0 if row is None else row['cover']:.0%} of holdings priced")
+            elif not row["settled"] >= SETTLED_SHARE:
+                why.append(f"{name}: only {row['settled']:.0%} of holdings past State Street's first figure")
+        if not why:
+            break
+        excluded.insert(0, {"day": str(day), "reason": ", ".join(why)})
+        days.pop()
+    if not days:
+        return None
+    asof = str(days[-1])
     end = pd.Timestamp(month) + pd.offsets.MonthEnd(0)
     last_bd = str(np.busday_offset(end.strftime("%Y-%m-%d"), 0, roll="backward"))
     complete = asof >= last_bd
     n = calendar.monthrange(end.year, end.month)[1]
+    rebuilt = {e: [x for x in v if x <= asof] for e, v in rebuilt.items()}
     return {"month": month, "asof": asof, "complete": bool(complete),
-            "share": 1.0 if complete else int(asof[8:10]) / n, "days": int(days.size)}
+            "share": 1.0 if complete else int(asof[8:10]) / n, "days": len(days),
+            "excluded": excluded, "rebuilt": {e: v for e, v in rebuilt.items() if v}}
 
 
 def months_after(data: dict, latest: str) -> list[dict]:
     """Every month after the latest official one that the daily rows reach."""
     later = sorted(m for m in data["daily"]["m"].unique() if m > latest[:7])
-    return [s for s in (span_of(data["daily"], m) for m in later) if s]
+    return [s for s in (span_of(data, m, latest[:7]) for m in later) if s]
 
 
 def _history(df: pd.DataFrame, cap: str, n: int) -> pd.DataFrame:
@@ -114,12 +179,75 @@ def _gaps(off: pd.DataFrame, gross: pd.DataFrame, cap: str) -> dict:
     return {e: {"r": row[R], "b": row[B]} for e, row in means.iterrows()}
 
 
+def _leaves(data: dict, tree: str, cap: str) -> tuple:
+    """The bottom holdings of a fund tree, as at the latest official month to `cap`."""
+    v = _history(data["perf"][(tree, "505")], cap, 1)
+    parents = set(v["PARENT_NODE_ID"].dropna())
+    return tuple(sorted(set(v.loc[~v["NODE_ID"].isin(parents), "entityId"])))
+
+
 def composites(data: dict, cap: str) -> tuple:
     """Each combined holding and the holdings it is made of, in the order they are mended."""
-    v = _history(data["perf"][(fa.VIF_TREE, "505")], cap, 1)
-    parents = set(v["PARENT_NODE_ID"].dropna())
-    leaves = tuple(sorted(set(v.loc[~v["NODE_ID"].isin(parents), "entityId"])))
-    return ((fs.FCIM, CLIENT_ENTITIES), (fs.VIF, leaves), (fs.TOTAL, (fs.FCIM, fs.VIF, fs.CASH)))
+    return ((fs.FCIM, CLIENT_ENTITIES), (fs.VIF, _leaves(data, fa.VIF_TREE, cap)), (fs.TOTAL, (fs.FCIM, fs.VIF, fs.CASH)))
+
+
+def sources(data: dict, cap: str) -> tuple:
+    """Each combined holding and the sets of holdings it can be rebuilt from, in order of preference: FCIM
+    from its client accounts, else the bottom of its asset class tree (the client accounts are sometimes the
+    last rows State Street computes)."""
+    return ((fs.FCIM, (CLIENT_ENTITIES, _leaves(data, fa.FCIM_TREE, cap))),
+            (fs.VIF, (_leaves(data, fa.VIF_TREE, cap),)),
+            (fs.TOTAL, ((fs.FCIM, fs.VIF, fs.CASH),)))
+
+
+def fill(d: pd.DataFrame, daily: pd.DataFrame, srcs: tuple) -> tuple[pd.DataFrame, dict]:
+    """A month's daily rows with each combined holding's missing days rebuilt from the first set of its parts
+    that is near fully priced that day (MEND_COVER): the parts' day return weighted by the previous day's
+    closing values, compounded into the month to date, and the closing value grown from the holding's last
+    one. No benchmark is set, so its month counts as a month-end benchmark (FCIM's and VIF's are rebuilt from
+    their asset classes anyway). Returns the rows and, for each holding rebuilt, the days."""
+    done = {}
+    for comp, sets in srcs:
+        days = sorted(d["day"].unique())
+        own = d[d["entityId"] == comp].set_index("day")
+        missing = [x for x in days if x not in own.index]
+        if not missing:
+            continue
+        parts = [p for p in (_parts_days(d, m) for m in sets) if p is not None]
+        before = daily[(daily["entityId"] == comp) & (daily["m"] < d["m"].iloc[0])].sort_values("day")
+        template = daily[daily["entityId"] == comp].tail(1)
+        if template.empty or not parts:
+            continue
+        emv = (float(pd.to_numeric(before["EMV_WITH_ACCRUALS"], errors="coerce").iloc[-1]) if len(before) else np.nan)
+        if emv != emv:
+            first = d[d["entityId"].isin(sets[0]) & (d["day"] == days[0])]
+            emv = float(pd.to_numeric(first["BMV_WITH_ACCRUALS"], errors="coerce").sum())
+        bmv, mtd, new = emv, 0.0, []
+        for x in days:
+            if x in own.index:
+                o = own.loc[x]
+                mtd = float(pd.to_numeric(o[R], errors="coerce"))
+                emv = float(pd.to_numeric(o["EMV_WITH_ACCRUALS"], errors="coerce"))
+                if not new and x == days[0]:
+                    bmv = float(pd.to_numeric(o["BMV_WITH_ACCRUALS"], errors="coerce"))
+                continue
+            p = next((p.loc[x] for p in parts if x in p.index and p.loc[x, "cover"] >= MEND_COVER), None)
+            if p is None:
+                break  # without enough parts this day, later days cannot be linked either
+            r = float(p["r"])
+            mtd = ((1 + mtd / 100) * (1 + r / 100) - 1) * 100
+            open_ = emv
+            emv = emv * (1 + r / 100)
+            row = template.iloc[0].to_dict()
+            row |= {"endDate": x, "day": x, "m": x[:7], "ASAT": x, "statusFlag": "P",
+                    "updateTimestamp": p["stamp"].strftime("%Y-%m-%d %H:%M:%S"),
+                    "ONE_DAY_ROR": r, R: mtd, "Return - 1 Day": np.nan,
+                    "BMV_WITH_ACCRUALS": bmv if x == days[0] else open_, "EMV_WITH_ACCRUALS": emv}
+            new.append(row)
+        if new:
+            d = pd.concat([d, pd.DataFrame(new)], ignore_index=True)
+            done[comp] = [r["day"] for r in new]
+    return d, done
 
 
 def _parts_days(d: pd.DataFrame, members: tuple) -> pd.DataFrame | None:
@@ -209,9 +337,10 @@ def estimate(data: dict, span: dict, cap: str) -> dict:
     """Synthetic monthly rows for one month, for every (fund tree, return type) pull, using official figures
     to `cap` (YYYY-MM) only. Holdings with an official figure for the month already are left alone."""
     month, share = span["month"], span["share"]
-    d = data["daily"]
-    d = d[(d["m"] == month) & (d["day"] <= span["asof"])]
-    d, span["mended"] = mend(d, composites(data, cap))
+    d, _, span["mended"] = prepare(data, month, cap)
+    d = d[d["day"] <= span["asof"]]
+    span["mended"] = {e: [x for x in v if x <= span["asof"]] for e, v in span["mended"].items()}
+    span["mended"] = {e: v for e, v in span["mended"].items() if v}
     by = {e: g for e, g in d.groupby("entityId")}
     est, rows_out = {}, {}
     for (tree, rt), off in data["perf"].items():
@@ -295,10 +424,10 @@ def backtest(data: dict, latest: str, months: list[str], real: dict, n: int = 3)
     out = []
     official = sorted(m for m in data["daily"]["m"].unique() if m <= latest[:7])
     for month in official[-n:]:
-        span = span_of(data["daily"], month)
-        if not span or not span["complete"] or month not in months:
+        prior = months[months.index(month) - 1] if month in months else None
+        span = span_of(_without(data, month), month, prior) if prior else None
+        if not span or not span["complete"]:
             continue
-        prior = months[months.index(month) - 1]
         rows = estimate(_without(data, month), span, prior)
         res = {"month": month, "asof": span["asof"], "bases": {}}
         test = _frames(data, months, rows, month)

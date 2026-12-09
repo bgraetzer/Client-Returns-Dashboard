@@ -305,7 +305,8 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
         "generatedAt": dt.datetime.now().isoformat(timespec="seconds"), "latestMonth": official[-1],
         "focusMonth": focus, "months": months, **stamps, "pulledAt": manifest.get("pulledAt"),
         "signIn": manifest.get("signIn"),
-        "provisional": [{k: s.get(k) for k in ("month", "asof", "complete", "share", "days", "monthEnd", "mended")}
+        "provisional": [{k: s.get(k) for k in ("month", "asof", "complete", "share", "days", "monthEnd", "mended",
+                                               "rebuilt", "excluded")}
                         for s in spans],
         "backtest": {"months": [r["month"] for r in bt], "accuracy": acc, "detail": bt},
         "splice": fs.SPLICE, "vifFrom": fs.VIF_FROM, "attributionFrom": fa.FCIM_FROM,
@@ -352,6 +353,10 @@ def summary(data: dict, calc: dict) -> None:
         if s:
             print(f"Provisional {label(months[i])}: State Street's daily figures to {s['asof']}"
                   + ("" if s["complete"] else " (part month)"))
+            for x in s.get("excluded") or []:
+                print(f"  left out {x['day']}: {x['reason']}")
+            for e, days in (s.get("rebuilt") or {}).items():
+                print(f"  {e} rebuilt from its parts for {len(days)} day(s)")
         for basis, c in calc.items():
             t = c["total"]
             cells = []
