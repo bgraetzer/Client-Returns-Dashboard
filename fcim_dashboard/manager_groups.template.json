@@ -1,0 +1,8 @@
+{
+  "_about": "Manager groups for the MCRF tabs. Copy this file to data/manager_groups.json (never committed: data/ stays on this computer), edit it, and refresh. A group is a manager's ultimate owner: managers it owns count together against one whole-of-portfolio limit, and the securities and deposits VFMC holds with its companies, and the derivatives VFMC trades with them, count too. Without the file each parent manager stands alone and no securities or derivatives are counted.",
+  "_fields": "name: the group as shown. managers: patterns (ignoring case) matched against each parent manager's name and its holdings' names. issuers: issuer group codes from ISSUER_VDM (IssuerGroup, such as a ticker and exchange) and issuer codes, including derivative counterparty codes. issuerNames: patterns matched against issuer and issuer group names. note: why the group holds together, shown on the tab. Funds a group manages but does not own are not its companies.",
+  "groups": [
+    {"name": "Example Group", "managers": ["example asset management", "example infrastructure partners"], "issuers": ["EXG AU"], "issuerNames": ["^example group (ltd|limited)"],
+     "note": "Example Group owns Example Asset Management and, since 2024, Example Infrastructure Partners."}
+  ]
+}

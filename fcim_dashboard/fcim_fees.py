@@ -13,7 +13,9 @@ less gross benchmark) is net alpha plus the fee less the allowance.
 The total's fee is the official total's gross return less its Net of fees 2 one (DTFCIM2 from July 2023, FCIM
 before), and its allowance is its parts' allowances weighted by their shares, as its benchmark is. The overlay
 accounts are left out of the classes: their returns sit on small balances, so a fee rate on them means nothing.
-Only official months count; provisional months have no fees.
+Official months use the Vault's figures. A complete provisional month has no gross figures from the Vault yet, so
+each holding's fee and allowance there are estimates: their average over the last 12 official months, the same gap
+the provisional net returns are built with. A provisional month covering only part of the month has no fees.
 """
 from __future__ import annotations
 
@@ -35,6 +37,8 @@ TOO_BIG = 1.0
 # to within this share (the overlay and rounding make up the rest).
 LOOKBACK = 36
 CLOSE = 0.15
+# Official months a complete provisional month's estimated fee averages over (fcim_daily.GAP_MONTHS).
+GAP_MONTHS = 12
 
 
 def read(raw: Path, months: list[str]) -> dict | None:
@@ -60,23 +64,42 @@ def _holdings(frames: dict, gross: dict, months: list[str]):
     yield "CH", "CASH", fs.CASH, frames[(fs.TOP, NET)], gross[fs.TOP], first["CASH"]
 
 
-def _pair(net: fs.Frame, gross: fs.Frame, entity: str, column: str, live: np.ndarray) -> np.ndarray:
-    """Gross less net for one column, NaN where either is missing, the month is out of range or the gap is absurd."""
+def _fill(d: np.ndarray, official: np.ndarray, est: np.ndarray | None) -> np.ndarray:
+    """Gross less net with each estimated month set to the average over the last GAP_MONTHS official months."""
+    if est is None or not est.any():
+        return d
+    d = d.copy()
+    for i in np.flatnonzero(est):
+        prior = d[:i][official[:i]][-GAP_MONTHS:]
+        prior = prior[np.isfinite(prior) & (np.abs(prior) <= TOO_BIG)]
+        d[i] = prior.mean() if len(prior) else np.nan
+    return d
+
+
+def _pair(net: fs.Frame, gross: fs.Frame, entity: str, column: str, live: np.ndarray,
+          official: np.ndarray | None = None, est: np.ndarray | None = None) -> np.ndarray:
+    """Gross less net for one column, NaN where either is missing, the month is out of range or the gap is absurd.
+    Months in `est` take the recent official average instead."""
     d = gross.get(entity, column) - net.get(entity, column)
+    if official is not None:
+        d = _fill(d, official, est)
     return np.where(live & (np.abs(d) <= TOO_BIG), d, np.nan)
 
 
-def holdings(frames: dict, gross: dict, months: list[str], official: np.ndarray) -> list[dict]:
-    """Each holding's monthly fee and allowance (percentage points), opening value and fee dollars."""
+def holdings(frames: dict, gross: dict, months: list[str], official: np.ndarray,
+             est: np.ndarray | None = None) -> list[dict]:
+    """Each holding's monthly fee and allowance (percentage points), opening value and fee dollars. `est` marks
+    complete provisional months, whose fees are estimated."""
     idx, out = np.arange(len(months)), []
+    counted = official | (est if est is not None else False)
     for key, part, e, net, grs, first in _holdings(frames, gross, months):
-        live = (idx >= first) & official
+        live = (idx >= first) & counted
         bmv = np.where(live, net.get(e, "BMV_WITH_ACCRUALS"), np.nan)
         held = live & (np.abs(np.nan_to_num(bmv)) >= fa.TINY)
         if not held.any():
             continue
-        fee = np.where(held, _pair(net, grs, e, "ONE_MONTH_ROR", live), np.nan)
-        allow = np.where(held, _pair(net, grs, e, "Return - 1 Month", live), np.nan)
+        fee = np.where(held, _pair(net, grs, e, "ONE_MONTH_ROR", live, official, est), np.nan)
+        allow = np.where(held, _pair(net, grs, e, "Return - 1 Month", live, official, est), np.nan)
         out.append({"key": key, "part": part, "entity": e, "name": net.name(e), "bmv": np.where(held, bmv, np.nan),
                     "fee": fee, "allow": allow, "dollars": bmv * fee / 100})
     return out
@@ -113,7 +136,8 @@ def by_class(rows: list[dict], n: int) -> list[dict]:
     return out
 
 
-def total(frames: dict, gross: dict, months: list[str], official: np.ndarray, t: dict) -> dict:
+def total(frames: dict, gross: dict, months: list[str], official: np.ndarray, t: dict,
+          est: np.ndarray | None = None) -> dict:
     """The total's fee (gross less Net of fees 2 return of the official total, FCIM before July 2023) and its
     allowance (its parts' benchmark allowances weighted by their shares, as the derived benchmark is)."""
     n = len(months)
@@ -121,34 +145,40 @@ def total(frames: dict, gross: dict, months: list[str], official: np.ndarray, t:
     net, grs = frames[(fs.TOP, NET)], gross[fs.TOP]
     whole = np.where(post, grs.get(fs.TOTAL, "ONE_MONTH_ROR") - net.get(fs.TOTAL, "ONE_MONTH_ROR"), np.nan)
     fcim = grs.get(fs.FCIM, "ONE_MONTH_ROR") - net.get(fs.FCIM, "ONE_MONTH_ROR")
-    fee = np.where(post, whole, fcim)
+    fee = _fill(np.where(post, whole, fcim), official, est)
     num, cover = np.zeros(n), np.zeros(n)
     for key, entity, _, _, _ in fs.PARTS:
-        a = grs.get(entity, "Return - 1 Month") - net.get(entity, "Return - 1 Month")
+        a = _fill(grs.get(entity, "Return - 1 Month") - net.get(entity, "Return - 1 Month"), official, est)
         x = np.nan_to_num(t["share"][key])
         has = ~np.isnan(a) & (x > 0)
         num += np.where(has, x * np.nan_to_num(a), 0.0)
         cover += np.where(has, x, 0.0)
     with np.errstate(divide="ignore", invalid="ignore"):
         allow = np.where(cover > 0.5, num / cover, np.nan)
-    allow = np.where(post, allow, grs.get(fs.FCIM, "Return - 1 Month") - net.get(fs.FCIM, "Return - 1 Month"))
-    ok = official & ~np.isnan(fee) & (np.abs(fee) <= TOO_BIG)
+    allow = np.where(post, allow, _fill(grs.get(fs.FCIM, "Return - 1 Month") - net.get(fs.FCIM, "Return - 1 Month"),
+                                        official, est))
+    ok = (official | (est if est is not None else False)) & ~np.isnan(fee) & (np.abs(fee) <= TOO_BIG)
     fee = np.where(ok, fee, np.nan)
     return {"fee": fee, "allow": np.where(ok, allow, np.nan), "bmv": t["bmv"], "dollars": t["bmv"] * fee / 100}
 
 
-def fees(raw: Path, frames: dict, months: list[str], official: np.ndarray, t: dict) -> dict | None:
-    """Everything the Fees tab needs, or None without gross figures. `t` is the Net of fees 2 total."""
+def fees(raw: Path, frames: dict, months: list[str], official: np.ndarray, t: dict,
+         est: np.ndarray | None = None) -> dict | None:
+    """Everything the Fees tab needs, or None without gross figures. `t` is the Net of fees 2 total; `est` marks
+    complete provisional months, whose fees are estimated."""
     gross = read(raw, months)
     if gross is None:
         return None
     n = len(months)
-    rows = holdings(frames, gross, months, official)
-    tot = total(frames, gross, months, official, t)
+    rows = holdings(frames, gross, months, official, est)
+    tot = total(frames, gross, months, official, t, est)
     has = ~np.isnan(tot["fee"])
     if not has.any():
         return None
+    official_has = has & official
     return {"from": months[int(np.flatnonzero(has)[0])], "to": months[int(np.flatnonzero(has)[-1])],
+            "official": months[int(np.flatnonzero(official_has)[-1])] if official_has.any() else None,
+            "estimated": [m for m, h, e in zip(months, has, est if est is not None else ~official & official) if h and e],
             "total": tot, "classes": by_class(rows, n), "holdings": rows}
 
 
@@ -161,7 +191,8 @@ def check(f: dict | None, months: list[str]) -> dict:
                           "time. Refresh again to pull them."}
     tot = f["total"]["dollars"]
     parts = np.nansum([np.nan_to_num(c["dollars"]) for c in f["classes"]], axis=0)
-    have = np.flatnonzero(~np.isnan(tot))[-LOOKBACK:]
+    estimated = np.array([m in set(f.get("estimated", [])) for m in months])
+    have = np.flatnonzero(~np.isnan(tot) & ~estimated)[-LOOKBACK:]
     whole, split = float(np.nansum(tot[have])), float(parts[have].sum())
     gap = (split - whole) / whole if whole else 0.0
     cover = []

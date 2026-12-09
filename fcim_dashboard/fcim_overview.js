@@ -3,7 +3,8 @@
  * Vault's returns. It arranges figures the other tabs already work out, so every number on it ties to the tab it
  * links to: the four headline periods with the dollars each added, the series behind the small charts, where each
  * asset class sits against its IRMP range, the attribution grouped to fit one page, and the short list of what needs
- * a look this month. Pure functions of the data with no page access, so they can be tested.
+ * a look this month, the MCRF and Managers tabs' exceptions among them. Pure functions of the
+ * data with no page access, so they can be tested.
  */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./fcim_calc.js"));
@@ -173,18 +174,88 @@
 
   const limit = (v) => (Number.isInteger(v) ? String(v) : C.fmt(v, 1));
   const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  // An asset class's name inside a sentence: lower case, but "Australian", "US" and "AAA" keep their capitals.
+  const inLine = (s) => (/^(Australian|US|AAA)\b/.test(s) ? s : lower(s));
+  // Use of a limit in whole per cent, with a decimal just short of the assessment share (`amber`) or the limit itself.
+  const useWord = (u, amber) => {
+    const near = (isNum(amber) && u >= amber - 0.5 && u < amber) || (u >= 99.5 && u < 100.5);
+    return `${C.fmt(u, near ? 1 : 0)}%`;
+  };
 
   // What needs a look this month, most pressing first, at most WATCH items. Each is { level, key, parts, tab, drill, set }:
   // `level` is act, watch, note or info; `parts` are text and figures, as the insights engine writes them; `tab` and
   // `drill` name where the detail is, and `set` any view the link sets there. `rows` are matrix rows, `kpis` the
   // insights engine's headline figures, `checks` the data's tie-out checks, `provisional` the month's provisional entry,
-  // if it has one, `outliers` the provisional figures that stand out and `official3y` { value, month }, net alpha over
-  // 3 years to the last official month, which judges the IRMP's target while the month is provisional.
-  function watchList({ rows = [], kpis = [], checks = [], provisional = null, outliers: odd = [], official3y = null } = {}) {
+  // if it has one, `outliers` the provisional figures that stand out and `official3y` { value, month, te, ir }, net
+  // alpha, tracking error and information ratio over 3 years to the last official month, which judge the IRMP's target
+  // while the month is provisional. `limits` is the
+  // Manager Concentration Risk Framework at the month: { wop, cls, teams, flips, amber }, the limits over or at or above the
+  // share that calls for a qualitative assessment ({ name, use, status, assessed, overdue, pick, cls, clsName }), most
+  // used first, the groups another Count would put there ({ as, name, use, status, pick }), and that share (amber, per
+  // cent); several limits of a kind share one line, led by the most used, so the
+  // list stays short. `managers` are external managers whose whole record says they are costing value after fees
+  // ({ name, net }).
+  function watchList({ rows = [], kpis = [], checks = [], provisional = null, outliers: odd = [], official3y = null, limits = null, managers = [] } = {}) {
     const out = [];
     const add = (level, key, parts, tab, drill, set = "") => out.push({ level, key, parts, tab, drill, set });
     const weight = (w) => `${C.fmt(w, 1)}%`;
     const pp = (v) => `${C.signed(v)}pp`;
+    const L = limits || {};
+    const use = (u) => useWord(u, L.amber);
+    const word = (k) => (k < 10 ? ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][k] : String(k));
+    // A limit's line: its use, and whether a qualitative assessment backs it; several limits share one line, so the
+    // list stays short.
+    const tail = (x) => (x.assessed ? (x.overdue ? "; its qualitative assessment is past the annual review" : "") : ", with no qualitative assessment on file");
+    const tails = (xs) => {
+      const none = xs.filter((x) => !x.assessed).length;
+      const late = xs.filter((x) => x.assessed && x.overdue).length;
+      return [none ? `${word(none)} ${none === 1 ? "has" : "have"} no assessment on file` : "", late ? `${word(late)} ${late === 1 ? "is" : "are"} past the annual review` : ""]
+        .filter(Boolean).join(" and ");
+    };
+    const atOrAbove = L.amber ? `${L.amber}% or more` : "at the assessment share";
+    const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    // A group another Count would put over its limit, or at the assessment share: named on its own limit's line, where it
+    // has one ("(n% with cash counted)"), and otherwise as a note of its own.
+    const flipOf = (x) => (L.flips || []).find((f) => f.pick === x.pick);
+    const named = new Set();
+    const flipParts = (x) => {
+      const f = flipOf(x);
+      if (!f) return [];
+      named.add(f.pick);
+      return [" (", { text: use(f.use), tone: f.status === "over" ? "behind" : "" }, ` ${f.as.charAt(0).toLowerCase()}${f.as.slice(1)})`];
+    };
+    const limitItems = (level) => {
+      const lv = level === "over" ? "act" : "watch";
+      const tone = level === "over" ? "behind" : "";
+      const where = level === "over" ? "over" : `at ${atOrAbove}`;
+      const tailOf = (xs) => {
+        const t = tails(xs);
+        return t ? `; ${t}` : "";
+      };
+      const wop = (L.wop || []).filter((x) => x.status === level);
+      if (wop.length === 1) {
+        const x = wop[0];
+        add(lv, `lim-wop-${x.pick}`, [`${x.name} is at `, { text: use(x.use), tone }, " of its whole-of-portfolio limit", ...flipParts(x), `${tail(x)}.`], "mcrf-wop", "lim-drill", `limPick=${x.pick}`);
+      } else if (wop.length > 1) {
+        add(lv, `lim-wop-${level}`, [`${cap1(word(wop.length))} whole-of-portfolio limits are ${where}, led by ${wop[0].name} at `, { text: use(wop[0].use), tone },
+          ...flipParts(wop[0]), `${tailOf(wop)}.`], "mcrf-wop", "lim-wop");
+      }
+      const cls = (L.cls || []).filter((x) => x.status === level);
+      if (cls.length === 1) {
+        const x = cls[0];
+        add(lv, `lim-cls-${x.pick}-${x.cls}`, [`${x.name} is at `, { text: use(x.use), tone }, ` of its ${inLine(x.clsName)} limit${tail(x)}.`], "mcrf-ac", "lim-classes", `limCls=${x.cls}`);
+      } else if (cls.length > 1) {
+        add(lv, `lim-cls-${level}`, [`${cap1(word(cls.length))} asset-class limits are ${where}, led by ${cls[0].name} at `, { text: use(cls[0].use), tone },
+          ` in ${inLine(cls[0].clsName)}${tailOf(cls)}.`], "mcrf-ac", "lim-classes", `limCls=${cls[0].cls}`);
+      }
+      const teams = (L.teams || []).filter((x) => x.status === level);
+      if (teams.length === 1) {
+        add(lv, `team-${teams[0].name}`, [`${teams[0].name} uses `, { text: use(teams[0].use), tone }, " of the internal team limit."], "mcrf-int", "team-risk");
+      } else if (teams.length > 1) {
+        add(lv, `team-${level}`, [`${cap1(word(teams.length))} internal teams are ${where} of the team limit, led by ${teams[0].name} at `, { text: use(teams[0].use), tone }, "."],
+          "mcrf-int", "team-risk");
+      }
+    };
     odd.forEach((o) => {
       const why = [isNum(o.z) && `${C.fmt(Math.abs(o.z), 1)} standard deviations from its average month${o.since ? ` since ${C.monthLabel(o.since)}` : ""}`,
         isNum(o.share) && `${C.fmt(o.share * 100, 0)}% of the month's net alpha`].filter(Boolean).join(" and ");
@@ -199,6 +270,8 @@
       add("act", `range-${r.key}`, [`${r.name} is at `, { text: weight(r.w), tone: "behind" },
         `, ${over ? "above" : "below"} its IRMP range of ${limit(r.range[0])} to ${limit(r.range[1])}%.`], "portfolio", "port-moves");
     });
+    // A manager or team over its concentration limit needs endorsement and approval.
+    limitItems("over");
     const y3 = kpis.find((k) => k.key === "3y");
     const te = kpis.find((k) => k.key === "te");
     const official = provisional && official3y && isNum(official3y.value) ? official3y : null;
@@ -219,18 +292,36 @@
             : ["Net alpha over 3 years is ", { text: `${pp(y3.value)} a year`, tone: tone(y3.value) },
               ` with ${C.monthLabel(provisional.month)} provisional, or `, { text: pp(official.value), tone: tone(official.value) },
               ` to ${C.monthLabel(official.month)} on official figures${gap}`];
-        // What hitting the target asks of the managers at today's risk, against what the same 3 years achieved.
-        if (short(sev) && te && isNum(te.value) && te.value > 0 && isNum(te.ir)) {
+        // What hitting the target asks of the managers at today's risk, against what the same 3 years achieved: on the
+        // official figures where those are the ones judged, so the ratio and the alpha cover the same months.
+        const risk = official && isNum(official.te) ? { value: official.te, ir: official.ir } : te;
+        if (short(sev) && risk && isNum(risk.value) && risk.value > 0 && isNum(risk.ir)) {
           const span = official3y && official3y.month ? `the 3 years to ${C.monthLabel(official3y.month)}` : "the last 3 years";
-          const need = y3.target / te.value;
-          const times = te.ir > 0 ? need / te.ir : null;
+          const need = y3.target / risk.value;
+          const times = risk.ir > 0 ? need / risk.ir : null;
           const many = isNum(times) && (times >= 1.95 ? `about ${Math.round(times)} times` : `${C.fmt(times, 1)} times`);
-          parts.push(" That needs an information ratio of ", { text: C.fmt(need) }, ` at ${C.fmt(te.value)}% tracking error`,
-            ...(many ? [`, ${many} the `, { text: C.fmt(te.ir) }, " achieved"] : [`; ${span} gave `, { text: C.fmt(te.ir) }]),
+          parts.push(" That needs an information ratio of ", { text: C.fmt(need) }, ` at ${C.fmt(risk.value)}% tracking error`,
+            ...(many ? [`, ${many} the `, { text: C.fmt(risk.ir) }, " achieved"] : [`; ${span} gave `, { text: C.fmt(risk.ir) }]),
             ": one for the next IRMP review.");
         }
         add(sev < 0 ? "act" : "watch", "target", parts, "returns", "rolling");
       }
+    }
+    // Limits at or above the share that calls for a qualitative assessment: the closest to a breach after the target.
+    limitItems("amber");
+    // A group another Count would put over its limit, or at the assessment share, that no line above names: what Count
+    // leaves out matters to it.
+    (L.flips || []).filter((x) => !named.has(x.pick)).forEach((x) => {
+      add("note", `lim-flip-${x.pick}`, [`${x.as}, ${x.name} would be ${x.status === "over" ? "over" : `at ${atOrAbove} of`} its whole-of-portfolio limit, at `,
+        { text: use(x.use), tone: x.status === "over" ? "behind" : "" }, "."], "mcrf-wop", "lim-brief");
+    });
+    // Assessments past their annual review whose scores still move limits.
+    const od = L.overdue || {};
+    if (od.n) {
+      const raise = !od.raise ? "." : od.raise === od.n ? (od.n === 1 ? "; its score still raises a limit." : "; their scores all still raise limits.")
+        : od.raise === 1 ? "; one of them still raises a limit." : `; ${word(od.raise)} of them still raise limits.`;
+      add("watch", "lim-overdue", [`${cap1(word(od.n))} qualitative assessment${od.n === 1 ? " is" : "s are"} past the annual review${od.oldest ? `, ${od.n === 1 ? "since" : "the longest since"} ${od.oldest}` : ""}${raise}`],
+        "mcrf-ac", "lim-register");
     }
     // A class whose benchmark is partly inflation or cash plus a margin is not laid at its managers' door: some of its
     // gap is the market, so it is named with its net alpha, for the asset class review.
@@ -257,6 +348,10 @@
     if (warn.length) {
       add("watch", "checks", [`${warn.length} data ${warn.length === 1 ? "check needs" : "checks need"} a look, starting with ${warn[0].title}.`], "returns", "checks");
     }
+    managers.forEach((x) => {
+      add("watch", `mgr-${x.name}`, [`${x.name} is `, { text: "costing value", tone: "behind" }, ": ", { text: `${pp(x.net)} a year`, tone: "behind" },
+        " against its own benchmark after fees over its record."], "managers", "mgr-league");
+    });
     return out.map((x, k) => ({ x, k })).sort((p, q) => LEVELS.indexOf(p.x.level) - LEVELS.indexOf(q.x.level) || p.k - q.k)
       .slice(0, WATCH).map((p) => p.x);
   }

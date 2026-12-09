@@ -1,10 +1,10 @@
 """Provisional figures for the months after the latest official month, from State Street's daily rows.
 
 The Vault's official monthly figures arrive some weeks after each month end. Until then SSC_PERFORMANCE_VDM
-has daily rows (status P, preliminary) for every holding: the gross month-to-date return (fees are not taken
-off daily) and each day's benchmark return. Each provisional month is built from the latest day that the
-total, FCIM and VIF all have, as monthly rows shaped like the official ones, so the rest of the dashboard
-works on them unchanged:
+has daily rows (status P, preliminary) for some holdings: the gross month-to-date return (fees are not taken
+off daily) and each day's benchmark return. Each provisional month prefers the latest day that the total,
+FCIM and VIF all have. If they have no common day, only holdings available at the latest recognised date
+are estimated and whole-fund figures are unavailable. Rows are shaped like the official ones:
   return     the gross month-to-date return, plus the holding's usual gap between its official return at
              the basis (Net of fees 2 or 4) and its official gross return: the average of the last 12
              official months, scaled by the share of the month gone
@@ -78,20 +78,26 @@ def read(raw: Path) -> dict | None:
 
 
 def span_of(daily: pd.DataFrame, month: str) -> dict | None:
-    """How far a month's daily rows go: the latest day KEY all have, whether that is the month's last
-    business day, and the share of the month gone."""
-    d = daily[(daily["m"] == month) & daily["entityId"].isin(KEY)]
+    """Prefer a common fund date; otherwise expose the latest date with recognised holdings."""
+    valid = np.isfinite(pd.to_numeric(daily[R], errors="coerce"))
+    d = daily[(daily["m"] == month) & daily["entityId"].isin(KEY) & valid]
     days = d.groupby("day")["entityId"].nunique()
     days = days[days == len(KEY)]
+    incomplete = days.empty
     if days.empty:
-        return None
+        recognised = set(KEY + CLIENT_ENTITIES + FCIM_CLASSES + VIF_CLASSES)
+        d = daily[(daily["m"] == month) & daily["entityId"].isin(recognised) & valid]
+        if d.empty:
+            return None
+        days = d.groupby("day")["entityId"].nunique()
     asof = str(days.index.max())
     end = pd.Timestamp(month) + pd.offsets.MonthEnd(0)
     last_bd = str(np.busday_offset(end.strftime("%Y-%m-%d"), 0, roll="backward"))
     complete = asof >= last_bd
     n = calendar.monthrange(end.year, end.month)[1]
     return {"month": month, "asof": asof, "complete": bool(complete),
-            "share": 1.0 if complete else int(asof[8:10]) / n, "days": int(days.size)}
+            "share": 1.0 if complete else int(asof[8:10]) / n, "days": int(days.size),
+            "incomplete": incomplete}
 
 
 def months_after(data: dict, latest: str) -> list[dict]:
@@ -126,11 +132,13 @@ def _parts_days(d: pd.DataFrame, members: tuple) -> pd.DataFrame | None:
     """The parts' day return (weighted by each part's closing value the day before), the share of their value
     with a figure that day, and when the latest of them was written."""
     x = d[d["entityId"].isin(members)].sort_values("day")
-    if x.empty:
+    if x.empty or not set(members).issubset(set(x["entityId"])):
         return None
     ret = x.pivot(index="day", columns="entityId", values="ONE_DAY_ROR").apply(pd.to_numeric, errors="coerce")
     emv = x.pivot(index="day", columns="entityId", values="EMV_WITH_ACCRUALS").apply(pd.to_numeric, errors="coerce")
-    opening = pd.to_numeric(x.groupby("entityId")["BMV_WITH_ACCRUALS"].first(), errors="coerce")
+    opening = pd.to_numeric(x.drop_duplicates("entityId").set_index("entityId")["BMV_WITH_ACCRUALS"], errors="coerce")
+    if not np.isfinite(opening.reindex(members)).all():
+        return None
     w = emv.shift(1).ffill().fillna(opening).fillna(0.0)
     total = w.sum(axis=1).replace(0.0, np.nan)
     return pd.DataFrame({"r": (w * ret.fillna(0.0)).sum(axis=1) / total,
@@ -199,7 +207,10 @@ def _naive(rows: pd.DataFrame, off: pd.DataFrame, entity: str, cap: str, share: 
             "emv": float(pd.to_numeric(rows["EMV_WITH_ACCRUALS"], errors="coerce").iloc[-1])}
 
 
-def _weighted(est: dict, saa: dict, members: tuple) -> float:
+def _weighted(est: dict, saa: dict, members: tuple, strict: bool = False) -> float:
+    if strict and any(saa.get(e, 0.0) > 0 and
+                      (e not in est or not np.isfinite(est[e]["b"])) for e in members):
+        return np.nan
     pairs = [(saa.get(e, 0.0), est[e]["b"]) for e in members if e in est and saa.get(e, 0.0) > 0 and est[e]["b"] == est[e]["b"]]
     w = sum(s for s, _ in pairs)
     return sum(s * b for s, b in pairs) / w if w > 0 else np.nan
@@ -212,6 +223,9 @@ def estimate(data: dict, span: dict, cap: str) -> dict:
     d = data["daily"]
     d = d[(d["m"] == month) & (d["day"] <= span["asof"])]
     d, span["mended"] = mend(d, composites(data, cap))
+    if span.get("incomplete"):
+        current = set(d.loc[d["day"] == span["asof"], "entityId"])
+        d = d[d["entityId"].isin(current)]
     by = {e: g for e, g in d.groupby("entityId")}
     est, rows_out = {}, {}
     for (tree, rt), off in data["perf"].items():
@@ -225,12 +239,14 @@ def estimate(data: dict, span: dict, cap: str) -> dict:
         for e, row in last.drop_duplicates("entityId", keep="last").set_index("entityId").iterrows():
             if e in have or e not in by:
                 continue
+            if span.get("incomplete") and not np.isfinite(gaps.get(e, {}).get("r", np.nan)):
+                continue
             e_here[e] = {**_naive(by[e], off, e, cap, share, gaps.get(e, {}), e not in nob, alt), "row": row}
         est[(tree, rt)] = e_here
     for rt in ("505", "509"):
         fcim_tree, top = est.get((fa.FCIM_TREE, rt), {}), est.get((fs.TOP, rt), {})
         saa = _saa(data["perf"][(fa.FCIM_TREE, rt)], cap)
-        b_fcim = _weighted(fcim_tree, saa, FCIM_CLASSES)
+        b_fcim = _weighted(fcim_tree, saa, FCIM_CLASSES, strict=span.get("incomplete", False))
         for frame in (fcim_tree, top):
             if fs.FCIM in frame and b_fcim == b_fcim:
                 naive = frame[fs.FCIM]["b"]
@@ -241,9 +257,10 @@ def estimate(data: dict, span: dict, cap: str) -> dict:
                             top[c]["b"] += b_fcim - naive
                             top[c]["kind"] = "fcim"
     vif = est.get((fa.VIF_TREE, "505"), {})
-    b_vif = _weighted(vif, _saa(data["perf"][(fa.VIF_TREE, "505")], cap), VIF_CLASSES)
+    b_vif = _weighted(vif, _saa(data["perf"][(fa.VIF_TREE, "505")], cap), VIF_CLASSES,
+                      strict=span.get("incomplete", False))
     for key in ((fa.VIF_TREE, "505"), (fs.TOP, "505"), (fs.TOP, "509")):
-        if fs.VIF in est.get(key, {}) and b_vif == b_vif:
+        if fs.VIF in est.get(key, {}) and (b_vif == b_vif or span.get("incomplete")):
             est[key][fs.VIF]["b"], est[key][fs.VIF]["kind"] = b_vif, "classes"
     vif_bmv = vif.get(fs.VIF, {}).get("bmv", np.nan)
     end = (pd.Timestamp(month) + pd.offsets.MonthEnd(0)).strftime("%Y-%m-%d")

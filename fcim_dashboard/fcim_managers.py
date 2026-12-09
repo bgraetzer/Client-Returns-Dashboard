@@ -31,7 +31,8 @@ Lines are merged across FCIM, VIF and sibling trusts by asset class and name, an
 from DIM_ENTITY's manager description (a holding's own, or that of another holding with the same name), an
 optional local override file (data/manager_map.json, never committed), or the name itself. Holdings DIM_ENTITY
 flags internal, or whose names start with VFMC or describe a synthetic exposure, are VFMC's own strategies.
-Only official months are built.
+Official months are built and tied to the attribution; provisional months, including a part month to its latest
+daily row, are estimated from the holdings' daily figures and are not tied, as the fund has no totals for them.
 """
 from __future__ import annotations
 
@@ -293,6 +294,57 @@ def load_trees(raw: Path) -> dict | None:
     else:
         net = net.assign(r501=np.nan, b501=np.nan)
     return {k: _Tree(g) for k, g in net.groupby(["tree", "m"], sort=False)}
+
+
+def provisional_trees(raw: Path, daily: dict | None, spans: list[dict], cap: str) -> dict:
+    """{(fund tree, month): _Tree} for each provisional month: the latest official trees' structure
+    with each node's opening value from its first daily row and its returns estimated the way fcim_daily
+    estimates a holding's (gross month to date plus its usual gap to Net of fees 2, and its benchmark from the
+    daily figures or its month-end history). Contributions are left out, so each leaf counts at its opening
+    weight times its return. A node with no daily rows counts as nothing, so its class's share falls to flows.
+    In a part month only nodes with a row on its latest day count, as in fcim_daily.estimate."""
+    import fcim_daily as fd  # here, not at the top: fcim_daily is only needed for provisional months
+    net, gross = _read_trees(raw, BASIS), _read_trees(raw, "501")
+    whole = list(spans)
+    if net is None or gross is None or daily is None or not whole:
+        return {}
+    cols = ["entityId", "m", fd.R, fd.B]
+    off = net[net["m"] <= cap[:7]][cols].drop_duplicates(["entityId", "m"], keep="last")
+    grs = gross[gross["m"] <= cap[:7]][cols].drop_duplicates(["entityId", "m"], keep="last")
+    if off.empty:
+        return {}
+    gaps = fd._gaps(off, grs, cap[:7])
+    last = net[net["m"] == off["m"].max()]
+    nob = set(last.loc[last[fd.B].isna(), "entityId"])
+    d_all, out = daily["daily"], {}
+    for sp in whole:
+        d = d_all[(d_all["m"] == sp["month"]) & (d_all["day"] <= sp["asof"])]
+        if not sp.get("complete"):
+            d = d[d["entityId"].isin(set(d.loc[d["day"] == sp["asof"], "entityId"]))]
+        by = {e: g for e, g in d.groupby("entityId")}
+        est = {e: fd._naive(by[e], off, e, cap[:7], sp["share"], gaps.get(e, {}), e not in nob)
+               for e in set(last["entityId"]) if e in by}
+        for tree, g in last.groupby("tree", sort=False):
+            g = g.copy()
+            x = [est.get(e) for e in g["entityId"]]
+            gr = [np.nan_to_num(gaps.get(e, {}).get("r", np.nan)) * sp["share"] for e in g["entityId"]]
+            gb = [np.nan_to_num(gaps.get(e, {}).get("b", np.nan)) * sp["share"] for e in g["entityId"]]
+            g["BMV_WITH_ACCRUALS"] = [v["bmv"] if v else np.nan for v in x]
+            g["ONE_MONTH_ROR"] = [v["r"] if v else np.nan for v in x]
+            g["Return - 1 Month"] = [v["b"] if v else np.nan for v in x]
+            g["r501"] = [v["r"] - a if v else np.nan for v, a in zip(x, gr)]
+            g["b501"] = [v["b"] - a if v else np.nan for v, a in zip(x, gb)]
+            g["ONE_MONTH_CTR"] = np.nan
+            g["m"] = sp["month"]
+            t = _Tree(g)
+            # A node with no daily row of its own is the sum of the leaves below it that have one (in a part
+            # month, where the class aggregates can lag, every such node; otherwise just the root).
+            t.bmv = t.bmv.copy()
+            for j in (range(len(t.e)) if not sp.get("complete") else [t.root]):
+                if not t.leaf[j] and not np.isfinite(t.bmv[j]):
+                    t.bmv[j] = np.nansum([t.bmv[k] for k in t.below(j) if t.leaf[k]]) or np.nan
+            out[(tree, sp["month"])] = t
+    return out
 
 
 def load_entities(raw: Path) -> dict:
@@ -629,10 +681,89 @@ def _cut(a: np.ndarray, s: int, e: int, dp: int) -> list:
     return [None if not np.isfinite(x) else round(float(x), dp) for x in a[s:e + 1]]
 
 
-def build(raw: Path, months: list[str], official: np.ndarray, at: dict, B: np.ndarray, folder: Path):
+def part_components(frames: dict, months: list[str], at: dict, B: np.ndarray, partial: set[str],
+                    top: str) -> tuple[dict, np.ndarray]:
+    """The attribution's components and total benchmark with each part month filled from the holdings' own
+    month-to-date figures, which the attribution leaves blank while the fund aggregates are missing. Each
+    holding's weight is its opening value over the sum of all of them (its own opening value, or the month before's
+    closing value), its contribution weight times its return where it has one (else it is not itemised), and the
+    total benchmark the weighted benchmarks of those with one. The overlay has no return of its own this way, so it
+    is not itemised. Only for the Managers tab: the totals stay blank."""
+    idx = [i for i, m in enumerate(months) if m in partial]
+    if not idx:
+        return at, B
+    src = {"FCIM": frames.get((fa.FCIM_TREE, BASIS)), "VIF": frames.get((fa.VIF_TREE, BASIS)),
+           "CASH": frames.get((top, BASIS))}
+
+    def col(part, e, c):
+        f = src.get(part)
+        if f is None:
+            return np.full(len(months), np.nan)
+        try:
+            return sum(f.get(x, c) for x in e.split("+")) if "+" in e else f.get(e, c)
+        except KeyError:
+            return np.full(len(months), np.nan)
+
+    comps = [{k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in c.items()} for c in at["components"]]
+    B = B.copy()
+    for i in idx:
+        got = []
+        for c in comps:
+            e = c["entity"]
+            op = col(c["part"], e, "BMV_WITH_ACCRUALS")[i]
+            if not np.isfinite(op) and i:
+                op = col(c["part"], e, "EMV_WITH_ACCRUALS")[i - 1]
+            r = col(c["part"], e, "ONE_MONTH_ROR")[i] if c["key"] != "OV" else np.nan
+            b = col(c["part"], e, "Return - 1 Month")[i] if c["key"] != "OV" else np.nan
+            got.append((op, r, b))
+        tot = sum(op for op, _, _ in got if np.isfinite(op))
+        for c, (op, r, b) in zip(comps, got):
+            held = np.isfinite(op) and tot
+            w = op / tot if held else np.nan
+            c["bmv"][i] = op if held else np.nan
+            c["w"][i] = w
+            c["c"][i] = w * r if held and np.isfinite(r) else np.nan
+            c["b"][i] = b if held and np.isfinite(b) else np.nan
+            c["saa"][i] = c["saa"][i - 1] if held and i else 0.0
+            c["sub"][i] = False
+        ww = [(c["w"][i], c["b"][i]) for c in comps if np.isfinite(c["w"][i]) and np.isfinite(c["b"][i])]
+        sw = sum(w for w, _ in ww)
+        B[i] = sum(w * b for w, b in ww) / sw if sw else np.nan
+    return {**at, "components": comps}, B
+
+
+def part_summary(at: dict, months: list[str], B: np.ndarray, partial: set[str]) -> dict:
+    """For each part month, from part_components' figures: the fund's opening value, and each held class's weight
+    (per cent) with its return and benchmark where every holding in it has a return (else null)."""
+    num = lambda x, dp: round(float(x), dp) if np.isfinite(x) else None
+    cl = fa.classes(at["components"], len(months), B)
+    out = {}
+    for i, m in enumerate(months):
+        if m not in partial:
+            continue
+        held = [k for k in at["components"] if np.isfinite(k["bmv"][i])]
+        classes = {}
+        for c in cl:
+            if not c["held"][i]:
+                continue
+            whole = c["key"] != "OV" and all(np.isfinite(k["c"][i]) for k in held if k["key"] == c["key"])
+            classes[c["key"]] = {"w": num(c["w"][i], 4), "r": num(c["r"][i], 4) if whole else None,
+                                 "b": num(c["b"][i], 4) if whole else None}
+        out[m] = {"bmv": num(sum(k["bmv"][i] for k in held), 0), "classes": classes}
+    return out
+
+
+def build(raw: Path, months: list[str], official: np.ndarray, at: dict, B: np.ndarray, folder: Path,
+          extra: dict | None = None, partial: set[str] = frozenset(), trees: dict | None = None):
     """The Managers tab's lines at Net of fees 2, and the check on how they tie to the attribution.
-    `at` is the 505 attribution (fa.attribution), `B` the total's benchmark, `official` marks official months."""
-    trees = load_trees(raw)
+    `at` is the 505 attribution (fa.attribution), `B` the total's benchmark, `official` marks the months to build
+    (official ones and provisional ones), and `extra` holds the provisional months' trees. `partial` names part
+    months, whose components carry the holdings' own month-to-date figures (part_components) while the
+    attribution's classes do not, so the check leaves them out. `trees` can pass trees already loaded
+    (load_trees); the provisional months' are added to them."""
+    trees = load_trees(raw) if trees is None else trees
+    if trees is not None and extra:
+        trees.update(extra)
     if trees is None:
         return None, {"id": "managers", "title": "Manager lines", "status": "note",
                       "detail": "The manager trees have not been pulled yet, so the Managers tab is empty. "
@@ -661,6 +792,8 @@ def build(raw: Path, months: list[str], official: np.ndarray, at: dict, B: np.nd
                     # nothing, so it shows none.
                     L.add(("OV", "internal", "overlay"), i, W * 100, c, c, np.nan, np.nan, np.nan, False,
                           {"name": OVERLAY, "e": comp["entity"], "dollars": comp["bmv"][i], "kind": "internal"})
+                elif months[i] in partial:
+                    L.structure("OV", NOT_ITEMISED, i, W * 100, 0.0, 0.0, np.nan, comp["entity"])
                 continue
             Bk = comp["b"][i] if np.isfinite(comp["b"][i]) else B0[i]
             if not np.isfinite(comp["c"][i]):
@@ -670,8 +803,10 @@ def build(raw: Path, months: list[str], official: np.ndarray, at: dict, B: np.nd
     # A manager's last month, when it is being wound up, is a transition too: money leaving during the month
     # makes the opening weight a poor measure of what it earned. The month moves whole (weight, contribution and
     # value added) to "Transitions and implementation", so each class still ties to the attribution. Only a
-    # month followed by one the trees reach can be told to be a last month.
-    done = set(itemised)
+    # month followed by one the trees reach can be told to be a last month, and not by a provisional one, where a
+    # manager can be missing only because its daily rows are.
+    estimated = {m for _, m in (extra or {})}
+    done = {i for i in itemised if months[i] not in estimated}
     nxt = {on[k]: on[k + 1] for k in range(len(on) - 1)}
     for key, ln in list(L.lines.items()):
         if key[1] == "structure" or key[0] == "OV" or key[2] == "cash account":
@@ -692,7 +827,8 @@ def build(raw: Path, months: list[str], official: np.ndarray, at: dict, B: np.nd
     for ln in lines:
         ln["kind"] = max(ln["kinds"], key=ln["kinds"].get)
     parents = _parents(lines, ents, load_map(folder))
-    check = _check(lines, parents, at, months, on, itemised[-1])
+    full = [i for i in itemised if months[i] not in partial] or itemised
+    check = _check(lines, parents, at, months, [i for i in on if months[i] not in partial] or on, full[-1])
     out = []
     for ln in lines:
         held = np.flatnonzero(ln["held"])
@@ -710,7 +846,9 @@ def build(raw: Path, months: list[str], official: np.ndarray, at: dict, B: np.nd
                     "w": _cut(np.where(ln["held"], ln["w"], np.nan), s, e, 4), "c": _cut(ln["c"], s, e, 6),
                     "v": _cut(ln["v"], s, e, 6),
                     "r": _cut(r, s, e, 4), "b": _cut(b, s, e, 4), "f": _cut(f, s, e, 6)})
-    page = {"from": months[on[0]], "to": months[itemised[-1]], "basis": BASIS, "parents": parents, "lines": out}
+    page = {"from": months[on[0]], "to": months[itemised[-1]], "basis": BASIS, "parents": parents, "lines": out,
+            "provisional": sorted({m for _, m in (extra or {})} & {months[i] for i in itemised}),
+            "partial": sorted(set(partial) & {months[i] for i in itemised})}
     return page, check
 
 
