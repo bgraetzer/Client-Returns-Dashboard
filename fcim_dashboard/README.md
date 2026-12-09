@@ -46,7 +46,7 @@ The six settings files above are internal, so a new copy of this repository star
 - A file in only one place is copied to the other, so a new computer takes the team's files, and a file set up on one computer reaches the rest.
 - Where the two copies differ, the newer wins, and the copy it replaces is kept in `data/shared_backup/`. SharePoint keeps earlier versions too.
 - The kept assessments (`manager_assessments.json`) are merged instead, so no version either computer found is lost.
-- A file that is not valid JSON, or is still its unfilled template, is never shared.
+- A file that is not valid JSON, or is still its unfilled template, is never shared. Someone with view-only access to the folder takes the team's files but never changes them.
 
 The folder is found wherever OneDrive syncs it on the computer: through a shortcut to the team's files (in Teams or SharePoint, **Add shortcut to My files**) or a sync (**Sync**), under any name. If it is somewhere else, set `FCIM_SHARED` or `"shared"` in `data/local_settings.json` to it. `assessments.folder` in `data/mcrf_config.json` is found the same way, so a path written on one computer works on another. To sync by hand, run `python fcim_shared.py` in this folder.
 

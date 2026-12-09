@@ -1,5 +1,6 @@
 import json
 import os
+import stat
 import tempfile
 import time
 import unittest
@@ -77,6 +78,28 @@ class SyncTests(unittest.TestCase):
         self.assertEqual((kept["firstSeen"], kept["modified"], kept["lastSeen"]), ("2026-11-01", "m2026-11-01", "2026-12-09"))
         self.assertEqual(set(merged["criteria"]), {"team", "fees"})
 
+        # Another computer's refresh only restamps when it last saw them: kept in step, but nothing new to rebuild for.
+        merged["updated"] = "2026-12-10T09:00:00"
+        merged["versions"][0]["sources"][0]["lastSeen"] = "2026-12-10"
+        write(self.team / shared.STORE, merged)
+        done = shared.sync(self.data, self.team)
+        self.assertEqual((done.pulled, done.pushed), ([], []))
+        self.assertEqual(read(self.data / shared.STORE)["updated"], "2026-12-10T09:00:00")
+
+    def test_a_view_only_shared_copy_is_taken_but_never_written_and_its_read_only_flag_stays_behind(self):
+        write(self.team / "manager_map.json", {"map": 1}, age=60)
+        os.chmod(self.team / "manager_map.json", stat.S_IREAD)
+        try:
+            self.assertEqual(shared.sync(self.data, self.team).pulled, ["manager_map.json"])
+            self.assertTrue(os.access(self.data / "manager_map.json", os.W_OK))
+            write(self.data / "manager_map.json", {"map": 2})
+            done = shared.sync(self.data, self.team)
+            self.assertEqual(done.pushed, [])
+            self.assertIn("view-only", done.problems[0])
+            self.assertEqual(read(self.team / "manager_map.json"), {"map": 1})
+        finally:
+            os.chmod(self.team / "manager_map.json", stat.S_IREAD | stat.S_IWRITE)
+
     def test_folders_are_found_wherever_this_computer_syncs_the_teams_files(self):
         home = Path(self.tmp.name)
         library = home / "OneDrive - Org" / "Team files"
@@ -91,6 +114,15 @@ class SyncTests(unittest.TestCase):
             other = r"C:\Users\Someone\OneDrive - Org\PRS\Portfolio Risk\Concentration Risk\Manager Assessments"
             self.assertEqual(shared.locate(other), workbooks)
             self.assertIsNone(shared.locate(r"C:\Users\Someone\Elsewhere\Manager Assessments"))
+        # The settings folder synced on its own ("<site> - <folder>"), and a shortcut at the top of OneDrive.
+        synced = home / "Org" / "PRS - FCIM dashboard settings"
+        synced.mkdir(parents=True)
+        shortcut = home / "OneDrive - Org" / "Manager Assessments"
+        shortcut.mkdir(parents=True)
+        with patch.object(shared, "roots", return_value=[home / "OneDrive - Org", home / "Org", synced, shortcut]), \
+                patch.dict(os.environ, {"FCIM_SHARED": ""}), patch.object(shared, "_saved", return_value=None):
+            self.assertEqual(shared.folder(), synced)
+            self.assertEqual(shared.locate(r"C:\Users\Someone\OneDrive - Org\Manager Assessments"), shortcut)
         with patch.object(shared, "roots", return_value=[]), patch.object(shared, "_saved", return_value=None), \
                 patch.dict(os.environ, {"FCIM_SHARED": str(self.team)}):
             self.assertEqual(shared.folder(), self.team)

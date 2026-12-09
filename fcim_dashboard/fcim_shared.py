@@ -23,6 +23,7 @@ import datetime as dt
 import json
 import os
 import shutil
+import stat
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -72,7 +73,8 @@ def roots() -> list[Path]:
 def locate(path: str | Path, least: int = 2) -> Path | None:
     """Where a OneDrive or SharePoint path written on another computer is on this one. It is the path itself if it
     exists here; otherwise the longest end of it (at least `least` folders) found under a folder OneDrive syncs here,
-    as when the user name differs or the library is synced under another name. None if it is not on this computer."""
+    or starting at one: a synced folder takes its own name, or "<site> - <name>" when synced on its own. That covers
+    another user name, and a library or folder synced or added under another name. None if it is not on this computer."""
     p = Path(os.path.expandvars(str(path)))
     if p.is_absolute() and p.exists():
         return p
@@ -80,9 +82,12 @@ def locate(path: str | Path, least: int = 2) -> Path | None:
     places = roots()
     for k in range(len(parts) - least + 1):
         for root in places:
-            candidate = root.joinpath(*parts[k:])
-            if candidate.exists():
-                return candidate
+            candidates = [root.joinpath(*parts[k:])]
+            if root.name == parts[k] or root.name.endswith(" - " + parts[k]):
+                candidates.append(root.joinpath(*parts[k + 1:]))
+            for candidate in candidates:
+                if candidate.exists():
+                    return candidate
     return None
 
 
@@ -149,10 +154,22 @@ def merge_stores(a: dict, b: dict) -> dict:
     return out
 
 
+def _substance(store: dict) -> str:
+    """What of the kept assessments the page uses: each version, where and when it was first found, and the
+    criteria. Each scan restamps when it last saw them, which alone is not news worth rebuilding the page for."""
+    versions = []
+    for v in store.get("versions") or []:
+        x = {k: val for k, val in v.items() if k != "sources"}
+        x["sources"] = sorted(json.dumps({k: val for k, val in s.items() if k not in ("lastSeen", "present", "idx")},
+                                         sort_keys=True) for s in v.get("sources") or [])
+        versions.append(json.dumps(x, sort_keys=True))
+    return json.dumps([sorted(versions), store.get("criteria") or {}], sort_keys=True)
+
+
 @dataclass
 class Synced:
     folder: Path | None
-    pulled: list[str] = field(default_factory=list)  # what data/ took from the shared folder
+    pulled: list[str] = field(default_factory=list)  # what data/ took from the shared folder that the page shows
     pushed: list[str] = field(default_factory=list)  # what the shared folder took from data/
     problems: list[str] = field(default_factory=list)
 
@@ -169,6 +186,24 @@ class Synced:
         return out or [f"Settings are in step with the team's shared folder ({self.folder})."]
 
 
+def _read_only(path: Path) -> bool:
+    """OneDrive marks a file read-only where the user may only view it."""
+    return path.exists() and not os.access(path, os.W_OK)
+
+
+def _writable(path: Path) -> None:
+    """Clears the read-only flag on a copy in data/, which an earlier copy may have carried over."""
+    if _read_only(path):
+        os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
+
+
+def _copy(src: Path, dst: Path) -> None:
+    """The file's contents and last change, without its read-only flag (shutil.copy2 would carry that over)."""
+    shutil.copyfile(src, dst)
+    st = src.stat()
+    os.utime(dst, ns=(st.st_atime_ns, st.st_mtime_ns))
+
+
 def _write(path: Path, value) -> None:
     path.write_text(json.dumps(value, indent=1, ensure_ascii=False), encoding="utf-8")
 
@@ -179,7 +214,9 @@ def sync(data: Path = DATA, shared: Path | None = None, stamp: str | None = None
     done = Synced(shared)
     if shared is None:
         return done
+    data.mkdir(parents=True, exist_ok=True)
     stamp = stamp or dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    view_only = "the shared copy is read-only (view-only access?), so this computer's newer one was not shared."
     for name in FILES:
         here, there = data / name, shared / name
         try:
@@ -194,13 +231,23 @@ def sync(data: Path = DATA, shared: Path | None = None, stamp: str | None = None
             if mine is None and team is None:
                 continue
             if name == STORE and mine is not None and team is not None and isinstance(mine[1], dict) and isinstance(team[1], dict):
-                merged = merge_stores(mine[1], team[1])
+                try:
+                    merged = merge_stores(mine[1], team[1])
+                    news = _substance(merged) != _substance(mine[1])
+                except (AttributeError, TypeError) as exc:
+                    done.problems.append(f"{name} could not be merged ({exc}), so each copy stays as it is.")
+                    continue
                 if merged != mine[1]:
+                    _writable(here)
                     _write(here, merged)
-                    done.pulled.append(name)
+                    if news:
+                        done.pulled.append(name)
                 if merged != team[1]:
-                    _write(there, merged)
-                    done.pushed.append(name)
+                    if _read_only(there):
+                        done.problems.append(f"{name}: {view_only}")
+                    else:
+                        _write(there, merged)
+                        done.pushed.append(name)
                 continue
             push = mine is not None and (team is None or here.stat().st_mtime > there.stat().st_mtime)
             src, dst, value = (here, there, mine[1]) if push else (there, here, team[1])
@@ -208,11 +255,15 @@ def sync(data: Path = DATA, shared: Path | None = None, stamp: str | None = None
                 done.problems.append(f"{name} in {'data' if push else 'the shared folder'} is not valid JSON, so it "
                                      "was not shared; fix it and update again.")
                 continue
+            if push and _read_only(dst):
+                done.problems.append(f"{name}: {view_only}")
+                continue
             if dst.exists():
                 keep = data / BACKUP
                 keep.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(dst, keep / f"{here.stem}.{stamp}.{'shared' if push else 'local'}.json")
-            shutil.copy2(src, dst)
+                shutil.copyfile(dst, keep / f"{here.stem}.{stamp}.{'shared' if push else 'local'}.json")
+                _writable(dst)
+            _copy(src, dst)
             (done.pushed if push else done.pulled).append(name)
         except OSError as exc:
             done.problems.append(f"{name} could not be synced with the shared folder ({exc}).")
