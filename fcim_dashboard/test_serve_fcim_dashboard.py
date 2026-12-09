@@ -22,6 +22,11 @@ class RefreshTests(unittest.TestCase):
         self.here.start()
         self.python = patch.object(dashboard, "data_layer_python", return_value="python")
         self.python.start()
+        # The team's shared settings folder, never the real one.
+        self.shared = self.root / "team"
+        self.shared.mkdir()
+        self.folder = patch.object(dashboard.fcim_shared, "folder", return_value=self.shared)
+        self.folder.start()
         dashboard.STATE = {"status": "idle", "message": ""}
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), partial(dashboard.NoCacheHandler, directory=self.tmp.name))
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -32,6 +37,7 @@ class RefreshTests(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
         self.thread.join()
+        self.folder.stop()
         self.python.stop()
         self.here.stop()
         self.tmp.cleanup()
@@ -120,6 +126,32 @@ class RefreshTests(unittest.TestCase):
             state = self.wait()
         self.assertEqual(state["status"], "success")
         self.assertEqual(calls[-1], (str(self.root / "client_forecast" / "refresh_vault_data.py"), self.root / "client_forecast"))
+
+    def test_an_update_takes_the_team_settings_first_and_shares_the_assessments_it_found(self):
+        (self.shared / "mcrf_config.json").write_text('{"wop": {}}', encoding="utf-8")
+        seen = {}
+
+        def run(command, **kwargs):
+            if not command[-1].endswith("refresh_vault_data.py"):
+                seen["config"] = (self.root / "data" / "mcrf_config.json").exists()
+                (self.root / "data" / "manager_assessments.json").write_text('{"versions": []}', encoding="utf-8")
+                for name in ("FCIM VIF returns check.xlsx", "fcim_data.json", "fcim_data.js"):
+                    (Path(command[-1]) / name).write_text("new")
+            return type("Result", (), {"returncode": 0, "stderr": "", "stdout": ""})()
+
+        with patch.object(dashboard.subprocess, "run", side_effect=run):
+            self.request("POST", "http://" + self.host)
+            self.assertEqual(self.wait()["status"], "success")
+        self.assertTrue(seen["config"])
+        self.assertTrue((self.shared / "manager_assessments.json").exists())
+
+        (self.root / "data" / "mcrf_config.json").unlink()
+        with patch.object(dashboard.fcim_shared, "folder", return_value=None), \
+                patch.object(dashboard.subprocess, "run", side_effect=run):
+            self.request("POST", "http://" + self.host)
+            state = self.wait()
+        self.assertEqual(state["status"], "partial")
+        self.assertIn("the MCRF tabs (the team's shared settings folder is not synced to this computer", state["message"])
 
 
 if __name__ == "__main__":

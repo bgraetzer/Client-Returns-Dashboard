@@ -12581,9 +12581,11 @@
         if (!x) {
           const why =
             d.key === "lim"
-              ? !LIM_MODEL || !LIM_MODEL.configured
-                ? "Needs the framework's figures"
-                : `Exposures start in ${C.longMonth(LIM_MODEL.months[0])}`
+              ? !LIM_MODEL
+                ? "Needs the MCRF tree: select Update data"
+                : !LIM_MODEL.configured
+                  ? "Needs the framework's figures"
+                  : `Exposures start in ${C.longMonth(LIM_MODEL.months[0])}`
               : d.key === "mgr" && !MGR_MODEL
                 ? "Needs the managers' figures"
                 : "Not enough months of figures yet";

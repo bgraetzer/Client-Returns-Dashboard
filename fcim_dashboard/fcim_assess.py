@@ -31,6 +31,8 @@ import re
 import warnings
 from pathlib import Path
 
+import fcim_shared
+
 STORE_FILE = "manager_assessments.json"
 REVIEW_MONTHS = 12  # the framework's annual review
 
@@ -582,7 +584,8 @@ def build(folder: Path, cfg: dict | None, parents: list[dict], lines: list[dict]
     notes, read_now = [], False
     src = acfg.get("folder")
     if src:
-        path = Path(os.path.expandvars(str(src)))
+        # The folder as this computer reaches it, where the configuration was written on another (fcim_shared).
+        path = fcim_shared.locate(src) or Path(os.path.expandvars(str(src)))
         if path.is_dir():
             notes += scan(path, store)
             save_store(folder, store)
