@@ -1,0 +1,3 @@
+﻿# Official client figures and Bloomberg-derived values: internal use only, never commit.
+data/
+__pycache__/

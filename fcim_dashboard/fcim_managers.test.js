@@ -66,7 +66,7 @@ const classes = ["AE", "IE", "PT"].map((key) => {
   const a = months.map((_, t) => (w[t] === null ? 0 : sum(mine.map((l) => at(l, "v", t) || 0))));
   return {
     key, name: { AE: "Australian equities", IE: "International equities", PT: "Property" }[key], family: key === "PT" ? "real" : "equities",
-    w, r: w.map((x, t) => (x ? (c[t] * 100) / x : null)), b: w.map((x, t) => (x ? Bk[key][t] : null)), a,
+    w, c, r: w.map((x, t) => (x ? (c[t] * 100) / x : null)), b: w.map((x, t) => (x ? Bk[key][t] : null)), a,
     al: months.map((_, t) => 0.01 * Math.sin(0.4 * t + key.length)),
   };
 });
@@ -162,6 +162,20 @@ test("lines add up to the linked class selection, and the bridge closes on the o
   close(M.bridge(model, M.windowOf(model, "1m", E)).items.find((x) => x.key === "rest").value, 0, 1e-12);
 });
 
+test("the bridge stops at the managers when a month in the window has no fund totals", () => {
+  const cut = (x) => x.map((v, t) => (t === E ? null : v));
+  const open = M.prep({ ...data, bases: { 505: { ...data.bases[505], total: { ...total, r: cut(Rt), b: cut(B) } } } });
+  const w = M.windowOf(open, "3y", E);
+  const b = M.bridge(open, w);
+  assert.equal(b.open, true);
+  assert.equal(b.total, null);
+  const G = b.groups;
+  close(b.managed, G.external.value + G.internal.value + G.structure.value, 1e-9);
+  close(b.rows[b.rows.length - 1].end, b.managed, 1e-12);
+  assert.ok(!b.items.some((x) => ["allocation", "rest", "vif"].includes(x.key)));
+  assert.equal(M.bridge(model, w).open, undefined);
+});
+
 test("the bridge splits external managers into skill, benchmark fit and absolute-benchmark value added", () => {
   const w = M.windowOf(model, "3y", E);
   const b = M.bridge(model, w);
@@ -177,6 +191,27 @@ test("the bridge splits external managers into skill, benchmark fit and absolute
   close(step("ext-skill").usd + step("ext-fit").usd + step("ext-abs").usd, b.groups.external.usd, 1e-3);
 });
 
+test("implementation and timing splits into its parts, which add up to it in the bridge and within each class", () => {
+  const fut = { ...lines[5], name: "Futures sleeve", cls: "IE", bucket: "Futures and overlays", v: lines[5].v.map((_, k) => 0.003 * Math.sin(0.5 * k)) };
+  const two = M.prep({ ...data, managers: { ...data.managers, lines: [...lines, fut] } });
+  for (const key of M.WINDOWS) {
+    const w = M.windowOf(two, key, E);
+    const b = M.bridge(two, w);
+    const G = b.groups.structure;
+    assert.deepEqual(G.parts.map((p) => p.key), ["Futures and overlays", "Flows and timing"], "in the order the parts are listed");
+    close(sum(G.parts.map((p) => p.value)), G.value, 1e-9);
+    close(sum(G.parts.map((p) => p.usd)), G.usd, 1e-3);
+    assert.equal(b.items.find((x) => x.key === "structure").parts, G.parts);
+    const cs = M.byClass(two, w);
+    cs.forEach((c) => {
+      if (!c.structure) return assert.equal(c.structureParts.length, 0);
+      close(sum(c.structureParts.map((p) => p.cva)), c.structure.cva, 1e-9);
+      close(sum(c.structureParts.map((p) => p.usd)), c.structure.usd, 1e-3);
+    });
+    assert.deepEqual(cs.find((c) => c.key === "IE").structureParts.map((p) => p.key), ["Futures and overlays"]);
+  }
+});
+
 test("lines' value added to their class adds up to the class's selection over its weight, linked on its growth", () => {
   const w = M.windowOf(model, "3y", E);
   for (const key of ["AE", "IE", "PT"]) {
@@ -189,6 +224,20 @@ test("lines' value added to their class adds up to the class's selection over it
     }
     const tab = M.table(model, w, key);
     close(sum(tab.lines.map((r) => r.fig.cva)), want / w.years, 1e-9);
+  }
+});
+
+test("inside a class, the lines' contributions add up to the class's return and their weights to the whole class", () => {
+  for (const key of ["1m", "1y", "3y"]) {
+    const w = M.windowOf(model, key, E);
+    for (const cls of ["AE", "IE"]) {
+      const x = M.inside(model, w, cls);
+      close(sum(x.rows.map((r) => r.cc)), x.own.r, 1e-9);
+      close(sum(x.rows.map((r) => r.ct)), x.own.ct, 1e-9);
+      close(x.sum.wCls, 100, 1e-9);
+      // A one-month window has no linking, so value added is exactly the excess.
+      if (key === "1m") close(x.sum.cva, x.own.ex, 1e-9);
+    }
   }
 });
 
@@ -321,6 +370,29 @@ test("a manager's story sums dollars from the start of the window and tracks its
   const tf = M.timeframes(model, [2], E);
   assert.deepEqual(Object.keys(tf), M.WINDOWS);
   assert.ok(tf["5y"].fig.own.pa && !tf["1y"].fig.own.pa);
+});
+
+test("alpha and tracking error over 3 months, a year and 3 years match the league table, 3 months from its own months", () => {
+  const a = M.active(model, [0, 1], E);
+  assert.deepEqual(Object.keys(a), M.ACTIVE);
+  ["1y", "3y"].forEach((k) => {
+    const f = M.figures(model, M.series(model, [0, 1]), M.windowOf(model, k, E));
+    close(a[k].alpha, f.own.rel, 1e-12);
+    close(a[k].te, f.risk.te, 1e-12);
+    close(a[k].ir, f.risk.ir, 1e-12);
+  });
+  assert.ok(a["3y"].pa && !a["1y"].pa && !a["3m"].pa);
+  // Over 3 months: alpha compounded over them, and tracking error from those three months alone, with no ratio.
+  const ser = M.series(model, [0, 1]);
+  const t3 = [E - 2, E - 1, E];
+  close(a["3m"].alpha, (R.growth(t3.map((t) => ser.r[t])) - R.growth(t3.map((t) => ser.b[t]))) * 100, 1e-9);
+  close(a["3m"].te, R.sd(t3.map((t) => ser.r[t] - ser.b[t])) * R.ROOT12, 1e-12);
+  assert.equal(a["3m"].ir, null);
+  // A line held for part of 3 years is marked; one that starts within the last 3 months has no 3-month tracking error.
+  const beta = M.active(model, [3], E);
+  assert.equal(beta["3y"].partial, true);
+  assert.equal(M.active(model, [3], 61)["3m"].te, null);
+  assert.deepEqual(M.active(model, [], E), { "3m": null, "1y": null, "3y": null });
 });
 
 test("the scorecard counts external managers against their own benchmarks, leaving absolute-benchmark money out", () => {

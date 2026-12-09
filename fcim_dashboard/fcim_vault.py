@@ -124,6 +124,25 @@ def _run(vault: Vault, build_sql, to_month: str):
         return vault.query(sql), sql, time.monotonic() - t0
 
 
+OPTIONAL_ERRORS = (OSError, RuntimeError, ValueError, KeyError)
+
+
+def again(what: str, fn, wait: float = 30):
+    """An optional pull, tried once more after a pause: the Vault now and then refuses a query for a moment."""
+    try:
+        return fn()
+    except OPTIONAL_ERRORS as exc:
+        print(f"  {what} failed ({str(exc)[:200]}); trying once more in {wait:.0f} s.", flush=True)
+        time.sleep(wait)
+        return fn()
+
+
+def last_pulls(raw: Path, files) -> list[dict]:
+    """The previous pull's manifest entries for these files, where the files are still there."""
+    files = set(files)
+    return [p for p in read_manifest(raw).get("pulls", []) if p.get("file") in files and (raw / p["file"]).exists()]
+
+
 def pull(raw: Path, to_month: str) -> dict:
     """Pull every fund tree the dashboard needs into data/raw, with a manifest of what was asked for."""
     vault = Vault()
@@ -152,27 +171,68 @@ def pull(raw: Path, to_month: str) -> dict:
     # The Vault's own risk figures tie out the Risk tab; without them the page still works out its own.
     import fcim_risk  # here, not at the top: fcim_risk imports this module
     try:
-        pulls.append(fcim_risk.pull(vault, raw, to_month))
-    except (OSError, RuntimeError, ValueError, KeyError) as exc:
+        pulls.append(again("The Vault's risk pull", lambda: fcim_risk.pull(vault, raw, to_month)))
+    except OPTIONAL_ERRORS as exc:
         (raw / fcim_risk.RISK_FILE).unlink(missing_ok=True)
         print(f"  The Vault's risk figures could not be pulled ({str(exc)[:200]}), so the Risk tab is not tied out.")
-    # The Fees tab and provisional months need the gross figures; if they fail the refresh carries on without both.
-    gross = []
-    try:
+    # The Fees tab and provisional months need the gross figures. All three trees are pulled before any is saved,
+    # so a failure leaves the last pull whole; if it fails twice the last pull stands, or without one the refresh
+    # carries on without both.
+    def pull_gross():
+        got = []
         for tree, start in GROSS_PULLS:
             df, sql, secs = _run(vault, lambda end, t=tree, s=start: perf_sql(t, "501", s, end), to_month)
-            df.to_csv(raw / gross_file(tree), index=False)
             last = month_ends(df["endDate"]).max() if not df.empty else None
-            gross.append({"file": gross_file(tree), "tree": tree, "returnType": "501 (gross)",
-                          "use": "gross of fees: the Fees tab's fees (gross less Net of fees 2), and each holding's "
-                                 "usual gap between net and gross returns in provisional months", "sql": sql,
-                          "rows": len(df), "seconds": round(secs, 1), "lastMonth": last})
-            print(f"  fund tree {tree}, type 501: {len(df):>6} rows" + (f" to {label(last)}" if last else ""))
+            got.append((df, {"file": gross_file(tree), "tree": tree, "returnType": "501 (gross)",
+                             "use": "gross of fees: the Fees tab's fees (gross less Net of fees 2), and each holding's "
+                                    "usual gap between net and gross returns in provisional months", "sql": sql,
+                             "rows": len(df), "seconds": round(secs, 1), "lastMonth": last}))
+        return got
+
+    gross = []
+    try:
+        for df, p in again("The gross pull", pull_gross):
+            df.to_csv(raw / p["file"], index=False)
+            gross.append(p)
+            print(f"  fund tree {p['tree']}, type 501: {p['rows']:>6} rows" + (f" to {label(p['lastMonth'])}" if p["lastMonth"] else ""))
         pulls.extend(gross)
-    except (OSError, RuntimeError, ValueError, KeyError) as exc:
-        for tree in GROSS_TREES:
-            (raw / gross_file(tree)).unlink(missing_ok=True)
-        print(f"  Gross figures could not be pulled ({str(exc)[:200]}), so there are no fees or provisional months.")
+    except OPTIONAL_ERRORS as exc:
+        gross = last_pulls(raw, (gross_file(t) for t in GROSS_TREES))
+        if len(gross) == len(GROSS_PULLS):
+            pulls.extend(gross)
+            then = min(str(p.get("lastMonth") or "") for p in gross)
+            print(f"  Gross figures could not be pulled ({str(exc)[:200]}), so the Fees tab and provisional months keep "
+                  f"the last pull{f', to {label(then)}' if then else ''}.")
+        else:
+            gross = []
+            for tree in GROSS_TREES:
+                (raw / gross_file(tree)).unlink(missing_ok=True)
+            print(f"  Gross figures could not be pulled ({str(exc)[:200]}), so there are no fees or provisional months.")
+    # The Managers tab looks through to each manager. Its trees come before the daily rows, which keep their
+    # managers too. If its pull fails, the last one stands (the tab stops at the
+    # month it reaches, and Checks says so) and the rest of the refresh carries on.
+    import fcim_managers  # here, not at the top: fcim_managers imports this module
+    try:
+        pulls.extend(again("The manager trees' pull", lambda: fcim_managers.pull(vault, raw, to_month)))
+    except OPTIONAL_ERRORS as exc:
+        pulls.extend(last_pulls(raw, fcim_managers.FILES))
+        print(f"  The manager trees could not be pulled ({str(exc)[:200]}), so the Managers tab keeps the last pull.")
+    # The MCRF tabs: the total VFMC tree, month-end positions and issuers. If the pull
+    # fails, the last one stands and the rest of the refresh carries on.
+    import fcim_mcrf  # here, not at the top: fcim_mcrf imports this module
+    try:
+        pulls.extend(again("The total VFMC tree's pull", lambda: fcim_mcrf.pull(vault, raw, to_month)))
+    except OPTIONAL_ERRORS as exc:
+        pulls.extend(last_pulls(raw, fcim_mcrf.FILES))
+        print(f"  The total VFMC tree could not be pulled ({str(exc)[:200]}), so the limit tabs keep the last pull.")
+    # The Risk ex-ante tab: RiskManager's forecasts and the Tracking Error dashboard's active risk. If the pull fails,
+    # the last one stands and the rest of the refresh carries on.
+    import fcim_exante  # here, not at the top, as the other tabs' modules are
+    try:
+        pulls.extend(again("RiskManager's pull", lambda: fcim_exante.pull(vault, raw)))
+    except OPTIONAL_ERRORS as exc:
+        pulls.extend(p for p in read_manifest(raw).get("pulls", []) if str(p.get("file", "")).startswith(fcim_exante.SUB + "/"))
+        print(f"  RiskManager's forecasts could not be pulled ({str(exc)[:200]}), so the Risk ex-ante tab keeps the last pull.")
     # Provisional months are a guide only, so if these pulls fail the refresh carries on without them.
     try:
         if len(gross) < len(GROSS_PULLS):
@@ -181,19 +241,18 @@ def pull(raw: Path, to_month: str) -> dict:
         today = dt.date.today()
         current = to_month >= str(today.replace(day=1) - dt.timedelta(days=1))
         end = today if current else dt.date.fromisoformat(to_month)
-        pulls.append(pull_daily(vault, raw, latest_common(raw)[0], end))
-    except (OSError, RuntimeError, ValueError, KeyError) as exc:
-        (raw / DAILY_FILE).unlink(missing_ok=True)
-        print(f"  Daily figures could not be pulled ({str(exc)[:200]}), so there are no provisional months.")
-    # The Managers tab looks through to each manager. If its pull fails, the last one stands (the tab stops at the
-    # month it reaches, and Checks says so) and the rest of the refresh carries on.
-    import fcim_managers  # here, not at the top: fcim_managers imports this module
-    try:
-        pulls.extend(fcim_managers.pull(vault, raw, to_month))
-    except (OSError, RuntimeError, ValueError, KeyError) as exc:
-        pulls.extend(p for p in read_manifest(raw).get("pulls", [])
-                     if p.get("file") in fcim_managers.FILES and (raw / p["file"]).exists())
-        print(f"  The manager trees could not be pulled ({str(exc)[:200]}), so the Managers tab keeps the last pull.")
+        pulls.append(again("The daily pull", lambda: pull_daily(vault, raw, latest_common(raw)[0], end)))
+    except OPTIONAL_ERRORS as exc:
+        # The last daily rows stand where the gross figures they lean on are there; they only add provisional months.
+        old = last_pulls(raw, [DAILY_FILE]) if gross else []
+        if old:
+            pulls.extend(old)
+            then = old[0].get("lastMonth")
+            print(f"  Daily figures could not be pulled ({str(exc)[:200]}), so provisional months keep the last pull"
+                  f"{f', to {then}' if then else ''}.")
+        else:
+            (raw / DAILY_FILE).unlink(missing_ok=True)
+            print(f"  Daily figures could not be pulled ({str(exc)[:200]}), so there are no provisional months.")
     manifest = {"pulledAt": dt.datetime.now().isoformat(timespec="seconds"), "requestedTo": to_month,
                 "signIn": vault.auth_mode, "pulls": pulls}
     (raw / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -202,11 +261,18 @@ def pull(raw: Path, to_month: str) -> dict:
 
 def pull_daily(vault: Vault, raw: Path, latest: str, today: dt.date) -> dict:
     """State Street's daily rows from the start of the back-test months to today, for every holding the
-    monthly pulls have in the latest official month, in short date windows."""
+    monthly pulls have in the latest official month and every entity in the latest manager trees, in short
+    date windows."""
     entities = set()
     for tree, rt, _, _ in PERF_PULLS:
         df = pd.read_csv(raw / perf_file(tree, rt), usecols=["entityId", "endDate"], low_memory=False)
         entities |= set(df.loc[month_ends(df["endDate"]).str[:7].to_numpy() == latest[:7], "entityId"])
+    # The managers inside the holdings, for provisional months on the Managers tab.
+    trees = raw / "mgr_trees_505.csv"
+    if trees.exists():
+        df = pd.read_csv(trees, usecols=["entityId", "endDate"], low_memory=False)
+        ends = month_ends(df["endDate"]).str[:7].to_numpy()
+        entities |= set(df.loc[ends == ends.max(), "entityId"].dropna().astype(str))
     start = (pd.Timestamp(add_months(latest, -BACKTEST_MONTHS)) + pd.Timedelta(days=1)).date()
     parts, secs, s = [], 0.0, start
     while s <= today:

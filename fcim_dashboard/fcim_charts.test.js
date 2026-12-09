@@ -13,6 +13,14 @@ test("shading splits where the lines cross and stops at a gap", () => {
   assert.match(out, /L16\.7 /, "the crossing is interpolated two thirds of the way from the second month to the third");
 });
 
+test("a tile's line draws each reference level it is given, and keeps them in view", () => {
+  const svg = G.spark({ series: [{ v: [80, 85, 90], dot: true }], i0: 0, i1: 2, W: 100, H: 40, zero: false,
+    refs: [{ v: 100, cls: "spark-limit" }, { v: 70, cls: "spark-amber" }] });
+  const y = (cls) => Number(svg.match(new RegExp(`class="${cls}"[^>]*y1="([\\d.]+)"`))[1]);
+  // The limit sits above the line and the share that calls for a look below it, both inside the drawing.
+  assert.ok(y("spark-limit") >= 0 && y("spark-limit") < y("spark-amber") && y("spark-amber") <= 40);
+});
+
 test("net alpha bars take the statement's word for their tone and mark the chosen month", () => {
   const months = ["2025-11", "2025-12", "2026-01", "2026-02"];
   const { svg, geom } = G.alphaBars({ months, alpha: [0.3, -0.06, 0.01, null], i0: 0, i1: 3, sel: 1, W: 400, H: 160 });

@@ -77,11 +77,13 @@ class Frame:
         return str(g["entityName"].iloc[-1]) if g is not None else entity
 
 
-def load(raw: Path, latest: str, extra: dict | None = None, part: list[str] | tuple = ()) -> tuple[list[str], dict]:
+def load(raw: Path, latest: str, extra: dict | None = None, part: list[str] | tuple = (),
+         through: str | None = None) -> tuple[list[str], dict]:
     """Every pull read onto the months from January 2010 to `latest`, or to the last month of `extra`:
     provisional rows (fcim_daily.py) for each (fund tree, return type), added after the official ones."""
     extra = extra or {}
-    last = max([latest[:7], *(m for df in extra.values() for m in month_ends(df["endDate"]).str[:7])])
+    last = max([latest[:7], through or latest[:7],
+                *(m for df in extra.values() for m in month_ends(df["endDate"]).str[:7])])
     months = [str(p) for p in pd.period_range("2010-01", last, freq="M")]
     mask = np.array([m in part for m in months])
     frames = {}

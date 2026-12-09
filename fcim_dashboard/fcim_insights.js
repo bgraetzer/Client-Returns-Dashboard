@@ -85,10 +85,11 @@
     return /^the\s/i.test(head) ? head : `the ${head}`;
   }
 
-  // The last month to i with official figures: decisions rest on them, not on estimates.
+  // The last whole month to i: an official month or a complete provisional one. A part month has too few days to
+  // judge, so it reads the month before.
   function officialEnd(data, i) {
     let e = Math.min(i, data.months.length - 1);
-    while (e > 0 && C.provisionalOf(data, data.months[e])) e--;
+    while (e > 0 && (C.provisionalOf(data, data.months[e]) || {}).complete === false) e--;
     return e;
   }
 
@@ -143,6 +144,15 @@
         const goal = `the IRMP's target of ${C.fmt(target)}pp`;
         tone = met ? "ahead" : y3 < 0 ? "behind" : "";
         note = met ? `At or above ${goal}` : `${C.magnitude(target - y3)}pp short of ${goal}`;
+        // While the month is provisional, the official 3 years to the last official month, which the front page judges.
+        if (provisional) {
+          let eo = i;
+          while (eo > 0 && C.provisionalOf(data, months[eo])) eo--;
+          const o = C.diff(at(t.r3y, eo), at(t.b3y, eo));
+          if (isNum(o) && eo !== i)
+            note += `; on official figures to ${C.monthLabel(months[eo])}, ${C.signed(o)}pp` +
+              (C.fixed(o, 2) >= C.fixed(target, 2) ? ", meeting it" : `, ${C.magnitude(target - o)}pp short`);
+        }
       }
       out.push({ key: "3y", tab: "returns", label: "Net alpha, 3 years", text: C.signed(y3), unit: "pp a year", value: y3, tone, provisional, note, target });
     }
@@ -173,7 +183,7 @@
         out.push({
           key: "fees", tab: "fees", label: "Fees", text: C.money(f.perYear.fee), unit: "a year", value: f.perYear.fee, tone: "",
           provisional: false, note: `${C.fmt(f.fee)}pp of the fund${covered}`,
-          net: f.net, gross: f.gross, fee: f.fee, allowance: f.allowance, netPerYear: f.perYear.net, win: w.key, from: w.i0,
+          net: f.net, gross: f.gross, fee: f.fee, allowance: f.allowance, netPerYear: f.perYear.net, win: w.key, from: w.i0, cover: f.cover,
         });
       }
     }
@@ -282,6 +292,8 @@
     } else change = `A peer comparison showing the managers in ${lead.name} in line with others at the same fee.`;
     const how = listed ? "now" : "commitments";
     const p = sd > 1e-9 ? F.normal(mid / sd) : 1;
+    // For a listed class, the fee saved by indexing (near certain) apart from the managers' shortfall before fees.
+    const fees = listed ? sum(items.map((x) => dollars(x.row.fee.fee - INDEX, x.row))) : null;
     return {
       theme: listed ? "managers" : "managers-unlisted", key: `managers-${listed ? "listed" : "unlisted"}`, tab: "fees",
       title: [listed ? `Index or replace the active managers in ${names}` : `Review the managers in ${names} before the next commitment`],
@@ -289,7 +301,7 @@
         ? `Move part or all of ${names} to an index, or to managers with a record of beating the benchmark after fees.`
         : `Before the next commitment to ${names}, renegotiate fees or replace the managers that trail.`,
       why, change, classes: items.map((x) => x.row.key),
-      dollars: range(mid, sd), confidence: p, grade: weakest(items.map((x) => F.grade(x.row.rec.tNet))),
+      dollars: range(mid, sd), split: isNum(fees) ? { fees, alpha: mid - fees } : null, confidence: p, grade: weakest(items.map((x) => F.grade(x.row.rec.tNet))),
       feasibility: {
         score: HOW[how].score, who: who(policy, "dynamic"), how: HOW[how].word,
         constraint: listed ? "Transition costs and managers' notice periods" : "Closed-end commitments: a change applies only to new money",

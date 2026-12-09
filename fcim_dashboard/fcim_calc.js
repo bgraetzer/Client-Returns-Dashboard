@@ -246,13 +246,13 @@
     if (y3 !== null) longer.push([longer.length ? ", and over 3 years " : "Over 3 years it is ", ...gap(y3, "period", true)]);
     if (longer.length) add([...longer.flat(), "."]);
     // Like a climate statement: where the month sits in the record so far, once there are two years of it,
-    // said only when it is in the top or bottom tenth. A part month is not ranked against whole ones.
+    // said only when it is in the top or bottom tenth. A provisional month, an estimate, is not ranked.
     const record = [];
     for (let j = 0; j <= i; j++) {
       const v = diff(at(t.r, j), at(t.b, j));
       if (v !== null) record.push({ j, v });
     }
-    if (!part && cat.key !== "in-line" && record.length >= 24) {
+    if (!prov && cat.key !== "in-line" && record.length >= 24) {
       const low = a < 0;
       const word = low ? "lowest" : "highest";
       const rank = 1 + record.filter((x) => (low ? x.v < a : x.v > a)).length;

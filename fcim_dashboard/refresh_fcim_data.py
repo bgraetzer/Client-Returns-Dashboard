@@ -20,9 +20,11 @@ import numpy as np
 import fcim_attrib as fa
 import fcim_checks as fc
 import fcim_daily as fd
+import fcim_exante as fx
 import fcim_fees as ff
 import fcim_irmp as fi
 import fcim_managers as fm
+import fcim_mcrf as fmc
 import fcim_risk as fr
 import fcim_series as fs
 import fcim_vault as fv
@@ -106,7 +108,8 @@ ASSUMPTIONS = [
     "A fee is a holding's gross of fees return (return type 501) less its Net of fees 2 return (505) each month, "
     "weighted into asset classes by opening value. Fees a pooled fund charges inside its unit price are in both "
     "returns, so the Fees tab cannot see them. Fees count from the first month with gross figures in the pull, "
-    "and only official months have them.",
+    "and official months have them. A complete provisional month has estimated fees: each holding's average "
+    "over the last 12 official months, the gap its provisional net return is built with. A part month has none.",
     "Some Net of fees 2 benchmarks carry a fee allowance (the gross benchmark less the net one). Alpha before fees "
     "is net alpha plus the fee less the allowance, so a class can beat its benchmark after fees while its managers "
     "earn less than their fee.",
@@ -118,7 +121,8 @@ ASSUMPTIONS = [
     "strategies that run it, from FCIM's and VIF's holdings. Holdings in VFMC trusts are looked through to the "
     "managers inside, up to three levels. What the managers leave of a trust's return is the trust's own costs and "
     "timing, except in trusts hedged at the unit level, where it is mostly the currency hedge and is shared across "
-    "their managers by value. Only official months are built.",
+    "their managers by value. A complete provisional month is built from each manager's own daily figures, "
+    "estimated as the holdings are, in the latest official trees; a manager with no daily figures counts as flows.",
     "A holding's share of its class comes from its contribution, scaled so the holdings add to the attribution's own "
     "figure; where that is unstable its share of opening value is used, and what is left goes to Flows and timing. "
     "A class's lines add up to its alpha in the attribution every month and link over a window as the attribution "
@@ -205,7 +209,7 @@ def series_out(s: dict, dp: int = 6) -> dict:
     return out
 
 
-def basis_out(frames, months, basis, t, at, flags, names, prov, part) -> dict:
+def basis_out(frames, months, basis, t, at, flags, names, prov, part, incomplete) -> dict:
     """One basis for the page. `prov` marks provisional months and `part` those covering only part of the
     month, whose 1 year and 3 year figures are left out."""
     def cut(v, k):
@@ -237,16 +241,69 @@ def basis_out(frames, months, basis, t, at, flags, names, prov, part) -> dict:
                for p, lk in at["periods"].items()}
     clients = [{"code": c["code"], "entity": c["entity"], "franking": c["franking"], **series_out(c)}
                for c in fs.clients(frames, months, basis)]
+    individual = []
+    if incomplete:
+        mask = np.array([m in incomplete for m in months])
+        for key, name, family, fcim, vif in fa.CLASSES:
+            if key == "OV":
+                continue
+            for group, tree, rt, entities in (("FCIM", fa.FCIM_TREE, basis, fcim),
+                                              ("VIF", fa.VIF_TREE, "505", vif)):
+                frame = frames[(tree, rt)]
+                for entity in entities:
+                    s = fs.series(frame, entity, months)
+                    material = (np.abs(np.nan_to_num(s["bmv"])) >= fa.TINY) | (np.abs(np.nan_to_num(s["emv"])) >= fa.TINY)
+                    available = mask & s["prov"] & np.isfinite(s["r"]) & material
+                    held_before = any(i > 0 and np.isfinite(s["emv"][i - 1]) and abs(s["emv"][i - 1]) >= fa.TINY
+                                      for i in np.flatnonzero(mask))
+                    if not available.any() and not held_before:
+                        continue
+                    missing = mask & ~available
+                    for k in fs.COLS:
+                        s[k][missing] = np.nan
+                        for i in np.flatnonzero(missing):
+                            s["src"][k][i] = "-"
+                    label = name if len(entities) == 1 else frame.name(entity)
+                    individual.append({"key": key, "entity": entity, "name": label, "family": family, "group": group,
+                                       "available": mask.tolist(), **series_out(s)})
     return {"total": total, "whole": whole, "parts": parts, "clients": clients, "flags": flags,
             "attribution": {"month": month, "periods": periods, "classes": classes,
-                            "vifBlock": {k: arr(v, 4 if k == "w" else 6) for k, v in at["vifBlock"].items()}}}
+                            "vifBlock": {k: arr(v, 4 if k == "w" else 6) for k, v in at["vifBlock"].items()}},
+            "incompleteClasses": individual}
 
 
-def calculate(frames: dict, months: list[str]) -> dict:
+def calculate(frames: dict, months: list[str], incomplete: set[str] = frozenset()) -> dict:
+    missing = np.array([m in incomplete for m in months])
+
+    def blank_arrays(value):
+        if isinstance(value, dict):
+            for v in value.values():
+                blank_arrays(v)
+        elif isinstance(value, list):
+            for v in value:
+                blank_arrays(v)
+        elif isinstance(value, np.ndarray) and value.shape == missing.shape:
+            if value.dtype == bool:
+                value[missing] = False
+            elif np.issubdtype(value.dtype, np.floating):
+                value[missing] = np.nan
+
     calc = {}
     for basis in ("509", "505"):
         t = fs.total(frames, months, basis)
-        calc[basis] = {"total": t, "attribution": fa.attribution(frames, months, basis, t)}
+        for k, v in t.items():
+            if k not in ("parts", "whole", "prov", "src"):
+                blank_arrays(v)
+        t["prov"][missing] = True
+        for codes in t["src"].values():
+            for i in np.flatnonzero(missing):
+                codes[i] = "-"
+        at = fa.attribution(frames, months, basis, t)
+        blank_arrays(at)
+        for c in at["classes"]:
+            for i in np.flatnonzero(missing):
+                c["marks"][i] = ""
+        calc[basis] = {"total": t, "attribution": at}
     return calc
 
 
@@ -255,7 +312,7 @@ def fees_out(f: dict | None) -> dict | None:
     if not f:
         return None
     t = f["total"]
-    return {"from": f["from"], "to": f["to"],
+    return {"from": f["from"], "to": f["to"], "official": f.get("official"), "estimated": f.get("estimated", []),
             "total": {"fee": arr(t["fee"]), "allow": arr(t["allow"]), "bmv": arr(t["bmv"], 0),
                       "dollars": arr(t["dollars"], 0)},
             "classes": [{"key": c["key"], "name": c["name"], "family": c["family"], "fee": arr(c["fee"]),
@@ -269,9 +326,12 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
     calc_off = calculate(frames_off, official)
     daily = fd.read(raw)
     extra, spans = fd.build(daily, latest) if daily else ({}, [])
+    if any(s.get("incomplete") for s in spans):
+        print("  The newest provisional month has individual figures but required fund aggregates are incomplete.")
     if spans:
-        months, frames = fs.load(raw, latest, extra, [s["month"] for s in spans if not s["complete"]])
-        calc = calculate(frames, months)
+        months, frames = fs.load(raw, latest, extra, [s["month"] for s in spans if not s["complete"]],
+                                 through=spans[-1]["month"])
+        calc = calculate(frames, months, {s["month"] for s in spans if s.get("incomplete")})
     else:
         months, frames, calc = official, frames_off, calc_off
     prov = np.array([m in {s["month"] for s in spans} for m in months])
@@ -280,6 +340,11 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
     ss = fa.state_street(raw, months)
     stamps = fs.stamps(frames_off, latest)
     checks, flags = fc.run(frames_off, official, calc_off, fa.state_street(raw, official), stamps, warnings)
+    if any(s.get("incomplete") for s in spans):
+        checks.append({"id": "partialDaily", "title": "Newer daily figures are incomplete", "status": "note",
+                       "detail": "Some daily fund aggregates are missing. Available individual series are estimated "
+                                 "in the usual format; whole-fund returns and attribution are unavailable until "
+                                 "the required aggregates are present."})
     bt = fd.backtest(daily, latest, official, frames_off) if daily else []
     acc = fd.accuracy(bt)
     note = fc.provisional(spans, bt, acc)
@@ -292,25 +357,42 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
         tie, xl = fr.tieout(rdf, frames_off, official, latest)
     checks.append(fr.check(tie, spread))
     on = set(official)
-    fee = ff.fees(raw, frames, months, np.array([m in on for m in months]), calc["505"]["total"])
+    whole = {s["month"] for s in spans if s["complete"]}
+    est = np.array([m in whole for m in months])
+    fee = ff.fees(raw, frames, months, np.array([m in on for m in months]), calc["505"]["total"], est)
     checks.append(ff.check(fee, months))
     policy, problems, notes = fi.load()
     pol = fi.policy_saa(policy, frames_off, official, len(official) - 1, calc_off["505"]["total"])
     checks.append(fi.check(policy, problems, notes, pol))
-    mgr, mgr_check = fm.build(raw, months, np.array([m in on for m in months]), calc["505"]["attribution"],
-                              calc["505"]["total"]["b"], DATA)
+    part_m = {s["month"] for s in spans if not s["complete"]}
+    mgr_at, mgr_b = fm.part_components(frames, months, calc["505"]["attribution"], calc["505"]["total"]["b"],
+                                       part_m, fs.TOP)
+    mtrees = fm.load_trees(raw)
+    mgr, mgr_check = fm.build(raw, months, np.array([m in on or m in whole or m in part_m for m in months]),
+                              mgr_at, mgr_b, DATA, fm.provisional_trees(raw, daily, spans, latest), part_m, mtrees)
+    if mgr:
+        mgr["part"] = fm.part_summary(mgr_at, months, mgr_b, part_m)
     checks.append(mgr_check)
-    focus = next((s["month"] for s in reversed(spans) if s["complete"]), official[-1])
+    lim, lim_checks = fmc.build(raw, DATA, months, mgr, mtrees)
+    checks.extend(lim_checks)
+    exante, xa_checks = fx.build(raw, out)
+    checks.extend(xa_checks)
+    # The page opens on the latest whole month - official, or estimated from complete daily figures - so a
+    # month only days old does not take the place of the month just finished; it stays in the month list.
+    whole_months = [s["month"] for s in spans if s.get("complete") and not s.get("incomplete")]
+    focus = max(whole_months + [official[-1]])
     data = {
         "generatedAt": dt.datetime.now().isoformat(timespec="seconds"), "latestMonth": official[-1],
         "focusMonth": focus, "months": months, **stamps, "pulledAt": manifest.get("pulledAt"),
         "signIn": manifest.get("signIn"),
-        "provisional": [{k: s.get(k) for k in ("month", "asof", "complete", "share", "days", "monthEnd", "mended")}
+        "provisional": [{k: s.get(k) for k in ("month", "asof", "complete", "share", "days", "monthEnd", "mended",
+                                               "rebuilt", "excluded", "incomplete", "assumptions")}
                         for s in spans],
         "backtest": {"months": [r["month"] for r in bt], "accuracy": acc, "detail": bt},
         "splice": fs.SPLICE, "vifFrom": fs.VIF_FROM, "attributionFrom": fa.FCIM_FROM,
         "vifClassesFrom": fa.VIF_CLASSES_FROM, "benchmarks": names,
-        "bases": {b: basis_out(frames, months, b, c["total"], c["attribution"], flags[b], names, prov, part)
+        "bases": {b: basis_out(frames, months, b, c["total"], c["attribution"], flags[b], names, prov, part,
+                               {s["month"] for s in spans if s.get("incomplete")})
                   for b, c in calc.items()},
         "stateStreet": {"from": ss["from"], "returnType": ss["returnType"], "overlay": arr(ss["overlay"]),
                         "fcimResidual": arr(calc["505"]["attribution"]["residual"]),
@@ -325,6 +407,8 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
                            for b, c in calc.items()}},
         "fees": fees_out(fee),
         "managers": mgr,
+        "limits": lim,
+        "exante": exante,
         "policy": fi.page(policy, pol),
         "sources": [{k: p.get(k) for k in ("file", "tree", "returnType", "use", "sql", "rows", "lastMonth")}
                     for p in fv.pull_list(manifest, latest)],
@@ -352,6 +436,10 @@ def summary(data: dict, calc: dict) -> None:
         if s:
             print(f"Provisional {label(months[i])}: State Street's daily figures to {s['asof']}"
                   + ("" if s["complete"] else " (part month)"))
+            for x in s.get("excluded") or []:
+                print(f"  left out {x['day']}: {x['reason']}")
+            for e, days in (s.get("rebuilt") or {}).items():
+                print(f"  {e} rebuilt from its parts for {len(days)} day(s)")
         for basis, c in calc.items():
             t = c["total"]
             cells = []

@@ -82,6 +82,9 @@ def provisional(spans: list[dict], bt: list[dict], acc: dict) -> dict | None:
     for s in spans:
         text = (f"{label(s['month'])} is provisional: State Street's daily figures to {_day(s['asof'])}"
                 + (" (the whole month)" if s["complete"] else f" ({s['days']} business days so far)") + ".")
+        if s.get("incomplete"):
+            text += (" Required fund aggregates are missing; whole-fund figures and attribution are unavailable. "
+                    "Only individual holdings available on the stated date are estimated.")
         mended = s.get("mended") or {}
         if mended:
             days = sorted({d for v in mended.values() for d in v})
@@ -90,6 +93,20 @@ def provisional(spans: list[dict], bt: list[dict], acc: dict) -> dict | None:
             text += (f" State Street worked out {who} for {', '.join(_day(d) for d in days)} before "
                      "the holdings in them were final, so " + ("that day is" if len(days) == 1 else "those days are")
                      + " rebuilt from the holdings.")
+        rebuilt = s.get("rebuilt") or {}
+        if rebuilt:
+            who = [COMBINED.get(e, e) for e in rebuilt]
+            who = ", ".join(who[:-1]) + " and " + who[-1] if len(who) > 1 else who[0]
+            text += (f" State Street has not yet worked out {who} this month, so "
+                     + ("it is" if len(rebuilt) == 1 else "they are")
+                     + " built from the holdings in them, weighted by value; a client account without its own "
+                     "figure shows n/a.")
+        excluded = s.get("excluded") or []
+        if excluded:
+            text += (" Left out as not yet final: "
+                     + "; ".join(f"{_day(x['day'])} ({x['reason']})" for x in excluded)
+                     + ". State Street's first figure for a day comes the next business day and most are corrected "
+                     "the day after, so the month runs to the latest day whose figures are near final.")
         ends = sorted({names.get(e, e).lower() for e in s.get("monthEnd") or []})
         if ends:
             text += (f" Benchmarks set only at month end ({', '.join(ends)}) use their 12-month average"

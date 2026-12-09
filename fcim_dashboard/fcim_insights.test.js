@@ -314,6 +314,14 @@ test("insights take at most two from each tab, in the order of the tabs, with ev
   assert.equal(page.scorecard.find((r) => r.key === "IE").both, true);
 });
 
+test("a complete provisional month is a whole month; only a part month falls back to the one before", () => {
+  const data = fund();
+  const i = data.months.length - 1;
+  data.provisional = [{ month: data.months[i - 1], complete: true }, { month: data.months[i], complete: false }];
+  assert.equal(I.officialEnd(data, i), i - 1);
+  assert.equal(I.officialEnd(data, i - 1), i - 1);
+});
+
 test("fee figures stay on the Fees tab's basis, without ESS franking credits, whichever basis the page shows", () => {
   const data = franked(fund());
   const i = data.months.length - 1;

@@ -1,0 +1,43 @@
+{
+  "_about": "The Manager Concentration Risk Framework's parameters for the MCRF tabs (MCRF Ext Asset Class, MCRF Ext WoP and MCRF Internal). Copy this file to data/mcrf_config.json (never committed: data/ stays on this computer), fill in the framework's figures and refresh. Percentages are in per cent (2.5 means 2.5%). Until every figure is set, the tabs show exposures but no limits, and Checks lists what is missing.",
+  "_wop": "Whole-of-portfolio limits, in per cent of total VFMC FUM, by liquidity (liquid: out within a month) and manager type (an individual manager or a fund of funds). band: the most a qualitative score moves the limit, in per cent of the limit. amber: the share of a limit, in per cent, above which a qualitative assessment is needed.",
+  "wop": {
+    "liquid": {"individual": null, "fof": null},
+    "illiquid": {"individual": null, "fof": null},
+    "band": null,
+    "amber": null
+  },
+  "_classes": "Asset-class limits, in per cent of the asset class. A fixed limit is {\"max\", \"band\"}. A limit set by the manager's risk is {\"risk\": {\"k\", \"mult\", \"plus\", \"min\", \"max\"}, \"band\"}: k / (mult x risk) + plus, kept between min and max, where risk is the manager's tracking error (equities) or value at risk (hedge funds and private credit), in per cent. band: the most a qualitative score moves the limit, in percentage points of the class.",
+  "classes": {
+    "AE": {"passive": {"max": null, "band": null}, "active": {"risk": {"k": null, "mult": null, "plus": null, "min": null, "max": null}, "band": null}},
+    "IE": {"passive": {"max": null, "band": null}, "active": {"risk": {"k": null, "mult": null, "plus": null, "min": null, "max": null}, "band": null}},
+    "IN": {"diversified": {"max": null, "band": null}, "sector": {"max": null, "band": null}, "coinvest": {"max": null, "band": null}},
+    "PT": {"diversified": {"max": null, "band": null}, "sector": {"max": null, "band": null}, "coinvest": {"max": null, "band": null}},
+    "HF": {"fof": {"max": null, "band": null}, "individual": {"risk": {"k": null, "mult": null, "plus": null, "min": null, "max": null}, "band": null}},
+    "PC": {"fof": {"max": null, "band": null}, "individual": {"risk": {"k": null, "mult": null, "plus": null, "min": null, "max": null}, "band": null}},
+    "AB": {"fund": {"max": null, "band": null}},
+    "UB": {"fund": {"max": null, "band": null}},
+    "IB": {"fund": {"max": null, "band": null}},
+    "ED": {"fund": {"max": null, "band": null}}
+  },
+  "_teams": "Internal teams. limit: the most each of tracking error and active value at risk may be, in per cent of total VFMC FUM. teLookback and varLookback: months of history. varLevel: the confidence for value at risk. members: each team's strategies, as patterns matched (ignoring case) against the strategies' names; a strategy in no team is listed apart.",
+  "teams": {
+    "limit": null,
+    "teLookback": 60,
+    "varLookback": 240,
+    "varLevel": 0.95,
+    "members": {"Example team": ["example strategy one", "example strategy two"]}
+  },
+  "_liquidity": "Asset class keys taken as illiquid for whole-of-portfolio limits. Leave empty for the default: listed equities, bonds, cash and the overlay are liquid; unlisted and alternative classes are not.",
+  "liquidity": {"illiquid": []},
+  "_fof": "Patterns (ignoring case) for hedge fund and private credit lines that are funds of funds where DIM_ENTITY does not say so.",
+  "fof": [],
+  "_classify": "A pattern in a line's name and the asset-class limit type to use instead of the one inferred: passive or active (equities); diversified, sector or coinvest (infrastructure and property); fof or individual (hedge funds and private credit).",
+  "classify": {"example core fund": "diversified"},
+  "_governance": "What happens when a limit is exceeded, as the tabs word it after \"over it,\": wop for whole-of-portfolio limits, class for asset-class limits and teams for internal teams' limits (for example \"the investment committee approves\"). Leave a key empty for a generic note.",
+  "governance": {"wop": "", "class": "", "teams": ""},
+  "_scores": "Qualitative assessment scores out of 10 (5 leaves a limit unchanged), by manager group or parent manager name: \"wop\" for the whole-of-portfolio score (otherwise the exposure-weighted average of its asset-class scores), an asset class key for that class's score, and \"review\" for the assessment's status (for example \"Done\" or \"Due March 2027\"). A score here wins over the assessments read from the workbooks.",
+  "scores": {"Example Asset Management": {"wop": null, "IE": null, "review": ""}},
+  "_assessments": "The asset class teams' qualitative assessment workbooks. folder: the folder that holds them (read at each refresh; every version found is kept in data/manager_assessments.json). score: \"workbook\" to use each workbook's own total (the default), or \"average\" for the average of its criterion scores, as the framework defines it. reviewMonths: months until an annual review is due. managers: a manager's name as a workbook writes it, and the manager on the tab it is. classes: \"file|sheet|column\" or the workbook's manager name, and the asset class key it assesses. dates: a workbook's file name and the date its assessment was made (YYYY-MM-DD), where its last change is not that date. skip: file names (or \"file|sheet\") to leave out, such as drafts.",
+  "assessments": {"folder": "", "score": "workbook", "reviewMonths": 12, "managers": {"Example": "Example Asset Management"}, "classes": {}, "dates": {}, "skip": []}
+}

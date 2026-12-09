@@ -1,0 +1,23 @@
+{
+  "_about": "Copy to data/exante_config.json (git-ignored) and fill in. The Risk ex-ante tab reads RiskManager's forecasts from the Data Vault and its active risk from the semantic model behind the Tracking Error dashboard in Power BI. The IDs are in the report's address: app.powerbi.com/groups/<workspace>/reports/<report>; the model's ID is on its settings page.",
+  "powerbi": {
+    "workspace": "<workspace id>",
+    "model": "<semantic model id>",
+    "table": "<table of tracking error rows>",
+    "correlation": "<table of correlations>",
+    "from": "2024-01-01"
+  },
+  "te": {
+    "fund": "<Portfolio value for the fund's rows>",
+    "internal": "<Portfolio value for the internal teams' rows>",
+    "total": "<Team value for the fund against its SAA benchmark>",
+    "selection": "<Team value for the fund against benchmarks at actual weights>",
+    "standalone": "<Team value for each asset class against its own benchmark>",
+    "teams": {"<Team value>": "<name to show>"}
+  },
+  "clients": {"<RiskManager client investment strategy>": "<client code shown on the Returns tab>"},
+  "_names": "Optional: the name to show for a strategy, manager or security RiskManager abbreviates, such as an unlisted fund. Take the fund's name from the Vault (the Returns and Managers tabs).",
+  "names": {"<name as RiskManager gives it>": "<name to show>"},
+  "_events": "Optional notes on the charts: a date and what changed then (a model change in RiskManager, a new benchmark), shown on the step it explains.",
+  "events": [{"date": "YYYY-MM-DD", "text": "<what changed>"}]
+}
