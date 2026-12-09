@@ -1009,7 +1009,96 @@
       (bt.months || []).length && C.isNum(acc["total.r"]) && C.isNum(acc["total.a"])
         ? ` ${C.esc(`Back-tested on ${monthRun(bt.months)}: within ${C.fmt(acc["total.r"])}pp of the total's official return and ${C.fmt(acc["total.a"])}pp of its net alpha; asset classes and clients rougher.`)} <a href="#method">Method</a>`
         : "";
-    el.innerHTML = `<p><span class="prov-label">${hatchBox("bar-return")}Provisional</span>${C.esc(first + held)}${tried}</p>`;
+    el.innerHTML = `<p><span class="prov-label">${hatchBox("bar-return")}Provisional</span>${C.esc(first + held)}${tried}${
+      id === "provisional-note" && p.assumptions ? ' <a href="#estimate">Assumptions</a>' : ""}</p>`;
+  }
+
+  // Under a provisional month: the estimate step by step from State Street's draft figures, and each assumption
+  // it rests on, with its size.
+  const FROM_WORDS = {
+    daily: "State Street's daily benchmark",
+    classes: "its asset classes' benchmarks, weighted by SAA",
+    fcim: "its own daily benchmark, moved by as much as FCIM's",
+    "month-end": "its average over recent official months",
+    none: "FCIM's, VIF's and cash's, weighted by their share of the money",
+  };
+  function renderEstimate() {
+    const p = provOf(state.i);
+    const a = p && p.assumptions;
+    $("estimate").hidden = !a;
+    if (!a) return;
+    const m = C.longMonth(p.month);
+    const t = basis().total;
+    const i = state.i;
+    const funds = a.funds || {};
+    const own = funds[state.key] || [];
+    const rows = [...own, ...(funds["505"] || []).filter((f) => !own.some((o) => o.entity === f.entity))];
+    const label = new Map(rows.map((f) => [f.entity, f.name]));
+    const named = (e) => C.esc(label.get(e) || e);
+    put("estimate-heading", `How the estimate for ${C.esc(m)} is made`);
+    put(
+      "estimate-lede",
+      C.esc(`State Street's daily figures are drafts and gross of fees. Each figure below starts from State Street's month-to-date gross return, adds the usual fee and franking step, and is set against a benchmark built as the official one is. ${franked() ? "ESS franking credits included" : "ESS franking credits excluded"}.`)
+    );
+    const body = rows.map((f) => {
+      const total = f.name === "Total";
+      const r = total ? C.at(t.r, i) : f.r;
+      const b = total ? C.at(t.b, i) : f.b;
+      let from = FROM_WORDS[f.from] || "";
+      if ((f.from === "classes" || f.from === "fcim") && C.isNum(f.dailyB)) from += ` (State Street's own: ${C.fmt(f.dailyB)}%)`;
+      return `<tr><th class="text" scope="row">${C.esc(f.name || f.entity)}</th>${num(f.gross)}` +
+        `<td title="${C.signed(f.fee, 4)}">${C.signed(f.fee, 3)}</td>${num(r)}${num(b)}${alphaCell(C.diff(r, b))}` +
+        `<td class="text">${C.esc(from)}</td></tr>`;
+    });
+    put(
+      "estimate-table",
+      `<caption class="visually-hidden">Estimate for ${C.esc(m)}, from State Street's draft figures</caption>` +
+        '<thead><tr><th class="text" scope="col">Holding</th><th scope="col">Draft gross return %</th>' +
+        '<th scope="col">Fees and franking pp</th><th scope="col">Estimated return %</th><th scope="col">Benchmark %</th>' +
+        '<th scope="col">Net alpha pp</th><th class="text" scope="col">Benchmark from</th></tr></thead>' +
+        `<tbody>${body.join("")}</tbody>`
+    );
+
+    const from = C.longMonth(a.from);
+    const pct = (v) => `${C.signed(v)}%`;
+    const list = [];
+    list.push(`<strong>Draft figures.</strong> State Street's daily figures (preliminary) to ${C.esc(C.dateLabel(p.asof))}: ${p.days} business ${p.days === 1 ? "day" : "days"}${
+      p.complete ? ", the whole month" : `, ${Math.round(p.share * 100)}% of the month`}. The Vault does not have the official figures for ${C.esc(m)} yet.`);
+    (p.excluded || []).forEach((x) => list.push(`<strong>${C.esc(C.dateLabel(x.day))} left out.</strong> ${C.esc(x.reason)}; the month runs to the latest good day.`));
+    const days = (o) => Object.entries(o || {}).map(([e, d]) => `${named(e)} (${d.length} ${d.length === 1 ? "day" : "days"})`).join(", ");
+    if (Object.keys(p.rebuilt || {}).length)
+      list.push(`<strong>Worked out from their parts.</strong> State Street had not computed ${days(p.rebuilt)}, so those days are their holdings' returns weighted by value.`);
+    if (Object.keys(p.mended || {}).length)
+      list.push(`<strong>Replaced from their parts.</strong> State Street computed ${days(p.mended)} before the holdings they are made of were final.`);
+    const fees = rows.map((f) => f.fee).filter(C.isNum);
+    if (fees.length)
+      list.push(`<strong>Fees and franking.</strong> Each holding's draft gross return has added to it its average gap between its official return on this basis and its official gross return over the last ${a.gapMonths} official months to ${C.esc(from)}${
+        p.complete ? "" : ", scaled by the share of the month gone"}: ${C.signed(Math.min(...fees), 3)} to ${C.signed(Math.max(...fees), 3)}pp here.`);
+    const fcim = rows.find((f) => f.from === "classes" && C.isNum(f.dailyB));
+    list.push(`<strong>Benchmarks.</strong> FCIM's and VIF's are their asset classes' benchmarks weighted by SAA at ${C.esc(from)}, which is how the official ones are made${
+      fcim ? `; State Street's own daily figure for ${C.esc(fcim.name)} (${pct(fcim.dailyB)}) is not used, as against ${pct(fcim.b)}` : ""}. Each client's is its own daily benchmark moved by as much as FCIM's. The total's is FCIM's, VIF's and cash's, weighted by their share of the money.`);
+    const me = a.monthEndBench || [];
+    list.push(me.length
+      ? `<strong>Benchmarks set only at month end</strong>, estimated at their average over the last ${a.benchMonths} official months${p.complete ? "" : ", scaled by the share of the month gone"}: ${me.map((x) => `${C.esc(x.name)} ${pct(x.b)}`).join("; ")}.`
+      : "<strong>Benchmarks set only at month end:</strong> none this month.");
+    const skip = new Set(rows.filter((f) => f.from === "classes" || f.from === "none").map((f) => f.entity));
+    const filled = (a.benchFilled || []).filter((x) => !skip.has(x.entity));
+    if (filled.length) {
+      const top = filled.slice(0, 8).map((x) => `${C.esc(x.name)} ${x.days}`).join(", ");
+      list.push(`<strong>Days with no daily benchmark yet</strong> count at the holding's own return, so add no alpha that day: ${filled.length} ${filled.length === 1 ? "holding" : "holdings"}, most days first: ${top}${filled.length > 8 ? ", …" : "."}`);
+    }
+    list.push(`<strong>Carried forward.</strong> SAA, the asset class structure and which holdings make up each fund are as at ${C.esc(from)}, the latest official month; opening and closing values are State Street's first and last daily figures.`);
+    const gone = a.noDaily || [];
+    list.push(gone.length
+      ? `<strong>No daily figures yet</strong> for ${gone.length} ${gone.length === 1 ? "holding" : "holdings"}, so ${gone.length === 1 ? "it is" : "they are"} left out of the breakdowns: ${gone.slice(0, 8).map((x) => `${C.esc(x.name)}${C.isNum(x.value) ? ` (${C.money(x.value)} at ${C.esc(from)})` : ""}`).join(", ")}${gone.length > 8 ? ", …" : "."}`
+      : "<strong>Every holding has daily figures</strong>, so none is left out.");
+    const bt = DATA.backtest || {};
+    const acc = bt.accuracy || {};
+    const miss = (k) => (C.isNum(acc[k]) ? `${C.fmt(acc[k])}pp` : NA);
+    if ((bt.months || []).length)
+      list.push(`<strong>How close it gets.</strong> Run on ${C.esc(monthRun(bt.months))} from their own daily figures, the largest miss against the official figures was, for the total, ${miss("total.r")} on the return, ${miss("total.b")} on the benchmark and ${miss("total.a")} on net alpha; FCIM ${miss("FCIM.a")} and VIF ${miss("VIF.a")} on net alpha; the clients ${miss("clients.a")}; the asset classes ${miss("classes.r")} on the return and ${miss("classes.b")} on the benchmark.`);
+    list.push("<strong>Replaced by itself.</strong> The official figures take over at the first refresh after they reach the Vault.");
+    put("estimate-list", list.map((x) => `<li>${x}</li>`).join(""));
   }
 
   function renderStatement() {
@@ -1018,6 +1107,7 @@
     const st = C.statement(DATA, state.key, i);
     put("statement-text", st.html.map((h) => `<p>${h}</p>`).join(""));
     renderProvisional();
+    renderEstimate();
 
     const used = new Set();
     const rows = PERIOD_KEYS.map((p) => {

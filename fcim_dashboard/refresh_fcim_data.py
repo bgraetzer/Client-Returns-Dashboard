@@ -377,13 +377,16 @@ def build(raw: Path, out: Path, manifest: dict) -> dict:
     checks.extend(lim_checks)
     exante, xa_checks = fx.build(raw, out)
     checks.extend(xa_checks)
-    focus = spans[-1]["month"] if spans else official[-1]
+    # The page opens on the latest whole month - official, or estimated from complete daily figures - so a
+    # month only days old does not take the place of the month just finished; it stays in the month list.
+    whole_months = [s["month"] for s in spans if s.get("complete") and not s.get("incomplete")]
+    focus = max(whole_months + [official[-1]])
     data = {
         "generatedAt": dt.datetime.now().isoformat(timespec="seconds"), "latestMonth": official[-1],
         "focusMonth": focus, "months": months, **stamps, "pulledAt": manifest.get("pulledAt"),
         "signIn": manifest.get("signIn"),
         "provisional": [{k: s.get(k) for k in ("month", "asof", "complete", "share", "days", "monthEnd", "mended",
-                                               "rebuilt", "excluded", "incomplete")}
+                                               "rebuilt", "excluded", "incomplete", "assumptions")}
                         for s in spans],
         "backtest": {"months": [r["month"] for r in bt], "accuracy": acc, "detail": bt},
         "splice": fs.SPLICE, "vifFrom": fs.VIF_FROM, "attributionFrom": fa.FCIM_FROM,

@@ -161,6 +161,9 @@ The Vault loads a month's official figures about two weeks after month end. Unti
 - **Attribution:** built from the estimates the same way as for official months, so it closes to the estimated net alpha. State Street's own attribution waits for the official month.
 - **How close it gets:** each refresh reruns the method on the last three official months as if their figures were not yet out, and the page's "Method and sources" section shows the estimates beside the official figures. The total's return usually comes within about 0.01pp, and net alpha within about 0.1pp, mostly from the month-end benchmarks. Asset classes and clients can be further out.
 
+- **Which month the page opens on:** the latest whole month, even if it is still provisional (for example November while only a few days of December are in). A part month can still be picked from the month list.
+- **How the estimate is made:** the "Assumptions" link in the provisional note opens a panel under the statement. It shows, for the total, FCIM, VIF and each client, the draft before-fee return, the fee and franking step added, the estimated return and benchmark, net alpha, and where the benchmark came from (with State Street's own daily figure where it was replaced). Below that it lists every assumption: the days left out, holdings rebuilt from their parts, month-end benchmarks estimated, days with no benchmark counted at the holding's own return, holdings with no daily figures, and the back-test accuracy.
+
 Provisional figures are a guide only. Don't quote them as official.
 
 ## The Risk ex-post tab

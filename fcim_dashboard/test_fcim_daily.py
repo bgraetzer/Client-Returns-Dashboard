@@ -156,3 +156,15 @@ class EstimatedFeeTests(unittest.TestCase):
         import fcim_fees as ff
         d = np.array([0.1, np.nan])
         self.assertIs(ff._fill(d, np.array([True, False]), None), d)
+
+class EstimateAssumptionTests(unittest.TestCase):
+    def test_holding_estimate_keeps_its_gross_return_fee_step_and_days_without_benchmark(self):
+        rows = pd.DataFrame({daily.R: [0.4, 1.0], "Return - 1 Day": [0.3, np.nan], "ONE_DAY_ROR": [0.4, 0.6],
+                             "BMV_WITH_ACCRUALS": [100.0, 100.4], "EMV_WITH_ACCRUALS": [100.4, 101.0]})
+        x = daily._naive(rows, pd.DataFrame(), "X", "2026-10", 0.5, {"r": -0.2, "b": 0.0})
+        self.assertAlmostEqual(x["gross"], 1.0)
+        self.assertAlmostEqual(x["fee"], -0.1)
+        self.assertAlmostEqual(x["r"], 0.9)
+        self.assertEqual(x["kind"], "daily")
+        self.assertEqual(x["filled"], 1)
+        self.assertAlmostEqual(x["b0"], x["b"])

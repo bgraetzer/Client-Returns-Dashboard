@@ -725,6 +725,9 @@ details thead th { position: sticky; top: 0; background: var(--paper); }
 }
 .provisional[hidden] { display: none; }
 .provisional p { margin: 0; max-width: 95ch; }
+.estimate-list { margin: 0; padding-left: 1.1rem; max-width: 95ch; color: var(--ink-2); font-size: var(--size-1); line-height: 1.45; }
+.estimate-list li { margin: 0 0 0.4rem; }
+.estimate-list strong { color: var(--ink); font-weight: 600; }
 .provisional p + p { margin-top: 0.3rem; }
 /* Inside a statement, a note that qualifies the sentences after it (provisional alpha on the MCRF tabs), in the
    "As at" note's form, so the statement's first sentence stays its headline. */
