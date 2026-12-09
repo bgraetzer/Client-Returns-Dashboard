@@ -1307,6 +1307,9 @@ a.ov-tile:hover .ov-tile-go { color: var(--ink); }
 .ov-class-table .swatch { margin-right: 0.4em; }
 .ov a.ov-row-link { color: inherit; text-decoration: none; }
 .ov a.ov-row-link:hover { text-decoration: underline; }
+a.drill-name { color: inherit; text-decoration: underline; text-decoration-color: var(--ink-3, currentColor); text-underline-offset: 2px; }
+a.drill-name:hover { text-decoration-color: currentColor; }
+#class-drill-table th.text .muted { color: var(--ink-2); font-weight: 400; }
 .ov-foot { margin: 0.4rem 0 0; color: var(--ink-2); font-size: var(--size-0); line-height: 1.4; }
 
 /* The rail: three decisions on VFMC navy, then the watch list and where the figures come from. */

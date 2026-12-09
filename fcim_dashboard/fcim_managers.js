@@ -225,11 +225,13 @@
   function series(model, ids) {
     return remember(model, `s${ids.join(",")}`, () => {
       const N = model.N;
-      const out = { ids, w: blank(N), v: blank(N), skill: blank(N), misfit: blank(N), f: blank(N), r: blank(N), b: blank(N), rate: blank(N), seen: blank(N), s: N, e: -1 };
+      const out = { ids, w: blank(N), v: blank(N), c: blank(N), skill: blank(N), misfit: blank(N), f: blank(N), r: blank(N), b: blank(N), ro: blank(N), rate: blank(N), seen: blank(N), s: N, e: -1 };
       const zero = () => new Array(N).fill(0);
       const wr = zero();
       const rw = zero();
       const bw = zero();
+      const wo = zero();
+      const ow = zero();
       const wf = zero();
       const fs = zero();
       const cls = new Set();
@@ -240,11 +242,16 @@
         out.e = Math.max(out.e, l.e);
         for (let t = l.s; t <= l.e; t++) {
           plus(out.v, t, l.v[t]);
+          plus(out.c, t, l.c[t]);
           plus(out.skill, t, l.skill[t]);
           plus(out.misfit, t, l.misfit[t]);
           const w = l.w[t];
           if (!isNum(w)) continue;
           plus(out.w, t, w);
+          if (isNum(l.r[t])) {
+            wo[t] += w;
+            ow[t] += w * l.r[t];
+          }
           if (isNum(l.r[t]) && isNum(l.b[t])) {
             wr[t] += w;
             rw[t] += w * l.r[t];
@@ -265,6 +272,7 @@
           out.r[t] = rw[t] / wr[t];
           out.b[t] = bw[t] / wr[t];
         }
+        if (Math.abs(wo[t]) > TINY) out.ro[t] = ow[t] / wo[t];
         if (Math.abs(wf[t]) > TINY) out.rate[t] = (100 * fs[t]) / wf[t];
       }
       out.classes = [...cls].sort(byOrder(model));
@@ -320,13 +328,15 @@
       const T = model.total;
       const t0 = Math.max(w.i0, ser.s);
       const t1 = Math.min(w.i1, ser.e);
-      let va = 0, skill = 0, misfit = 0, usd = 0, usdSkill = 0, usdMisfit = 0, feeUsd = 0, wSum = 0, n = 0;
+      let va = 0, skill = 0, misfit = 0, usd = 0, usdSkill = 0, usdMisfit = 0, feeUsd = 0, wSum = 0, n = 0, ct = 0;
       let from = null, to = null;
       const rr = [];
       const bb = [];
+      const ro = [];
       for (let t = t0; t <= t1; t++) {
         const v = ser.v[t] || 0;
         va += v * g[t];
+        ct += (ser.c[t] || 0) * g[t];
         skill += (ser.skill[t] || 0) * g[t];
         misfit += (ser.misfit[t] || 0) * g[t];
         const cap = at(T.bmv, t);
@@ -341,26 +351,30 @@
         if (from === null) from = t;
         to = t;
         wSum += ser.w[t];
+        if (isNum(ser.ro[t])) ro.push(ser.ro[t]);
         if (isNum(ser.r[t]) && isNum(ser.b[t])) {
           rr.push(ser.r[t]);
           bb.push(ser.b[t]);
         }
       }
-      // Value added to the class: each month's share of the class's weight, linked by the class's own growth.
-      let cva = null, cskill = null, cmisfit = null;
+      // Value added to the class: each month's share of the class's weight, linked by the class's own growth. The
+      // contribution to the class's return is linked the same way.
+      let cva = null, cskill = null, cmisfit = null, cc = null;
       if (ser.classes.length === 1 && ser.classes[0] !== "OV") {
         const c = model.byKey.get(ser.classes[0]).src;
         const G = fr.cls.get(ser.classes[0]);
-        cva = cskill = cmisfit = 0;
+        cva = cskill = cmisfit = cc = 0;
         for (let t = t0; t <= t1; t++) {
           const wk = at(c.w, t);
           if (!isNum(wk) || Math.abs(wk) < THIN) continue;
           const k = (100 / wk) * G[t];
           cva += (ser.v[t] || 0) * k;
+          cc += (ser.c[t] || 0) * k;
           cskill += (ser.skill[t] || 0) * k;
           cmisfit += (ser.misfit[t] || 0) * k;
         }
         cva *= per;
+        cc *= per;
         cskill *= per;
         cmisfit *= per;
       }
@@ -387,6 +401,7 @@
         n, months: w.n, partial: n < w.n, from, to,
         wAvg: n ? wSum / n : null, wEnd: at(ser.w, w.i1),
         va: va * per, skill: skill * per, misfit: misfit * per, usd: usd * per, usdSum: usd, cva, cskill, cmisfit,
+        ct: ct * per, cc, ret: rateOf(ro, w.pa && ro.length >= LEAST),
         usdSkill: usdSkill * per, usdMisfit: usdMisfit * per,
         own: { n: rr.length, pa, r, b, rel: isNum(r) && isNum(b) ? r - b : null },
         risk, riskWin: rw, smoothed, fee,
@@ -509,6 +524,50 @@
         key: "all", level: "total", name: scope ? model.byKey.get(scope).name : "FCIM + VIF", cls: scope,
       });
       return { w, scope, rows, lines: flat.sort(bySize), total };
+    });
+  }
+
+  // Inside one asset class over a window: each line held in it, largest first, with its weight in the class at the
+  // start of the window's last month, and the class's own return, benchmark and contribution to the total, to tie
+  // the lines to. Figures are over the whole window (never a year), so the lines' contributions sum to the class's
+  // return; their value added sums to its excess up to the linking.
+  function inside(model, w, cls) {
+    return remember(model, `i${w.i0}:${w.i1}|${cls}`, () => {
+      const c = model.byKey.get(cls);
+      if (!c) return null;
+      const tab = table(model, w, cls);
+      const wk = at(c.src.w, w.i1);
+      const k = w.pa ? w.years : 1;
+      const run = (x, keep) => {
+        const v = [];
+        for (let t = w.i0; t <= w.i1; t++) if (isNum(at(x, t)) && (!keep || keep(t))) v.push(x[t]);
+        return rateOf(v, false);
+      };
+      const rows = tab.lines.map((row) => {
+        const ser = series(model, row.ids);
+        const both = (t) => isNum(ser.r[t]) && isNum(ser.b[t]);
+        const f = row.fig;
+        const b = run(ser.b, both);
+        const rb = run(ser.r, both);
+        return {
+          ...row,
+          wCls: isNum(f.wEnd) && isNum(wk) && Math.abs(wk) >= THIN ? (100 * f.wEnd) / wk : null,
+          ret: run(ser.ro),
+          b, rel: isNum(rb) && isNum(b) ? rb - b : null,
+          cc: isNum(f.cc) ? f.cc * k : null, cva: isNum(f.cva) ? f.cva * k : null, ct: f.ct * k, va: f.va * k,
+        };
+      });
+      const { g } = frame(model, w);
+      let ct = 0;
+      for (let t = w.i0; t <= w.i1; t++) ct += (at(c.src.c, t) || 0) * g[t];
+      const r = run(c.src.r);
+      const b = run(c.src.b);
+      const sum = (key) => rows.reduce((s, row) => s + (row[key] || 0), 0);
+      return {
+        w, cls, name: c.name, rows, cum: w.pa,
+        sum: { wCls: sum("wCls"), cc: sum("cc"), cva: sum("cva"), ct: sum("ct"), va: sum("va") },
+        own: { r, b, ex: isNum(r) && isNum(b) ? r - b : null, ct, w: wk },
+      };
     });
   }
 
@@ -876,7 +935,7 @@
 
   return {
     KEY, WINDOWS, LEAST, FULL, FAIR, RICH, CHEAP, SEEN, THIN, ABSOLUTE, SMOOTHED, VERDICT, BAND, BRIDGE_LABEL, STEPS,
-    desmooth, prep, windowOf, riskWindow, series, feeOf, band, figures, judge, record, heldIn, table, walk, inClass,
+    desmooth, prep, windowOf, riskWindow, series, feeOf, band, figures, judge, record, heldIn, table, inside, walk, inClass,
     rank, breadth, grid, riskSplit, alphaMatrix, bridge, classAlpha, byClass, scorecard, paths, story, timeframes,
   };
 });
