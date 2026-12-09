@@ -58,7 +58,7 @@ class ProvisionalSpanTests(unittest.TestCase):
             {"entityId": daily.fs.FCIM, "m": "2026-12", "day": "2026-12-04", daily.R: None},
             {"entityId": "unknown", "m": "2026-12", "day": "2026-12-05", daily.R: 1.0},
         ])
-        result = daily.span_of(rows, "2026-12")
+        result = daily.span_of({"daily": rows}, "2026-12", "2026-11")
         self.assertEqual(result["asof"], "2026-12-03")
         self.assertTrue(result["incomplete"])
         self.assertFalse(result["complete"])
@@ -69,7 +69,7 @@ class ProvisionalSpanTests(unittest.TestCase):
             *[{"entityId": e, "m": "2026-12", "day": "2026-12-02", daily.R: 0.1} for e in daily.KEY],
             {"entityId": daily.fs.VIF, "m": "2026-12", "day": "2026-12-03", daily.R: 0.2},
         ])
-        result = daily.span_of(rows, "2026-12")
+        result = daily.span_of({"daily": rows}, "2026-12", "2026-11")
         self.assertEqual(result["asof"], "2026-12-02")
         self.assertFalse(result["incomplete"])
 
@@ -79,7 +79,23 @@ class ProvisionalSpanTests(unittest.TestCase):
             {"entityId": "unknown", "m": "2027-08", "day": "2027-08-03", daily.R: 1.0},
         ])
         self.assertEqual([s["month"] for s in daily.months_after({"daily": rows}, "2027-06-30")], ["2027-07"])
-        self.assertIsNone(daily.span_of(rows, "2027-08"))
+        self.assertIsNone(daily.span_of({"daily": rows}, "2027-08", "2027-06"))
+
+    def test_days_still_on_state_streets_first_figure_are_left_out(self):
+        def row(e, day, written):
+            return {"entityId": e, "m": day[:7], "day": day, daily.R: 0.1, "ONE_DAY_ROR": 0.1,
+                    "BMV_WITH_ACCRUALS": 100.0, "EMV_WITH_ACCRUALS": 100.1, "updateTimestamp": written}
+        rows = pd.DataFrame([
+            *[row(e, "2026-12-01", "2026-12-03 09:00:00") for e in (*daily.KEY, "f1", "v1")],
+            *[row(e, "2026-12-02", "2026-12-03 09:00:00") for e in (*daily.KEY, "f1", "v1")],
+        ])
+        tree = lambda leaf: pd.DataFrame([{"m": "2026-11", "entityId": leaf, "NODE_ID": 2, "PARENT_NODE_ID": 1}])
+        data = {"daily": rows, "perf": {(daily.fa.FCIM_TREE, "505"): tree("f1"), (daily.fa.VIF_TREE, "505"): tree("v1")}}
+        result = daily.span_of(data, "2026-12", "2026-11")
+        self.assertEqual(result["asof"], "2026-12-01")
+        self.assertFalse(result["incomplete"])
+        self.assertEqual([x["day"] for x in result["excluded"]], ["2026-12-02"])
+        self.assertIn("first figure", result["excluded"][0]["reason"])
 
     def test_reconstruction_requires_every_expected_member(self):
         rows = pd.DataFrame([

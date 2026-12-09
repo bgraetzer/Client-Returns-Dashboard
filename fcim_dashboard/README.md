@@ -9,12 +9,13 @@ On **Returns**, pick any month from January 2010 to the latest and the whole tab
 1. **The month in brief:** a one-sentence statement of the month, then the month, financial year to date (FYTD), 1 year and 3 year figures, and net alpha for every month on record.
 2. **The financial year so far:** each month's return against benchmark, the compounded FYTD line, and a table of the year's months.
 3. **Attribution:** where net alpha came from, by asset class (selection), allocation against the strategic asset allocation (SAA), benchmark mix and the overlay, as a waterfall for the month, FYTD or 1 year. A grid shows the last 12 months. The items always add up to net alpha: the official figure, or the estimate in a provisional month. A class's name opens its managers on the Managers tab.
-4. **Asset classes:** each class's weight against SAA, return, benchmark, excess, selection and allocation, for the month, FYTD, 1 year or 3 years.
-5. **Rolling returns:** 1 year and 3 year (a year) returns against benchmark, over 5 years, 10 years or the whole record.
-6. **Clients:** each client's own official figures (ESSDB, ESSSF, TAC, VMIA, VWA and VIF).
-7. **State Street's attribution:** State Street's own attribution for FCIM and VIF, before fees, as a cross-check.
-8. **Checks:** that the page ties to the Vault, flagged months, and the assumptions. It shows under every tab.
-9. **Method and sources:** the queries, the marks and the benchmarks. It shows under every tab.
+4. **Asset classes:** each class's weight against SAA, return, benchmark, excess, selection and allocation, for the month, FYTD, 1 year or 3 years. Each class name opens the next section on that class.
+5. **Inside an asset class:** the managers, VFMC portfolios and implementation lines in one class, for the month, FYTD, 1 year or 3 years (over the whole period, not a year): each one's weight in the class, return against its own benchmark, its contribution to the class's return (absolute) and its value added against the class benchmark (relative), and both again in points of the whole fund. The contributions add up to the class's return, and the value added to its excess up to compounding. These come from the manager lines, so they are official months only and net of fees with franking left out; a provisional month shows the last official month. Each name opens that manager on the Managers tab.
+6. **Rolling returns:** 1 year and 3 year (a year) returns against benchmark, over 5 years, 10 years or the whole record.
+7. **Clients:** each client's own official figures (ESSDB, ESSSF, TAC, VMIA, VWA and VIF).
+8. **State Street's attribution:** State Street's own attribution for FCIM and VIF, before fees, as a cross-check.
+9. **Checks:** that the page ties to the Vault, flagged months, and the assumptions. It shows under every tab.
+10. **Method and sources:** the queries, the marks and the benchmarks. It shows under every tab.
 
 The **Risk ex-post** tab looks back from the chosen month over 1, 3 or 5 years or the whole record: tracking error and where it comes from, each asset class's risk and return, how the classes move together, drawdowns, and a scorecard. See [The Risk ex-post tab](#the-risk-ex-post-tab).
 
@@ -27,6 +28,8 @@ The **Managers** tab splits net alpha into the managers and VFMC strategies that
 Three tabs apply VFMC's Manager Concentration Risk Framework (MCRF) across the whole of VFMC: FCIM, VIF and the pooled funds. **MCRF Ext Asset Class** sets each external manager's share of an asset class against its asset-class limit, with the asset class teams' qualitative assessments (scores and commentary, read from their workbooks and kept on record) moving the limits. **MCRF Ext WoP** sets each external manager group's exposure, including the securities VFMC holds in its companies and the derivatives it trades with them (and, if asked, the cash it holds with them), against its whole-of-portfolio limit, with what-if scores, the history of each limit's use, how the exposures add up, and what data the framework still needs. **MCRF Internal** sets each internal team's tracking error and active value at risk against the team limit. Each shows, beside the limits, what each manager brings the portfolio, largest first: its alpha contribution (in percentage points of FUM) and its tracking error scaled by FUM, and its own alpha after fees and tracking error from the Managers tab, over 3 months, 1 year and 3 years. See [The MCRF tabs](#the-mcrf-tabs).
 
 The **Portfolio** tab looks for the asset mix with the highest expected return, from asset class returns (beta) and managers' alpha, within the IRMP's ranges and the pace unlisted assets can be bought or sold. It also shows where active risk is best spent. See [The Portfolio tab](#the-portfolio-tab).
+
+The **Client Returns Forecast** tab shows each client's rolling return against its official objective, and forecasts each client's excess and the return it needs to meet its objective, from editable inflation and return assumptions. See [The Client Returns Forecast tab](#the-client-returns-forecast-tab).
 
 An **ESS franking credits** switch changes every figure between "Net of fees 4" (franking credits included, the default) and "Net of fees 2". Fee figures are the exception: they are always on Net of fees 2, as fees are charged on that basis.
 
@@ -153,6 +156,7 @@ The Vault loads a month's official figures about two weeks after month end. Unti
 - **Returns:** the daily figures are before fees, so each holding's month-to-date return (each asset class, client, FCIM, VIF and the total) gets its usual gap between its after-fee and before-fee returns: the average over its last 12 official months.
 - **Benchmarks:** the daily benchmark returns, linked. A benchmark the Vault sets only at month end (unlisted property, private credit, hedge funds and infrastructure, for example) uses its average over the last 12 official months. FCIM's and VIF's benchmarks are their asset classes' weighted by SAA, the way the official ones are built, and each client's moves with FCIM's.
 - **Stale days:** State Street sometimes works out a day for FCIM, VIF or the total before the holdings in it are final, and doesn't redo it. Such a day is rebuilt from those holdings' own figures.
+- **Month to date, to the latest good day:** in the newest month the refresh runs to the latest day it can trust. When FCIM or the total has no daily figures of its own yet, they are built up from their parts (FCIM from the client accounts, or else from its holdings; the total from FCIM, VIF and cash), and a client account with no figure of its own shows n/a rather than copying FCIM. State Street writes a first figure the business day after, then rewrites it a business day later, so the last day or two (T-1 and T-2) can be wrong. A trailing day is left out when less than 99% of FCIM's or VIF's holdings have a figure, or when less than 75% of them (by value) have been through State Street's second pass. The note under the controls names the days left out and why.
 - **Periods:** FYTD, 1 year and 3 year figures compound the official figures to the month before with the estimate. A month that covers only part of the month shows no 1 year or 3 year figures.
 - **Attribution:** built from the estimates the same way as for official months, so it closes to the estimated net alpha. State Street's own attribution waits for the official month.
 - **How close it gets:** each refresh reruns the method on the last three official months as if their figures were not yet out, and the page's "Method and sources" section shows the estimates beside the official figures. The total's return usually comes within about 0.01pp, and net alpha within about 0.1pp, mostly from the month-end benchmarks. Asset classes and clients can be further out.
@@ -348,6 +352,10 @@ How the mix is worked out:
 - **Resampling:** the suggested mix is the average of the best mixes over 40 resamples of the record, drawn in 12-month blocks, and of the IRMP's assumptions on that lens. A move counts when at least 70% of resamples move the class the same way by at least 0.25 points.
 - **The cost of liquidity:** the expected return given up by moving unlisted classes only at their pace, against moving anywhere in the ranges at once.
 - **Active risk:** a class's share is its weight times its tracking error, as a share of the total. Its share of skill is in proportion to its shrunk information ratio, Grinold and Kahn's rule for independent managers.
+
+## The Client Returns Forecast tab
+
+This tab is the client returns dashboard (formerly `vault_dashboard`), now kept in the `client_forecast` folder. The tab shows it in a frame, loaded the first time the tab is opened; `client_forecast/index.html` also opens on its own page. It has its own data, in `client_forecast/data/` (git-ignored), and its own refresh, so the dashboard's Refresh button and its month and franking switches don't change it. To refresh it, open PowerShell in `client_forecast` and run `python refresh_vault_data.py --bloomberg` with the Python that has the VFMC Data Layer (leave out `--bloomberg` without a Terminal), then reload. Its data check reads `client_data.json` at the repository root. See `client_forecast/README.md`. A link to `index.html#client-forecast` opens on this tab.
 
 ## The Overview tab
 

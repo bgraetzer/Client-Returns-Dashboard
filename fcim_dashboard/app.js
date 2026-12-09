@@ -211,6 +211,7 @@
     "mcrf-wop": !!LIM_MODEL,
     "mcrf-int": !!(LIM_MODEL && LIM_MODEL.teams.length),
     portfolio: !!PORT,
+    "client-forecast": true,
   };
   Object.keys(OFFERED).forEach((t) => {
     if (OFFERED[t]) return;
@@ -219,7 +220,7 @@
       if (el) el.remove();
     });
   });
-  const TABS = ["overview", "insights", "returns", "risk", "exante", "fees", "managers", "mcrf-ac", "mcrf-wop", "mcrf-int", "portfolio"].filter((t) => OFFERED[t]);
+  const TABS = ["overview", "insights", "returns", "risk", "exante", "fees", "managers", "mcrf-ac", "mcrf-wop", "mcrf-int", "portfolio", "client-forecast"].filter((t) => OFFERED[t]);
   // Links made before the framework's tabs were split still open the right one.
   const TAB_ALIAS = { limits: "mcrf-wop", teams: "mcrf-int", "risk-ex-post": "risk", "risk-ex-ante": "exante" };
   const tabOf = (h) => (TABS.includes(h) ? h : TABS.includes(TAB_ALIAS[h]) ? TAB_ALIAS[h] : null);
@@ -305,6 +306,10 @@
     xaShown: null,
     xaMissing: null,
     xaFromI: null,
+    // The Returns tab's look inside one asset class: the class, its period and how its rows are ordered.
+    drillClass: "",
+    drillPeriod: "month",
+    drillOrder: "size",
   };
 
   const basis = () => DATA.bases[state.key];
@@ -665,6 +670,20 @@
       state.classPeriod = v;
       renderAll();
     });
+    if ($("class-drill-period")) {
+      segmented($("class-drill-period"), "data-period", (v) => {
+        state.drillPeriod = v;
+        renderAll();
+      });
+      segmented($("class-drill-order"), "data-order", (v) => {
+        state.drillOrder = v;
+        renderAll();
+      });
+      $("class-drill-select").addEventListener("change", (e) => {
+        state.drillClass = e.target.value;
+        renderAll();
+      });
+    }
     segmented($("rolling-range"), "data-range", (v) => {
       state.rollRange = v;
       renderCharts();
@@ -756,11 +775,14 @@
       renderTeams();
     } else if (state.tab === "portfolio") {
       renderPortfolio();
+    } else if (state.tab === "client-forecast") {
+      renderClientForecast();
     } else {
       renderStatement();
       renderYear();
       renderAttribution();
       renderClasses();
+      renderClassDrill();
       renderClients();
       renderStateStreet();
     }
@@ -769,6 +791,30 @@
     renderWhen();
     renderCharts();
     foldText();
+  }
+
+  /* ---------- Client Returns Forecast ---------- */
+  // The client returns dashboard (client_forecast/) in a frame of its own, so its page, styles and data stay its own.
+  // It loads the first time the tab opens, and the frame grows to fit the page inside it.
+  function renderClientForecast() {
+    const frame = $("cf-frame");
+    if (!frame || frame.dataset.loaded) return;
+    frame.dataset.loaded = "1";
+    frame.addEventListener("load", () => {
+      let doc;
+      try {
+        doc = frame.contentDocument;
+      } catch (e) {
+        return;
+      }
+      if (!doc || !doc.documentElement) return;
+      const fit = () => {
+        frame.style.height = `${doc.documentElement.scrollHeight + frame.offsetHeight - frame.clientHeight}px`;
+      };
+      fit();
+      if ("ResizeObserver" in window) new ResizeObserver(fit).observe(doc.body);
+    });
+    frame.src = "client_forecast/index.html";
   }
 
   /* ---------- Less text: the numbers lead ---------- */
@@ -953,13 +999,17 @@
     const first = p.complete
       ? `${m}, from State Street's daily figures to ${C.dateLabel(p.asof)}, until the official figures reach the Vault.`
       : `${m} is not over: State Street's daily figures to ${C.dateLabel(p.asof)}, ${p.days} business ${p.days === 1 ? "day" : "days"} in; 1 and 3 year figures wait for the full month.`;
+    const late = (p.excluded || []).map((x) => C.dateLabel(x.day));
+    const held = late.length
+      ? ` ${late.join(" and ")} ${late.length === 1 ? "is" : "are"} left out: State Street's first figures for a day are often corrected the business day after, so the month runs to the latest good day.`
+      : "";
     const bt = DATA.backtest || {};
     const acc = bt.accuracy || {};
     const tried =
       (bt.months || []).length && C.isNum(acc["total.r"]) && C.isNum(acc["total.a"])
         ? ` ${C.esc(`Back-tested on ${monthRun(bt.months)}: within ${C.fmt(acc["total.r"])}pp of the total's official return and ${C.fmt(acc["total.a"])}pp of its net alpha; asset classes and clients rougher.`)} <a href="#method">Method</a>`
         : "";
-    el.innerHTML = `<p><span class="prov-label">${hatchBox("bar-return")}Provisional</span>${C.esc(first)}${tried}</p>`;
+    el.innerHTML = `<p><span class="prov-label">${hatchBox("bar-return")}Provisional</span>${C.esc(first + held)}${tried}</p>`;
   }
 
   function renderStatement() {
@@ -1503,7 +1553,15 @@
       family = cl.family;
       const open = `<tr${cls.length ? ` class="${cls.join(" ")}"` : ""}>`;
       const title = cl.benchmark ? ` title="Benchmark: ${C.esc(cl.benchmark)}"` : "";
-      const th = `<th class="text" scope="row"${title}>${swatchSpan(cl.family)}${C.esc(cl.name)}</th>`;
+      const canDrill = drillClasses().some((c) => c.key === cl.key);
+      const label = canDrill
+        ? drillLink("returns:class-drill", C.esc(cl.name), {
+            set: `drillClass=${cl.key}&drillPeriod=${p in DRILL_WIN ? p : "month"}`,
+            cls: "drill-name",
+            tip: `See the managers and portfolios inside ${cl.name}`,
+          })
+        : C.esc(cl.name);
+      const th = `<th class="text" scope="row"${title}>${swatchSpan(cl.family)}${label}</th>`;
       if (!any) {
         rows.push(`${open}${th}<td class="text" colspan="${cols - 1}">Not held</td></tr>`);
         return;
@@ -1651,6 +1709,125 @@
     fill("tilt", tiltScale, (d, W) => G.classBar({ v: d.tilt, scale: tiltScale, cls: `tilt-bar fam-${d.family}`, W }));
     fill("ex", excessScale, (d, W) =>
       G.classBar({ v: d.ex, scale: excessScale, cls: `wf wf-${toneOf(d.ex, d.kind) || "even"}`, W, total: !!d.total })
+    );
+  }
+
+  /* Inside an asset class: the managers and portfolios behind a class's return and its excess over benchmark, from
+     the manager lines (official months, net of fees 2). */
+  const DRILL_WIN = { month: "1m", fytd: "fytd", "1y": "1y", "3y": "3y" };
+  const drillClasses = () =>
+    MGR_MODEL ? MGR_MODEL.classes.filter((c) => c.key !== "OV" && MGR_MODEL.lines.some((l) => l.cls === c.key)) : [];
+  function renderClassDrill() {
+    const sec = $("class-drill");
+    if (!sec) return;
+    sec.hidden = !MGR_MODEL;
+    if (!MGR_MODEL) return;
+    const model = MGR_MODEL;
+    const list = drillClasses();
+    if (!list.some((c) => c.key === state.drillClass)) state.drillClass = list.length ? list[0].key : "";
+    const sel = $("class-drill-select");
+    const opts = list.map((c) => `<option value="${C.esc(c.key)}">${C.esc(c.name)}</option>`).join("");
+    if (sel.dataset.opts !== opts) {
+      sel.innerHTML = opts;
+      sel.dataset.opts = opts;
+    }
+    sel.value = state.drillClass;
+    press($("class-drill-period"), "data-period", state.drillPeriod);
+    press($("class-drill-order"), "data-order", state.drillOrder);
+
+    const e = Math.min(officialAt(state.i), model.last);
+    const off = [];
+    if (e !== state.i)
+      off.push(
+        `${C.longMonth(months[state.i])} has no official manager figures yet, so this shows ${C.longMonth(months[e])}, the latest month the manager figures reach.`
+      );
+    if (franked()) off.push("Manager figures are net of fees and leave out franking credits, so they tie to the asset class figures with franking excluded.");
+    const offEl = $("class-drill-official");
+
+    const w = MGR.windowOf(model, DRILL_WIN[state.drillPeriod], e);
+    const x = w ? MGR.inside(model, w, state.drillClass) : null;
+    const cName = (model.byKey.get(state.drillClass) || {}).name || "";
+    if (!x || !x.rows.length) {
+      offEl.hidden = !off.length;
+      put("class-drill-official", off.length ? `<p>${C.esc(off.join(" "))}</p>` : "");
+      put(
+        "class-drill-lede",
+        C.esc(
+          !w
+            ? `The manager figures start in ${C.longMonth(model.months[model.first])}, too late for this period to ${C.longMonth(months[e])}.`
+            : `${cName} held no managers or portfolios over this period.`
+        )
+      );
+      ["class-drill-table", "class-drill-notes"].forEach((id) => put(id, ""));
+      return;
+    }
+    const span = w.n === 1 ? C.longMonth(months[w.i1]) : `${C.longMonth(months[w.i0])} to ${C.longMonth(months[w.i1])}`;
+    if (w.short) off.push(`The manager figures start in ${C.longMonth(months[w.i0])}, so the financial year to date starts there.`);
+    offEl.hidden = !off.length;
+    put("class-drill-official", off.length ? `<p>${C.esc(off.join(" "))}</p>` : "");
+    const over = w.pa ? `, over the ${w.n} months together (not a year)` : "";
+    const order = { cc: (r) => -(r.cc || 0), cva: (r) => -(r.cva || 0) }[state.drillOrder];
+    const rows = order ? [...x.rows].sort((a, b) => order(a) - order(b)) : x.rows;
+    const tone = (v) => toneOf(v, kindOf(state.drillPeriod));
+    const pcell = (v, dp = 2) => (C.isNum(v) ? `<td class="${tone(v)}" title="${C.signed(v, 4)}">${C.signed(v, dp)}</td>` : `<td>${NA}</td>`);
+    const best = (k, sign) => {
+      const r = [...x.rows].filter((q) => C.isNum(q[k]) && Math.sign(q[k]) === sign).sort((a, b) => sign * (b[k] - a[k]))[0];
+      return r ? { name: r.name, v: C.signed(r[k], 2) } : null;
+    };
+    const top = (k, sign) => {
+      const r = best(k, sign);
+      return r ? `${r.name} (${r.v}pp)` : null;
+    };
+    const body = rows
+      .map((r) => {
+        const parent = r.parent && r.parent.short && r.parent.short !== r.name ? `<span class="muted"> · ${C.esc(r.parent.short)}</span>` : "";
+        const name = OFFERED.managers
+          ? drillLink("managers:mgr-drill", C.esc(r.name), { set: `mgrPick=p${r.line.parent}&mgrWin=${DRILL_WIN[state.drillPeriod]}`, cls: "drill-name" })
+          : C.esc(r.name);
+        const held = r.fig.partial && r.fig.n ? `<span class="muted"> · held ${r.fig.n} of ${r.fig.months} months</span>` : "";
+        return (
+          `<tr><th class="text" scope="row">${name}${parent}${held}</th>${num(r.wCls, 1)}${num(r.ret)}${num(r.b)}${pcell(r.rel)}` +
+          `${plainSigned(r.cc)}${pcell(r.cva)}${plainSigned(r.ct)}${pcell(r.va)}</tr>`
+        );
+      })
+      .join("");
+    const o = x.own;
+    const unit = "%";
+    put(
+      "class-drill-table",
+      `<caption class="visually-hidden">Managers and portfolios in ${C.esc(cName)}, ${C.esc(span)}</caption>` +
+        '<thead><tr><th class="text" scope="col">Manager or portfolio</th><th scope="col">Weight in class %</th>' +
+        `<th scope="col">Return ${unit}</th><th scope="col">Own benchmark ${unit}</th><th scope="col">Against own benchmark pp</th>` +
+        '<th scope="col">Contribution to class return pp</th><th scope="col">Value added to class pp</th>' +
+        '<th scope="col">Contribution to total return pp</th><th scope="col">Value added to total pp</th></tr></thead>' +
+        `<tbody>${body}</tbody><tfoot>` +
+        `<tr class="total"><th class="text" scope="row">Sum of the lines</th>${num(x.sum.wCls, 1)}<td></td><td></td><td></td>` +
+        `${plainSigned(x.sum.cc)}${pcell(x.sum.cva)}${plainSigned(x.sum.ct)}${pcell(x.sum.va)}</tr>` +
+        `<tr><th class="text" scope="row">${C.esc(cName)}, against its benchmark</th><td></td>${num(o.r)}${num(o.b)}<td></td>` +
+        `${plainSigned(o.r)}${pcell(o.ex)}${plainSigned(o.ct)}<td></td></tr></tfoot>`
+    );
+    const lead = [top("cc", 1) && `most return came from ${top("cc", 1)}`, top("cc", -1) && `the largest drag from ${top("cc", -1)}`].filter(Boolean);
+    const rel = [top("cva", 1) && `${top("cva", 1)} added most`, top("cva", -1) && `${top("cva", -1)} cost most`].filter(Boolean);
+    put(
+      "class-drill-lede",
+      C.esc(
+        `${cName}, ${span}${over}: ${C.isNum(o.r) ? `${C.fmt(o.r, 2)}% against ${C.isNum(o.b) ? `${C.fmt(o.b, 2)}%` : "no benchmark"}` : "no return"}. ` +
+          (lead.length ? `${cap(lead.join("; "))}. ` : "") +
+          (rel.length ? `Against the class benchmark, ${rel.join(" and ")}.` : "")
+      )
+    );
+    const gap = C.isNum(o.ex) ? o.ex - x.sum.cva : null;
+    put(
+      "class-drill-notes",
+      "<p>Each row is a manager's mandate or fund, a VFMC portfolio, or an implementation line such as futures overlays or flows and timing, as the Managers tab sets them out. " +
+        "Contribution to class return is each line's share of the class's return: its weight in the class times its return, linked month by month, so the lines add up to the class return. " +
+        "Value added to class is the contribution less what the line's money would have earned at the class benchmark, so the lines add up to the class's excess over its benchmark; it counts both the manager's skill against its own benchmark and any gap between that benchmark and the class's. " +
+        "Contribution and value added to the total are the same in percentage points of the whole fund's return.</p>" +
+        `<p>Weight in class is at the start of ${C.esc(C.longMonth(months[w.i1]))}. Return and own benchmark are each line's own over the months it was held${w.pa ? ", compounded over the whole period" : ""}; against own benchmark counts only months with both.` +
+        (C.isNum(gap) && Math.abs(gap) >= 0.005
+          ? ` Value added sums to ${C.signed(x.sum.cva, 2)}pp against the class's ${C.signed(o.ex, 2)}pp excess; the ${C.fmt(Math.abs(gap), 2)}pp gap is compounding across months.`
+          : "") +
+        " Figures come from the official month-end data, net of fees 2.</p>"
     );
   }
 
@@ -12940,6 +13117,9 @@
       limPick: (x) => /^\d+$/.test(x) && !!LIM_MODEL && Number(x) < LIM_MODEL.groups.length,
       limCls: (x) => !!LIM_MODEL && LIM_MODEL.classes.some((c) => c.key === x),
       mgrScope: (x) => !!MGR_MODEL && MGR_MODEL.byKey.has(x),
+      mgrPick: (x) => /^p\d+$/.test(x),
+      drillClass: (x) => drillClasses().some((c) => c.key === x),
+      drillPeriod: (x) => x in DRILL_WIN,
     };
     // A group is picked by its number.
     const AS = { limPick: Number };
@@ -13080,6 +13260,7 @@
     ["statement-when", "year-when", "clients-when"].forEach((id) => put(id, C.esc(base)));
     put("attribution-when", C.esc(`${base} · ${C.PERIODS[state.attrPeriod].label}`));
     put("classes-when", C.esc(`${base} · ${C.PERIODS[state.classPeriod].label}`));
+    if ($("class-drill-when")) put("class-drill-when", C.esc(` · ${(MGR_MODEL && (MGR_MODEL.byKey.get(state.drillClass) || {}).name) || ""} · ${MGR_WIN[DRILL_WIN[state.drillPeriod]]}`));
     put("ss-when", C.esc(` · ${m}`));
     const risk = ` · ${C.longMonth(months[riskEnd()])}, ${WIN_WORD[state.win]}, franking ${franked() ? "included" : "excluded"}`;
     ["risk-brief-when", "risk-sources-when", "risk-classes-when", "risk-corr-when", "risk-dd-when", "risk-score-when"].forEach((id) => put(id, C.esc(risk)));

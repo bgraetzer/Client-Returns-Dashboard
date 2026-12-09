@@ -492,9 +492,12 @@ Waterfall rows show each part's contribution to net alpha as ahead, behind or ev
 ### Heat grid
 Months as small cells, tinted blue or red by the size of net alpha, on 2px white gaps; the current month has an inset navy outline.
 
+### Inside an asset class
+On the Returns tab, under the asset classes table: a class select, a period control (month, FYTD, 1 year, 3 years) and an order control (largest, most return, most value added) over a plain data table of the class's lines. Each name is underlined and opens that manager on the Managers tab, with its owner muted beside it and "held n of m months" when it did not run the whole period. Returns sit in ink; differences against a benchmark and value added take Ahead Blue or Behind Red. The foot adds the lines up and sets the class's own return, benchmark and excess beneath, so the tie can be read. Multi-year figures are over the whole period, never a year, so the parts add up. A provisional or franked month gets a short ruled note saying the figures are the last official month, net of fees, franking left out. Class names in the asset classes table open it.
+
 ### Provisional months
 A month estimated from State Street's daily figures, until the Vault has the official one.
-- **Note:** a ruled note under the controls, between two Hairlines with no fill, headed by a hatched swatch and "Provisional" in Raleway. It says how far the daily figures run and how close the method came on recent official months. It is hidden in an official month.
+- **Note:** a ruled note under the controls, between two Hairlines with no fill, headed by a hatched swatch and "Provisional" in Raleway. It says how far the daily figures run, which recent days were left out as not yet final and why, and how close the method came on recent official months. It is hidden in an official month.
 - **Bars:** keep their usual colour under 45° white stripes (`#prov-hatch`, 1.6px in 4px), so the colour still reads.
 - **Line charts:** the stretch from the last official month to the provisional one sits on a light Hairline-striped zone (`#prov-zone`), behind the lines.
 - **Tables:** a provisional figure carries a superscript "p" with its other marks, and the chart and table legends say what the hatching means. On the front page, a figure from an earlier or provisional month carries a quiet "as at" note beside its label.

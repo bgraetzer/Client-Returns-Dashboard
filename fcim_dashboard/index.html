@@ -57,6 +57,7 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
     <button type="button" role="tab" id="tab-mcrf-wop" aria-controls="panel-mcrf-wop" aria-selected="false" tabindex="-1" data-text="Ext WoP" title="Manager Concentration Risk Framework: external manager groups' whole-of-portfolio limits"><span class="tab-kicker">MCRF </span>Ext WoP</button>
     <button type="button" role="tab" id="tab-mcrf-int" aria-controls="panel-mcrf-int" aria-selected="false" tabindex="-1" data-text="Internal" title="Manager Concentration Risk Framework: internal teams' active risk limit"><span class="tab-kicker">MCRF </span>Internal</button>
     <button type="button" role="tab" id="tab-portfolio" aria-controls="panel-portfolio" aria-selected="false" tabindex="-1" data-text="Portfolio">Portfolio</button>
+    <button type="button" role="tab" id="tab-client-forecast" aria-controls="panel-client-forecast" aria-selected="false" tabindex="-1" data-text="Client Returns Forecast" title="Each client's returns against its objective, and the forecast">Client Returns Forecast</button>
   </div>
 </header>
 <button type="button" class="back-link" id="back-link" hidden></button>
@@ -313,6 +314,34 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
         <table class="data classes" id="classes-table"></table>
       </div>
       <div class="notes" id="classes-notes"></div>
+    </section>
+
+    <section id="class-drill" aria-labelledby="class-drill-heading">
+      <div class="section-head">
+        <h2 id="class-drill-heading">Inside an asset class<span class="print-only" id="class-drill-when"></span></h2>
+        <div class="section-controls">
+          <label class="control" for="class-drill-select">Asset class
+            <select id="class-drill-select"></select>
+          </label>
+          <span class="segmented" role="group" aria-label="Period shown" id="class-drill-period">
+            <button type="button" data-period="month" data-text="Month" aria-pressed="true">Month</button>
+            <button type="button" data-period="fytd" data-text="Financial year to date" aria-pressed="false">Financial year to date</button>
+            <button type="button" data-period="1y" data-text="1 year" aria-pressed="false">1 year</button>
+            <button type="button" data-period="3y" data-text="3 years" aria-pressed="false">3 years</button>
+          </span>
+          <span class="segmented" role="group" aria-label="Order rows by" id="class-drill-order">
+            <button type="button" data-order="size" data-text="Largest" aria-pressed="true">Largest</button>
+            <button type="button" data-order="cc" data-text="Most return" aria-pressed="false">Most return</button>
+            <button type="button" data-order="cva" data-text="Most value added" aria-pressed="false">Most value added</button>
+          </span>
+        </div>
+      </div>
+      <div class="notes" id="class-drill-official" hidden></div>
+      <p class="lede" id="class-drill-lede"></p>
+      <div class="table-wrap">
+        <table class="data class-drill" id="class-drill-table"></table>
+      </div>
+      <div class="notes" id="class-drill-notes"></div>
     </section>
 
     <section id="rolling" aria-labelledby="rolling-heading">
@@ -1393,6 +1422,17 @@ Data: official figures load from data/fcim_data.js, generated locally and never 
         <table class="data" id="port-budget-table"></table>
       </div>
       <div class="notes" id="port-budget-notes"></div>
+    </section>
+    </div>
+
+    <div class="panel" id="panel-client-forecast" role="tabpanel" aria-labelledby="tab-client-forecast" hidden>
+    <section id="cf" aria-labelledby="cf-heading">
+      <div class="section-head">
+        <h2 id="cf-heading">Client returns against objectives, and the forecast</h2>
+        <a class="button" href="client_forecast/index.html" target="_blank" rel="noopener">Open on its own page</a>
+      </div>
+      <p class="lede">Each client's rolling return against its official objective, from the Vault's official month-end figures, with editable inflation and return assumptions projecting each client's excess and the return it needs to meet its objective. Its figures, data and refresh are its own (<code>client_forecast</code>); this tab's month and switches do not change them.</p>
+      <iframe class="cf-frame" id="cf-frame" title="Client returns against objectives, and the forecast"></iframe>
     </section>
     </div>
 

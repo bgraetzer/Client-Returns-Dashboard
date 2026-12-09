@@ -66,7 +66,7 @@ const classes = ["AE", "IE", "PT"].map((key) => {
   const a = months.map((_, t) => (w[t] === null ? 0 : sum(mine.map((l) => at(l, "v", t) || 0))));
   return {
     key, name: { AE: "Australian equities", IE: "International equities", PT: "Property" }[key], family: key === "PT" ? "real" : "equities",
-    w, r: w.map((x, t) => (x ? (c[t] * 100) / x : null)), b: w.map((x, t) => (x ? Bk[key][t] : null)), a,
+    w, c, r: w.map((x, t) => (x ? (c[t] * 100) / x : null)), b: w.map((x, t) => (x ? Bk[key][t] : null)), a,
     al: months.map((_, t) => 0.01 * Math.sin(0.4 * t + key.length)),
   };
 });
@@ -224,6 +224,20 @@ test("lines' value added to their class adds up to the class's selection over it
     }
     const tab = M.table(model, w, key);
     close(sum(tab.lines.map((r) => r.fig.cva)), want / w.years, 1e-9);
+  }
+});
+
+test("inside a class, the lines' contributions add up to the class's return and their weights to the whole class", () => {
+  for (const key of ["1m", "1y", "3y"]) {
+    const w = M.windowOf(model, key, E);
+    for (const cls of ["AE", "IE"]) {
+      const x = M.inside(model, w, cls);
+      close(sum(x.rows.map((r) => r.cc)), x.own.r, 1e-9);
+      close(sum(x.rows.map((r) => r.ct)), x.own.ct, 1e-9);
+      close(x.sum.wCls, 100, 1e-9);
+      // A one-month window has no linking, so value added is exactly the excess.
+      if (key === "1m") close(x.sum.cva, x.own.ex, 1e-9);
+    }
   }
 });
 
